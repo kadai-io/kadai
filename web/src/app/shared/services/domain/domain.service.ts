@@ -75,11 +75,7 @@ export class DomainService {
           this.dataObs$.next(this.hasMasterDomain ? this.addEmptyDomain(domains) : domains);
 
           if (this.domainSelectedValue === undefined) {
-            if (
-              this.domainFromUrl !== undefined &&
-              domains.includes(this.domainFromUrl) &&
-              (this.domainFromUrl !== '' || this.location.path().startsWith('/kadai/administration/classifications'))
-            ) {
+            if (this.domainFromUrl !== undefined && domains.includes(this.domainFromUrl)) {
               this.selectDomain(this.domainFromUrl);
             } else if (this.domainValue.length > 0) {
               this.selectDomain(this.domainValue[0]);

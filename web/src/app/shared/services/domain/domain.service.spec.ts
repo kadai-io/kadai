@@ -156,13 +156,22 @@ describe('DomainService', () => {
       expect(serviceFromUrl.getSelectedDomainValue()).toEqual('');
     });
 
-    it('should select the first domain when the url asks for the master domain outside classifications', () => {
+    it('should keep the master domain the url asks for on workbaskets', () => {
       const location = TestBed.inject(Location) as SpyLocation;
       location.setInitialPath('/kadai/administration/workbaskets?domain=');
       const serviceFromUrl = TestBed.runInInjectionContext(() => new DomainService());
       serviceFromUrl.getDomains().subscribe();
       httpTesting.expectOne(DOMAINS_URL).flush(['DOMAIN_A', 'DOMAIN_B', '']);
-      expect(serviceFromUrl.getSelectedDomainValue()).toEqual('DOMAIN_A');
+      expect(serviceFromUrl.getSelectedDomainValue()).toEqual('');
+    });
+
+    it('should keep the master domain the url asks for on monitor', () => {
+      const location = TestBed.inject(Location) as SpyLocation;
+      location.setInitialPath('/kadai/monitor?domain=');
+      const serviceFromUrl = TestBed.runInInjectionContext(() => new DomainService());
+      serviceFromUrl.getDomains().subscribe();
+      httpTesting.expectOne(DOMAINS_URL).flush(['DOMAIN_A', 'DOMAIN_B', '']);
+      expect(serviceFromUrl.getSelectedDomainValue()).toEqual('');
     });
 
     it('should select the first domain when the url asks for one that is not offered', () => {
