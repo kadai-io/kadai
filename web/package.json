@@ -34,7 +34,7 @@
     "@ngneat/overview": "8.1.0",
     "@ngxs/router-plugin": "22.0.0",
     "@ngxs/store": "22.0.0",
-    "chart.js": "4.6.1",
+    "chart.js": "4.6.2",
     "ng2-charts": "11.0.0",
     "rxjs": "7.8.2",
     "tslib": "2.9.1"
@@ -46,11 +46,11 @@
     "@angular/compiler-cli": "22.3.0",
     "@ngxs/devtools-plugin": "22.0.0",
     "@types/jsdom": "30",
-    "@types/node": "26.6.6",
-    "@typescript-eslint/eslint-plugin": "8.73.0",
-    "@typescript-eslint/parser": "8.73.0",
-    "@vitest/coverage-v8": "5.1.1",
-    "cypress": "16.3.0",
+    "@types/node": "26.6.11",
+    "@typescript-eslint/eslint-plugin": "8.74.0",
+    "@typescript-eslint/parser": "8.74.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "cypress": "16.4.0",
     "eslint": "10.15.0",
     "eslint-config-prettier": "10.1.8",
     "eslint-plugin-import": "2.32.0",
@@ -60,8 +60,8 @@
     "prettier": "3.10.1",
     "sass": "1.108.2",
     "typescript": "6.0.3",
-    "vite": "8.3.8",
-    "vitest": "5.1.1"
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
   },
   "resolutions": {
     "@jridgewell/sourcemap-codec": "1.6.0"

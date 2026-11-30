@@ -4,7 +4,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.kadai</groupId>
   <artifactId>kadai-parent</artifactId>
-  <version>12.1.1-SNAPSHOT</version>
+  <version>12.2.1-SNAPSHOT</version>
   <packaging>pom</packaging>
 
   <name>${project.groupId}:${project.artifactId}</name>
@@ -78,7 +78,7 @@
     <version.slf4j-test>3.0.3</version.slf4j-test>
     <version.testcontainers>1.21.4</version.testcontainers>
     <version.jakarta.servlet>6.1.0</version.jakarta.servlet>
-    <version.spring-openapi>3.2.0</version.spring-openapi>
+    <version.spring-openapi>3.2.1</version.spring-openapi>
 
     <!-- AspectJ dependencies -->
     <version.aspectj-maven-plugin>1.17.0</version.aspectj-maven-plugin>
