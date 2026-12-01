@@ -17,10 +17,11 @@
  */
 
 import { Component, inject, OnInit } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { MatTabLink, MatTabNav, MatTabNavPanel } from '@angular/material/tabs';
-import { DomainService } from 'app/shared/services/domain/domain.service';
+import { Store } from '@ngxs/store';
+import { DomainSelectors } from 'app/shared/store/domain-store/domain.selectors';
+import { FetchDomains, SelectDomain } from 'app/shared/store/domain-store/domain.actions';
 import { MatFormField } from '@angular/material/form-field';
 import { MatSelect } from '@angular/material/select';
 import { MatTooltip } from '@angular/material/tooltip';
@@ -43,16 +44,17 @@ import { MatOption } from '@angular/material/core';
   ]
 })
 export class MonitorComponent implements OnInit {
+  private readonly store = inject(Store);
   selectedTab = '';
-  domains = toSignal(inject(DomainService).getDomains(), { initialValue: [] });
-  selectedDomain = toSignal(inject(DomainService).getSelectedDomain(), { initialValue: '' });
-  private readonly domainService = inject(DomainService);
+  domains = this.store.selectSignal(DomainSelectors.domains);
+  selectedDomain = this.store.selectSignal(DomainSelectors.selectedDomain);
 
   ngOnInit(): void {
     this.selectedTab = 'tasks-priority';
+    this.store.dispatch(new FetchDomains());
   }
 
   switchDomain(domain: string) {
-    this.domainService.switchDomain(domain);
+    this.store.dispatch(new SelectDomain(domain));
   }
 }

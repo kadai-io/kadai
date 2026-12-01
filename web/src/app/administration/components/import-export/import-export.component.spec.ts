@@ -20,7 +20,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { DebugElement, NO_ERRORS_SCHEMA } from '@angular/core';
 import { ImportExportComponent } from './import-export.component';
-import { DomainService } from 'app/shared/services/domain/domain.service';
+import { provideStore, Store } from '@ngxs/store';
+import { DomainState } from 'app/shared/store/domain-store/domain.state';
 import { WorkbasketDefinitionService } from 'app/administration/services/workbasket-definition.service';
 import { NotificationService } from 'app/shared/services/notifications/notification.service';
 import { ImportExportService } from 'app/administration/services/import-export.service';
@@ -38,12 +39,7 @@ describe('ImportExportComponent', () => {
   let fixture: ComponentFixture<ImportExportComponent>;
   let debugElement: DebugElement;
   let app: ImportExportComponent;
-
-  const domainServiceSpy = {
-    getSelectedDomainValue: vi.fn().mockReturnValue('A'),
-    getSelectedDomain: vi.fn().mockReturnValue(of('A')),
-    getDomains: vi.fn().mockReturnValue(of(['A', 'B']))
-  } as Partial<DomainService>;
+  let store: Store;
 
   const httpSpy = {
     get: vi.fn().mockReturnValue(of([])),
@@ -87,7 +83,7 @@ describe('ImportExportComponent', () => {
         { provide: WorkbasketDefinitionService, useValue: workbasketDefinitionServiceSpy },
         { provide: ClassificationDefinitionService, useValue: classificationDefinitionServiceSpy },
         { provide: ImportExportService, useValue: importExportServiceSpy },
-        { provide: DomainService, useValue: domainServiceSpy },
+        provideStore([DomainState]),
         { provide: NotificationService, useValue: notificationServiceSpy },
         { provide: HttpClient, useValue: httpSpy },
         { provide: HotToastService, useValue: hotToastServiceSpy }
@@ -95,6 +91,8 @@ describe('ImportExportComponent', () => {
       schemas: [NO_ERRORS_SCHEMA]
     }).compileComponents();
 
+    store = TestBed.inject(Store);
+    store.reset({ ...store.snapshot(), domain: { domains: ['A', 'B'], selectedDomain: 'A' } });
     fixture = TestBed.createComponent(ImportExportComponent);
     debugElement = fixture.debugElement;
     app = fixture.debugElement.componentInstance;
@@ -104,7 +102,6 @@ describe('ImportExportComponent', () => {
 
   it('should create component', () => {
     expect(app).toBeTruthy();
-    expect(domainServiceSpy.getDomains).toHaveBeenCalled();
     expect(app.domains$).toBeDefined();
   });
 
@@ -266,7 +263,7 @@ describe('ImportExportComponent', () => {
     });
 
     it('should display "Master" label for domain empty string in @for loop', async () => {
-      (domainServiceSpy.getDomains as ReturnType<typeof vi.fn>).mockReturnValue(of(['', 'B']));
+      store.reset({ ...store.snapshot(), domain: { domains: ['', 'B'], selectedDomain: '' } });
       const newFixture = TestBed.createComponent(ImportExportComponent);
       const newApp = newFixture.componentInstance;
       newFixture.componentRef.setInput('currentSelection', KadaiType.WORKBASKETS);

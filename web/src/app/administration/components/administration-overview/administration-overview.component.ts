@@ -19,7 +19,9 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Subject } from 'rxjs';
-import { DomainService } from 'app/shared/services/domain/domain.service';
+import { Store } from '@ngxs/store';
+import { DomainSelectors } from 'app/shared/store/domain-store/domain.selectors';
+import { SelectDomain } from 'app/shared/store/domain-store/domain.actions';
 import { takeUntil } from 'rxjs/operators';
 import { KadaiEngineService } from 'app/shared/services/kadai-engine/kadai-engine.service';
 import { MatTabLink, MatTabNav, MatTabNavPanel } from '@angular/material/tabs';
@@ -45,13 +47,13 @@ import { MatOption } from '@angular/material/core';
   ]
 })
 export class AdministrationOverviewComponent {
+  private store = inject(Store);
   selectedTab = signal('');
-  domains = signal<string[]>([]);
-  selectedDomain = signal('');
+  domains = this.store.selectSignal(DomainSelectors.domains);
+  selectedDomain = this.store.selectSignal(DomainSelectors.selectedDomain);
   destroy$ = new Subject<void>();
   routingAccess = signal(false);
   private router = inject(Router);
-  private domainService = inject(DomainService);
   private kadaiEngineService = inject(KadaiEngineService);
 
   constructor() {
@@ -72,23 +74,9 @@ export class AdministrationOverviewComponent {
       .subscribe((value) => {
         this.routingAccess.set(value);
       });
-
-    this.domainService
-      .getDomains()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((domains) => {
-        this.domains.set(domains);
-      });
-
-    this.domainService
-      .getSelectedDomain()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((domain) => {
-        this.selectedDomain.set(domain);
-      });
   }
 
   switchDomain(domain: string) {
-    this.domainService.switchDomain(domain);
+    this.store.dispatch(new SelectDomain(domain));
   }
 }

@@ -26,21 +26,23 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { of } from 'rxjs';
 import { DomainService } from 'app/shared/services/domain/domain.service';
+import { NgxsModule, Store } from '@ngxs/store';
+import { DomainState } from 'app/shared/store/domain-store/domain.state';
 
 const domainServiceMock = {
-  getDomains: vi.fn().mockReturnValue(of(['DOMAIN_A', 'DOMAIN_B'])),
-  getSelectedDomain: vi.fn().mockReturnValue(of('DOMAIN_A')),
-  switchDomain: vi.fn()
+  getDomains: vi.fn().mockReturnValue(of(['DOMAIN_A', 'DOMAIN_B']))
 };
 
 describe('MonitorComponent', () => {
   let component: MonitorComponent;
   let fixture: ComponentFixture<MonitorComponent>;
   let debugElement: DebugElement;
+  let store: Store;
 
   beforeEach(async () => {
+    domainServiceMock.getDomains.mockClear();
     await TestBed.configureTestingModule({
-      imports: [MatTabsModule, NoopAnimationsModule, MonitorComponent],
+      imports: [MatTabsModule, NoopAnimationsModule, MonitorComponent, NgxsModule.forRoot([DomainState])],
       providers: [
         provideRouter([{ path: '**', children: [] }]),
         provideHttpClientTesting(),
@@ -50,6 +52,7 @@ describe('MonitorComponent', () => {
   });
 
   beforeEach(() => {
+    store = TestBed.inject(Store);
     fixture = TestBed.createComponent(MonitorComponent);
     debugElement = fixture.debugElement;
     component = fixture.debugElement.componentInstance;
@@ -62,9 +65,13 @@ describe('MonitorComponent', () => {
     expect(component.selectedDomain()).toBe('DOMAIN_A');
   });
 
-  it('should call domainService.switchDomain when switchDomain is called', () => {
+  it('should fetch the domains on init', () => {
+    expect(domainServiceMock.getDomains).toHaveBeenCalled();
+  });
+
+  it('should select the domain in the store when switchDomain is called', () => {
     component.switchDomain('DOMAIN_B');
-    expect(domainServiceMock.switchDomain).toHaveBeenCalledWith('DOMAIN_B');
+    expect(component.selectedDomain()).toBe('DOMAIN_B');
   });
 
   it('should set selectedTab to tasks-priority on init', () => {
@@ -134,20 +141,18 @@ describe('MonitorComponent', () => {
     expect(component.selectedTab).toBe('timestamp');
   });
 
-  it('should call switchDomain with domain when mat-option is clicked for non-empty domain', () => {
-    domainServiceMock.switchDomain.mockClear();
-    component.switchDomain('DOMAIN_A');
-    expect(domainServiceMock.switchDomain).toHaveBeenCalledWith('DOMAIN_A');
+  it('should select a regular domain in the store', () => {
+    component.switchDomain('DOMAIN_B');
+    expect(store.snapshot().domain.selectedDomain).toBe('DOMAIN_B');
   });
 
-  it('should call switchDomain with empty string to cover falsy domain branch in template', () => {
-    domainServiceMock.switchDomain.mockClear();
+  it('should select the master domain in the store', () => {
     component.switchDomain('');
-    expect(domainServiceMock.switchDomain).toHaveBeenCalledWith('');
+    expect(store.snapshot().domain.selectedDomain).toBe('');
   });
 
   it('should display MASTER DOMAIN label for empty string domain in @for loop', () => {
-    domainServiceMock.getDomains.mockReturnValue(of(['', 'DOMAIN_A']));
+    store.reset({ ...store.snapshot(), domain: { domains: ['', 'DOMAIN_A'], selectedDomain: '' } });
     fixture = TestBed.createComponent(MonitorComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
