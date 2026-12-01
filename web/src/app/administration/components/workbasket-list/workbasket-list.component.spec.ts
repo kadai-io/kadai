@@ -21,7 +21,7 @@ import { WorkbasketListComponent } from './workbasket-list.component';
 import { DebugElement } from '@angular/core';
 import { Actions, ofActionDispatched, provideStore, Store } from '@ngxs/store';
 import { By } from '@angular/platform-browser';
-import { Observable, of } from 'rxjs';
+import { NEVER, Observable, of } from 'rxjs';
 import { WorkbasketState } from 'app/shared/store/workbasket-store/workbasket.state';
 import { WorkbasketService } from 'app/shared/services/workbasket/workbasket.service';
 import { DeselectWorkbasket, SelectWorkbasket } from 'app/shared/store/workbasket-store/workbasket.actions';
@@ -107,6 +107,34 @@ describe('WorkbasketListComponent', () => {
     component.selectWorkbasket(mockId);
     expect(actionDispatched).toBe(true);
     expect(component.selectedId()).toBeUndefined();
+  });
+
+  it('should not request the workbaskets while no domain is known', () => {
+    const dispatchSpy = vi.spyOn(store, 'dispatch');
+    component.filterBy = {};
+    component.performRequest();
+    expect(dispatchSpy).not.toHaveBeenCalled();
+  });
+
+  it('should request the workbaskets of a newly selected domain', () => {
+    const getWorkBasketsSummary = workbasketServiceMock.getWorkBasketsSummary as ReturnType<typeof vi.fn>;
+    getWorkBasketsSummary.mockClear();
+    store.dispatch(new SelectDomain('B'));
+    expect(getWorkBasketsSummary).toHaveBeenLastCalledWith(
+      true,
+      expect.objectContaining({ domain: ['B'] }),
+      component.sort,
+      component.pageParameter
+    );
+  });
+
+  it('should keep the request in progress when an outdated request is canceled by a newer one', () => {
+    const getWorkBasketsSummary = workbasketServiceMock.getWorkBasketsSummary as ReturnType<typeof vi.fn>;
+    getWorkBasketsSummary.mockReturnValue(NEVER);
+    component.performRequest();
+    component.performRequest();
+    expect(component.requestInProgressLocal()).toBe(true);
+    getWorkBasketsSummary.mockReturnValue(of({ workbaskets: [] }));
   });
 
   it('should set sort value when performSorting is called', () => {

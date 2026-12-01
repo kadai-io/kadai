@@ -103,7 +103,11 @@ export class WorkbasketListComponent implements OnInit, OnDestroy {
     });
     this.ngxsActions$
       .pipe(ofActionCompleted(GetWorkbasketsSummary), takeUntil(this.destroy$))
-      .subscribe(() => {
+      .subscribe(({ result }) => {
+        // a canceled request was replaced by a newer one that is still running
+        if (result.canceled) {
+          return;
+        }
         this.requestInProgressService.setRequestInProgress(false);
         this.requestInProgressLocal.set(false);
       });
@@ -211,6 +215,10 @@ export class WorkbasketListComponent implements OnInit, OnDestroy {
   }
 
   performRequest() {
+    // without a domain the backend returns the workbaskets of all domains
+    if (this.filterBy.domain === undefined) {
+      return;
+    }
     this.store
       .dispatch(new GetWorkbasketsSummary(true, this.filterBy, this.sort, this.pageParameter))
       .pipe(takeUntil(this.destroy$))

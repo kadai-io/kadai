@@ -503,6 +503,22 @@ describe('WorkbasketState', () => {
       expect(state.paginatedWorkbasketsSummary).toEqual(mockAvailableDistributionTargets);
     });
 
+    it('should not let an outdated response overwrite a newer one', () => {
+      const getSummary = workbasketServiceMock.getWorkBasketsSummary as ReturnType<typeof vi.fn>;
+      const outdatedResponse$ = new Subject<any>();
+      const newerResponse = { workbaskets: [{ workbasketId: 'WBI:NEW' }], _links: {} };
+      getSummary.mockReturnValueOnce(outdatedResponse$).mockReturnValueOnce(of(newerResponse));
+
+      const sortParam = { 'sort-by': WorkbasketQuerySortParameter.NAME, order: Direction.ASC };
+      const pageParam: QueryPagingParameter = { page: 1, 'page-size': 10 };
+
+      store.dispatch(new GetWorkbasketsSummary(true, {}, sortParam, pageParam));
+      store.dispatch(new GetWorkbasketsSummary(true, { domain: ['DOMAIN_A'] }, sortParam, pageParam));
+      outdatedResponse$.next({ workbaskets: [{ workbasketId: 'WBI:OLD' }], _links: {} });
+
+      expect(store.snapshot().workbasket.paginatedWorkbasketsSummary).toEqual(newerResponse);
+    });
+
     it('should set paginatedWorkbasketsSummary to undefined before fetching', async () => {
       let capturedState: any;
       const originalGetSummary = workbasketServiceMock.getWorkBasketsSummary as ReturnType<typeof vi.fn>;

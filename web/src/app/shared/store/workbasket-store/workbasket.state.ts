@@ -129,7 +129,8 @@ export class WorkbasketState implements NgxsAfterBootstrap {
     return of(null);
   }
 
-  @Action(GetWorkbasketsSummary)
+  // a newer request cancels an older one, so an outdated response can't overwrite the list
+  @Action(GetWorkbasketsSummary, { cancelUncompleted: true })
   getWorkbasketsSummary(ctx: StateContext<WorkbasketStateModel>, action: GetWorkbasketsSummary): Observable<any> {
     ctx.patchState({
       paginatedWorkbasketsSummary: undefined
