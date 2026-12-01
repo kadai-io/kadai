@@ -16,8 +16,8 @@
  *
  */
 
-import { Action, NgxsAfterBootstrap, State, StateContext } from '@ngxs/store';
-import { catchError, concatMap, take, tap } from 'rxjs/operators';
+import { Action, NgxsAfterBootstrap, State, StateContext, Store } from '@ngxs/store';
+import { catchError, concatMap, filter, take, tap } from 'rxjs/operators';
 import { EMPTY, Observable, of, throwError } from 'rxjs';
 import { Location } from '@angular/common';
 import { WorkbasketService } from 'app/shared/services/workbasket/workbasket.service';
@@ -54,7 +54,8 @@ import { ActivatedRoute } from '@angular/router';
 import { RequestInProgressService } from 'app/shared/services/request-in-progress/request-in-progress.service';
 import { WorkbasketType } from 'app/shared/models/workbasket-type';
 import { KadaiDate } from 'app/shared/util/kadai.date';
-import { DomainService } from 'app/shared/services/domain/domain.service';
+import { DomainSelectors } from 'app/shared/store/domain-store/domain.selectors';
+import { SelectDomain } from 'app/shared/store/domain-store/domain.actions';
 import { ClearWorkbasketFilter } from 'app/shared/store/filter-store/filter.actions';
 import { inject, Injectable } from '@angular/core';
 import { WorkbasketQueryPagingParameter } from 'app/shared/models/workbasket-query-paging-parameter';
@@ -74,10 +75,10 @@ export class WorkbasketState implements NgxsAfterBootstrap {
   private workbasketService = inject(WorkbasketService);
   private location = inject(Location);
   private notificationService = inject(NotificationService);
-  private domainService = inject(DomainService);
+  private store = inject(Store);
+  private previousDomain?: string;
   private route = inject(ActivatedRoute);
   private requestInProgressService = inject(RequestInProgressService);
-  private previousDomain?: string;
 
   @Action(InitializeStore)
   initializeStore(ctx: StateContext<WorkbasketStateModel>): Observable<any> {
@@ -110,16 +111,21 @@ export class WorkbasketState implements NgxsAfterBootstrap {
 
       ctx.dispatch(new SelectComponent(tab));
     });
+    return of(null);
+  }
 
-    this.domainService.getSelectedDomain().subscribe((domain) => {
-      const domainSwitched = this.previousDomain !== undefined && this.previousDomain !== domain;
-      this.previousDomain = domain;
+  @Action(SelectDomain)
+  deselectWorkbasketOfAnotherDomain(
+    ctx: StateContext<WorkbasketStateModel>,
+    { domain }: SelectDomain
+  ): Observable<any> {
+    const domainSwitched = this.previousDomain !== undefined && this.previousDomain !== domain;
+    this.previousDomain = domain;
 
-      const workbasketDomain = ctx.getState().selectedWorkbasket?.domain;
-      if (domainSwitched && workbasketDomain && workbasketDomain !== domain) {
-        ctx.dispatch(new DeselectWorkbasket());
-      }
-    });
+    const workbasketDomain = ctx.getState().selectedWorkbasket?.domain;
+    if (domainSwitched && workbasketDomain && workbasketDomain !== domain) {
+      return ctx.dispatch(new DeselectWorkbasket());
+    }
     return of(null);
   }
 
@@ -266,7 +272,8 @@ export class WorkbasketState implements NgxsAfterBootstrap {
 
   @Action(CreateWorkbasket)
   createWorkbasket(ctx: StateContext<WorkbasketStateModel>): Observable<any> {
-    return this.domainService.getSelectedDomain().pipe(
+    return this.store.select(DomainSelectors.selectedDomain).pipe(
+      filter((domain): domain is string => domain !== undefined),
       take(1),
       tap((domain) => {
         this.location.go(this.location.path().replace(/(workbaskets).*/g, 'workbaskets/(detail:new-workbasket)'));

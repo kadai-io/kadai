@@ -26,8 +26,8 @@ import { WorkbasketAccessItemsRepresentation } from 'app/shared/models/workbaske
 import { WorkbasketDistributionTargets } from 'app/shared/models/workbasket-distribution-targets';
 import { Sorting, WorkbasketQuerySortParameter } from 'app/shared/models/sorting';
 
-import { DomainService } from 'app/shared/services/domain/domain.service';
-import { catchError, mergeMap, tap } from 'rxjs/operators';
+import { RequestInProgressService } from 'app/shared/services/request-in-progress/request-in-progress.service';
+import { catchError, tap } from 'rxjs/operators';
 import { WorkbasketRepresentation } from 'app/shared/models/workbasket-representation';
 import { WorkbasketQueryFilterParameter } from 'app/shared/models/workbasket-query-filter-parameter';
 import { QueryPagingParameter } from 'app/shared/models/query-paging-parameter';
@@ -42,7 +42,7 @@ export class WorkbasketService {
   public workBasketSaved = new Subject<number>();
   public workbasketActionToolbarExpanded = new Subject<boolean>();
   private httpClient = inject(HttpClient);
-  private domainService = inject(DomainService);
+  private requestInProgressService = inject(RequestInProgressService);
   private runtimeConfigService = inject(RuntimeConfigService);
   private workbasketSummaryRef: Observable<WorkbasketSummaryRepresentation> = new Observable();
 
@@ -58,21 +58,14 @@ export class WorkbasketService {
       return this.workbasketSummaryRef;
     }
 
-    return this.domainService.getSelectedDomain().pipe(
-      mergeMap((domain) => {
-        this.workbasketSummaryRef = this.httpClient.get<WorkbasketSummaryRepresentation>(
-          `${this.runtimeConfigService.kadaiRestUrl}/v1/workbaskets${asUrlQueryString({
-            ...filterParameter,
-            ...sortParameter,
-            ...pagingParameter
-          })}`
-        );
-        return this.workbasketSummaryRef;
-      }),
-      tap(() => {
-        this.domainService.domainChangedComplete();
-      })
+    this.workbasketSummaryRef = this.httpClient.get<WorkbasketSummaryRepresentation>(
+      `${this.runtimeConfigService.kadaiRestUrl}/v1/workbaskets${asUrlQueryString({
+        ...filterParameter,
+        ...sortParameter,
+        ...pagingParameter
+      })}`
     );
+    return this.workbasketSummaryRef.pipe(tap(() => this.requestInProgressService.setRequestInProgress(false)));
   }
 
   // GET

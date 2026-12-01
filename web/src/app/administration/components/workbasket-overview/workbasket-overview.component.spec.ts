@@ -21,15 +21,14 @@ import { WorkbasketOverviewComponent } from './workbasket-overview.component';
 import { DebugElement } from '@angular/core';
 import { Actions, ofActionCompleted, ofActionDispatched, provideStore, Store } from '@ngxs/store';
 import { DomainState } from 'app/shared/store/domain-store/domain.state';
-import { Observable, of } from 'rxjs';
+import { firstValueFrom, Observable, of } from 'rxjs';
 import { WorkbasketState } from 'app/shared/store/workbasket-store/workbasket.state';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute } from '@angular/router';
 import { CreateWorkbasket, SelectWorkbasket } from 'app/shared/store/workbasket-store/workbasket.actions';
-import { take } from 'rxjs/operators';
 import { FilterState } from 'app/shared/store/filter-store/filter.state';
 import { EngineConfigurationState } from 'app/shared/store/engine-configuration-store/engine-configuration.state';
-import { engineConfigurationMock } from 'app/shared/store/mock-data/mock-store';
+import { engineConfigurationMock, workbasketReadStateMock } from 'app/shared/store/mock-data/mock-store';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -86,12 +85,15 @@ describe('WorkbasketOverviewComponent', () => {
   });
 
   it('should display details when params id exists', async () => {
-    actions$.pipe(ofActionCompleted(CreateWorkbasket), take(1)).subscribe(() => {
-      expect(component.routerParams.id).toMatch('new-workbasket');
-      expect(component.showDetail).toBeTruthy();
-      expect(debugElement.nativeElement.querySelector('kadai-administration-workbasket-details')).toBeTruthy();
-    });
+    store.reset({ ...store.snapshot(), workbasket: workbasketReadStateMock });
+    const created = firstValueFrom(actions$.pipe(ofActionCompleted(CreateWorkbasket)));
     component.ngOnInit();
+    await created;
+    fixture.detectChanges();
+
+    expect(component.routerParams.id).toMatch('new-workbasket');
+    expect(component.showDetail()).toBe(true);
+    expect(debugElement.nativeElement.querySelector('kadai-administration-workbasket-details')).toBeTruthy();
   });
 
   it('should not display workbasket-details', () => {

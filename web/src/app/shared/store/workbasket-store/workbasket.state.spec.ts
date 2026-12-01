@@ -49,6 +49,8 @@ import { WorkbasketService } from 'app/shared/services/workbasket/workbasket.ser
 import { NotificationService } from 'app/shared/services/notifications/notification.service';
 import { RequestInProgressService } from 'app/shared/services/request-in-progress/request-in-progress.service';
 import { DomainService } from 'app/shared/services/domain/domain.service';
+import { DomainState } from 'app/shared/store/domain-store/domain.state';
+import { SelectDomain } from 'app/shared/store/domain-store/domain.actions';
 import { ACTION } from 'app/shared/models/action';
 import { WorkbasketComponent } from 'app/administration/models/workbasket-component';
 import { Side } from 'app/administration/models/workbasket-distribution-enums';
@@ -126,18 +128,19 @@ describe('WorkbasketState', () => {
     };
 
     domainServiceMock = {
-      getSelectedDomain: vi.fn().mockReturnValue(of('DOMAIN_A')),
-      getSelectedDomainValue: vi.fn().mockReturnValue('DOMAIN_A'),
-      domainChangedComplete: vi.fn()
+      getDomains: vi.fn().mockReturnValue(of(['DOMAIN_A']))
     };
 
     locationMock = {
       path: vi.fn().mockReturnValue('/workbaskets/(detail:WBI:001)?tab=information'),
-      go: vi.fn()
+      go: vi.fn(),
+      onUrlChange: vi.fn(),
+      replaceState: vi.fn(),
+      getState: vi.fn()
     };
 
     await TestBed.configureTestingModule({
-      imports: [NgxsModule.forRoot([WorkbasketState, FilterState])],
+      imports: [NgxsModule.forRoot([WorkbasketState, FilterState, DomainState])],
       providers: [
         { provide: WorkbasketService, useValue: workbasketServiceMock },
         { provide: NotificationService, useValue: notificationServiceMock },
@@ -157,6 +160,7 @@ describe('WorkbasketState', () => {
 
     store.reset({
       ...store.snapshot(),
+      domain: { domains: ['DOMAIN_A'], selectedDomain: 'DOMAIN_A' },
       workbasket: { ...initialWorkbasketState }
     });
   });
@@ -224,59 +228,51 @@ describe('WorkbasketState', () => {
   });
 
   describe('domain switch', () => {
-    let selectedDomain$: Subject<string>;
-
-    beforeEach(async () => {
-      selectedDomain$ = new Subject<string>();
-      (domainServiceMock.getSelectedDomain as ReturnType<typeof vi.fn>).mockReturnValue(selectedDomain$);
-      await store.dispatch({ type: '[Workbasket] Initializing state' }).toPromise();
-    });
-
     it('should deselect the workbasket when switching to a domain it does not belong to', () => {
-      selectedDomain$.next('A');
+      store.dispatch(new SelectDomain('A'));
       store.reset({
         ...store.snapshot(),
         workbasket: { ...store.snapshot().workbasket, selectedWorkbasket: { workbasketId: 'WBI:1', domain: 'A' } }
       });
 
-      selectedDomain$.next('B');
+      store.dispatch(new SelectDomain('B'));
 
       expect(store.snapshot().workbasket.selectedWorkbasket).toBeUndefined();
     });
 
     it('should deselect a new workbasket being created when switching the domain', () => {
-      selectedDomain$.next('A');
+      store.dispatch(new SelectDomain('A'));
       store.reset({
         ...store.snapshot(),
         workbasket: { ...store.snapshot().workbasket, selectedWorkbasket: { domain: 'A' }, action: ACTION.CREATE }
       });
 
-      selectedDomain$.next('B');
+      store.dispatch(new SelectDomain('B'));
 
       expect(store.snapshot().workbasket.selectedWorkbasket).toBeUndefined();
       expect(store.snapshot().workbasket.action).toBe(ACTION.READ);
     });
 
     it('should keep the workbasket when switching to the domain it belongs to', () => {
-      selectedDomain$.next('A');
+      store.dispatch(new SelectDomain('A'));
       store.reset({
         ...store.snapshot(),
         workbasket: { ...store.snapshot().workbasket, selectedWorkbasket: { workbasketId: 'WBI:1', domain: 'B' } }
       });
 
-      selectedDomain$.next('B');
+      store.dispatch(new SelectDomain('B'));
 
       expect(store.snapshot().workbasket.selectedWorkbasket.workbasketId).toBe('WBI:1');
     });
 
     it('should keep the workbasket when the current domain is emitted again', () => {
-      selectedDomain$.next('A');
+      store.dispatch(new SelectDomain('A'));
       store.reset({
         ...store.snapshot(),
         workbasket: { ...store.snapshot().workbasket, selectedWorkbasket: { workbasketId: 'WBI:1', domain: 'B' } }
       });
 
-      selectedDomain$.next('A');
+      store.dispatch(new SelectDomain('A'));
 
       expect(store.snapshot().workbasket.selectedWorkbasket.workbasketId).toBe('WBI:1');
     });
@@ -287,7 +283,7 @@ describe('WorkbasketState', () => {
         workbasket: { ...store.snapshot().workbasket, selectedWorkbasket: { workbasketId: 'WBI:1', domain: 'B' } }
       });
 
-      selectedDomain$.next('A');
+      store.dispatch(new SelectDomain('A'));
 
       expect(store.snapshot().workbasket.selectedWorkbasket.workbasketId).toBe('WBI:1');
     });
@@ -296,13 +292,13 @@ describe('WorkbasketState', () => {
       const actions$ = TestBed.inject(Actions);
       let actionDispatched = false;
       actions$.pipe(ofActionDispatched(DeselectWorkbasket)).subscribe(() => (actionDispatched = true));
-      selectedDomain$.next('A');
+      store.dispatch(new SelectDomain('A'));
       store.reset({
         ...store.snapshot(),
         workbasket: { ...store.snapshot().workbasket, selectedWorkbasket: undefined }
       });
 
-      selectedDomain$.next('B');
+      store.dispatch(new SelectDomain('B'));
 
       expect(actionDispatched).toBe(false);
     });
@@ -830,15 +826,19 @@ describe('WorkbasketState', () => {
       notificationServiceMock = { showSuccess: vi.fn(), showError: vi.fn() };
       requestInProgressServiceMock = { setRequestInProgress: vi.fn() };
       domainServiceMock = {
-        getSelectedDomain: vi.fn().mockReturnValue(of('DOMAIN_A')),
-        getSelectedDomainValue: vi.fn().mockReturnValue('DOMAIN_A'),
-        domainChangedComplete: vi.fn()
+        getDomains: vi.fn().mockReturnValue(of(['DOMAIN_A']))
       };
-      locationMock = { path: vi.fn().mockReturnValue('/foo'), go: vi.fn() };
+      locationMock = {
+        path: vi.fn().mockReturnValue('/foo'),
+        go: vi.fn(),
+        onUrlChange: vi.fn(),
+        replaceState: vi.fn(),
+        getState: vi.fn()
+      };
 
       TestBed.resetTestingModule();
       await TestBed.configureTestingModule({
-        imports: [NgxsModule.forRoot([WorkbasketState, FilterState])],
+        imports: [NgxsModule.forRoot([WorkbasketState, FilterState, DomainState])],
         providers: [
           { provide: WorkbasketService, useValue: workbasketServiceMock },
           { provide: NotificationService, useValue: notificationServiceMock },

@@ -21,7 +21,7 @@ import { WorkbasketListComponent } from './workbasket-list.component';
 import { DebugElement } from '@angular/core';
 import { Actions, ofActionDispatched, provideStore, Store } from '@ngxs/store';
 import { By } from '@angular/platform-browser';
-import { BehaviorSubject, Observable, of } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { WorkbasketState } from 'app/shared/store/workbasket-store/workbasket.state';
 import { WorkbasketService } from 'app/shared/services/workbasket/workbasket.service';
 import { DeselectWorkbasket, SelectWorkbasket } from 'app/shared/store/workbasket-store/workbasket.actions';
@@ -38,8 +38,6 @@ import { ImportExportService } from 'app/administration/services/import-export.s
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { RequestInProgressService } from 'app/shared/services/request-in-progress/request-in-progress.service';
 
-let selectedDomain$: BehaviorSubject<string>;
-
 const workbasketServiceMock: Partial<WorkbasketService> = {
   workbasketSavedTriggered: vi.fn().mockReturnValue(of(1)),
   getWorkBasketsSummary: vi.fn().mockReturnValue(of({ workbaskets: [] })),
@@ -50,9 +48,7 @@ const workbasketServiceMock: Partial<WorkbasketService> = {
 };
 
 const domainServiceSpy: Partial<DomainService> = {
-  getSelectedDomainValue: vi.fn().mockReturnValue('A'),
-  getSelectedDomain: vi.fn(() => selectedDomain$),
-  getDomains: vi.fn().mockReturnValue(of(['A', 'B']))
+  getDomains: vi.fn().mockReturnValue(of(['A']))
 };
 
 describe('WorkbasketListComponent', () => {
@@ -80,8 +76,6 @@ describe('WorkbasketListComponent', () => {
         }
       ]
     }).compileComponents();
-
-    selectedDomain$ = new BehaviorSubject<string>('A');
     fixture = TestBed.createComponent(WorkbasketListComponent);
     debugElement = fixture.debugElement;
     component = fixture.componentInstance;
