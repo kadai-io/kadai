@@ -18,7 +18,7 @@
 
 import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
-import { map, takeUntil } from 'rxjs/operators';
+import { filter, map, takeUntil } from 'rxjs/operators';
 import { Actions, ofActionCompleted, ofActionDispatched, Store } from '@ngxs/store';
 
 import { ImportExportService } from 'app/administration/services/import-export.service';
@@ -30,7 +30,7 @@ import { AsyncPipe, Location } from '@angular/common';
 import { ClassificationCategoryImages } from 'app/shared/models/customisation';
 
 import { CreateClassification, GetClassifications } from 'app/shared/store/classification-store/classification.actions';
-import { DomainService } from 'app/shared/services/domain/domain.service';
+import { DomainSelectors } from 'app/shared/store/domain-store/domain.selectors';
 import { ClassificationSummary } from 'app/shared/models/classification-summary';
 import { RequestInProgressService } from 'app/shared/services/request-in-progress/request-in-progress.service';
 import { Pair } from 'app/shared/models/pair';
@@ -85,7 +85,6 @@ export class ClassificationListComponent implements OnInit, OnDestroy {
   classifications = signal<ClassificationSummary[]>([]);
   private location = inject(Location);
   private importExportService = inject(ImportExportService);
-  private domainService = inject(DomainService);
   private requestInProgressService = inject(RequestInProgressService);
   private store = inject(Store);
   private ngxsActions$ = inject(Actions);
@@ -123,12 +122,14 @@ export class ClassificationListComponent implements OnInit, OnDestroy {
         this.store.dispatch(new GetClassifications());
       });
 
-    // needed, so that the list updates, when domain gets changed (could be placed anywhere and should be removed, when domain is in store)
-    this.domainService
-      .getSelectedDomain()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((domain) => {
-        this.store.dispatch(GetClassifications);
+    this.store
+      .select(DomainSelectors.selectedDomain)
+      .pipe(
+        filter((domain): domain is string => domain !== undefined),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(() => {
+        this.store.dispatch(new GetClassifications());
       });
   }
 

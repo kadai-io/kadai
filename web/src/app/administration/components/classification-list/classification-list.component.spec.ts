@@ -22,6 +22,8 @@ import { Actions, ofActionDispatched, provideStore, Store } from '@ngxs/store';
 import { ImportExportService } from 'app/administration/services/import-export.service';
 import { ClassificationState } from 'app/shared/store/classification-store/classification.state';
 import { DomainService } from 'app/shared/services/domain/domain.service';
+import { DomainState } from 'app/shared/store/domain-store/domain.state';
+import { SelectDomain } from 'app/shared/store/domain-store/domain.actions';
 import { ClassificationListComponent } from './classification-list.component';
 import { classificationStateMock, engineConfigurationMock } from 'app/shared/store/mock-data/mock-store';
 import { firstValueFrom, Observable, of } from 'rxjs';
@@ -67,7 +69,7 @@ describe('ClassificationListComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ClassificationListComponent],
       providers: [
-        provideStore([ClassificationState, EngineConfigurationState]),
+        provideStore([ClassificationState, EngineConfigurationState, DomainState]),
 
         provideHttpClientTesting(),
         { provide: DomainService, useValue: domainServiceSpy },
@@ -84,6 +86,7 @@ describe('ClassificationListComponent', () => {
     debugElement = fixture.debugElement;
     component = fixture.debugElement.componentInstance;
     store = TestBed.inject(Store);
+    store.dispatch(new SelectDomain('A'));
     actions$ = TestBed.inject(Actions);
     store.reset({
       ...store.snapshot(),
@@ -381,7 +384,7 @@ describe('ClassificationListComponent — HTML template coverage without overrid
     await TestBed.configureTestingModule({
       imports: [ClassificationListComponent],
       providers: [
-        provideStore([ClassificationState, EngineConfigurationState]),
+        provideStore([ClassificationState, EngineConfigurationState, DomainState]),
         provideHttpClientTesting(),
         provideNoopAnimations(),
         { provide: DomainService, useValue: domainServiceSpy },
@@ -394,6 +397,7 @@ describe('ClassificationListComponent — HTML template coverage without overrid
     debugElement = fixture.debugElement;
     component = fixture.componentInstance;
     store = TestBed.inject(Store);
+    store.dispatch(new SelectDomain('A'));
     httpController = TestBed.inject(HttpTestingController);
     store.reset({
       ...store.snapshot(),

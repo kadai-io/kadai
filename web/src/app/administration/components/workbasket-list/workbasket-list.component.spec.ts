@@ -27,6 +27,8 @@ import { WorkbasketService } from 'app/shared/services/workbasket/workbasket.ser
 import { DeselectWorkbasket, SelectWorkbasket } from 'app/shared/store/workbasket-store/workbasket.actions';
 import { Direction, Sorting, WorkbasketQuerySortParameter } from 'app/shared/models/sorting';
 import { DomainService } from 'app/shared/services/domain/domain.service';
+import { DomainState } from 'app/shared/store/domain-store/domain.state';
+import { SelectDomain } from 'app/shared/store/domain-store/domain.actions';
 import { selectedWorkbasketMock } from 'app/shared/store/mock-data/mock-store';
 import { WorkbasketQueryFilterParameter } from 'app/shared/models/workbasket-query-filter-parameter';
 import { FilterState } from 'app/shared/store/filter-store/filter.state';
@@ -64,7 +66,7 @@ describe('WorkbasketListComponent', () => {
     await TestBed.configureTestingModule({
       imports: [WorkbasketListComponent],
       providers: [
-        provideStore([WorkbasketState, FilterState]),
+        provideStore([WorkbasketState, FilterState, DomainState]),
         provideRouter([]),
 
         provideHttpClientTesting(),
@@ -84,6 +86,7 @@ describe('WorkbasketListComponent', () => {
     debugElement = fixture.debugElement;
     component = fixture.componentInstance;
     store = TestBed.inject(Store);
+    store.dispatch(new SelectDomain('A'));
     actions$ = TestBed.inject(Actions);
     fixture.detectChanges();
   });

@@ -20,6 +20,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { WorkbasketOverviewComponent } from './workbasket-overview.component';
 import { DebugElement } from '@angular/core';
 import { Actions, ofActionCompleted, ofActionDispatched, provideStore, Store } from '@ngxs/store';
+import { DomainState } from 'app/shared/store/domain-store/domain.state';
 import { Observable, of } from 'rxjs';
 import { WorkbasketState } from 'app/shared/store/workbasket-store/workbasket.state';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -52,7 +53,7 @@ describe('WorkbasketOverviewComponent', () => {
     await TestBed.configureTestingModule({
       imports: [WorkbasketOverviewComponent],
       providers: [
-        provideStore([WorkbasketState, FilterState, EngineConfigurationState]),
+        provideStore([WorkbasketState, FilterState, EngineConfigurationState, DomainState]),
         provideNoopAnimations(),
         {
           provide: ActivatedRoute,
@@ -69,7 +70,8 @@ describe('WorkbasketOverviewComponent', () => {
     store = TestBed.inject(Store);
     store.reset({
       ...store.snapshot(),
-      engineConfiguration: engineConfigurationMock
+      engineConfiguration: engineConfigurationMock,
+      domain: { domains: ['A'], selectedDomain: 'A' }
     });
     actions$ = TestBed.inject(Actions);
     fixture.detectChanges();
@@ -214,7 +216,7 @@ describe('WorkbasketOverviewComponent Alternative Params ID', () => {
     await TestBed.configureTestingModule({
       imports: [WorkbasketOverviewComponent],
       providers: [
-        provideStore([WorkbasketState, FilterState]),
+        provideStore([WorkbasketState, FilterState, DomainState]),
         { provide: ActivatedRoute, useValue: mockActivatedRouteAlternativeId },
 
         provideHttpClientTesting()
@@ -223,6 +225,7 @@ describe('WorkbasketOverviewComponent Alternative Params ID', () => {
     fixture = TestBed.createComponent(WorkbasketOverviewComponent);
     component = fixture.debugElement.componentInstance;
     store = TestBed.inject(Store);
+    store.reset({ ...store.snapshot(), domain: { domains: ['A'], selectedDomain: 'A' } });
     actions$ = TestBed.inject(Actions);
     fixture.detectChanges();
   });

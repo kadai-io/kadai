@@ -20,6 +20,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { SvgIconRegistryService } from 'app/shared/components/svg-icon/svg-icon-registry.service';
 import { DebugElement } from '@angular/core';
 import { Actions, ofActionDispatched, provideStore, Store } from '@ngxs/store';
+import { DomainState } from 'app/shared/store/domain-store/domain.state';
 import { ClassificationState } from 'app/shared/store/classification-store/classification.state';
 import { ClassificationOverviewComponent } from './classification-overview.component';
 import { ActivatedRoute } from '@angular/router';
@@ -56,7 +57,7 @@ describe('ClassificationOverviewComponent', () => {
       imports: [ClassificationOverviewComponent],
       providers: [
         { provide: SvgIconRegistryService, useValue: { loadSvg: () => of(null) } },
-        provideStore([ClassificationState, EngineConfigurationState]),
+        provideStore([ClassificationState, EngineConfigurationState, DomainState]),
 
         provideHttpClientTesting(),
         provideNoopAnimations(),
@@ -75,7 +76,8 @@ describe('ClassificationOverviewComponent', () => {
     store.reset({
       ...store.snapshot(),
       classification: classificationStateMock,
-      engineConfiguration: engineConfigurationMock
+      engineConfiguration: engineConfigurationMock,
+      domain: { domains: ['A'], selectedDomain: 'A' }
     });
     fixture.detectChanges();
   });

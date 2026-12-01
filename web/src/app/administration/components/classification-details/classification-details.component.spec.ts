@@ -22,6 +22,7 @@ import { ClassificationsService } from 'app/shared/services/classifications/clas
 import { EMPTY, firstValueFrom, Observable, of } from 'rxjs';
 import { ClassificationCategoriesService } from 'app/shared/services/classification-categories/classification-categories.service';
 import { DomainService } from 'app/shared/services/domain/domain.service';
+import { DomainState } from 'app/shared/store/domain-store/domain.state';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Actions, ofActionDispatched, provideStore, Store } from '@ngxs/store';
 import { ClassificationState } from 'app/shared/store/classification-store/classification.state';
@@ -76,7 +77,7 @@ describe('ClassificationDetailsComponent', () => {
       imports: [ClassificationDetailsComponent],
       providers: [
         { provide: SvgIconRegistryService, useValue: { loadSvg: () => of(null) } },
-        provideStore([ClassificationState, EngineConfigurationState]),
+        provideStore([ClassificationState, EngineConfigurationState, DomainState]),
         provideHttpClientTesting(),
         { provide: ClassificationsService, useValue: classificationServiceSpy },
         { provide: ClassificationCategoriesService, useValue: classificationCategoriesServiceSpy },
@@ -93,7 +94,8 @@ describe('ClassificationDetailsComponent', () => {
     store.reset({
       ...store.snapshot(),
       classification: classificationStateMock,
-      engineConfiguration: engineConfigurationMock
+      engineConfiguration: engineConfigurationMock,
+      domain: { domains: ['A', ''], selectedDomain: 'A' }
     });
     fixture.detectChanges();
   });
@@ -352,7 +354,7 @@ describe('ClassificationDetailsComponent', () => {
   });
 
   it('should hide Valid-in-Domain checkbox when masterDomainSelected returns true', () => {
-    (domainServiceSpy.getSelectedDomainValue as any).mockReturnValue('');
+    store.reset({ ...store.snapshot(), domain: { domains: ['A', ''], selectedDomain: '' } });
     const lf = TestBed.createComponent(ClassificationDetailsComponent);
     lf.detectChanges();
     const checkbox = lf.nativeElement.querySelector('.detailed-fields__domain-checkbox');
@@ -360,7 +362,7 @@ describe('ClassificationDetailsComponent', () => {
   });
 
   it('should show Valid-in-Domain checkbox when masterDomainSelected returns false', () => {
-    (domainServiceSpy.getSelectedDomainValue as any).mockReturnValue('A');
+    store.reset({ ...store.snapshot(), domain: { domains: ['A', ''], selectedDomain: 'A' } });
     const lf = TestBed.createComponent(ClassificationDetailsComponent);
     lf.detectChanges();
     const checkbox = lf.nativeElement.querySelector('.detailed-fields__domain-checkbox');
