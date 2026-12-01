@@ -21,7 +21,7 @@ import { AdministrationOverviewComponent } from './administration-overview.compo
 import { DomainService } from 'app/shared/services/domain/domain.service';
 import { KadaiEngineService } from 'app/shared/services/kadai-engine/kadai-engine.service';
 import { of } from 'rxjs';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { NgxsModule, Store } from '@ngxs/store';
@@ -134,6 +134,28 @@ describe('AdministrationOverviewComponent', () => {
     fixture.detectChanges();
     expect(component.domains()).toContain('DOMAIN_A');
     expect(component.domains()[0] ? component.domains()[0] : 'MASTER DOMAIN').toBe('DOMAIN_A');
+  });
+
+  it('should pick the tab from the url without its query params', async () => {
+    await TestBed.inject(Router).navigateByUrl('/kadai/administration/workbaskets?domain=DOMAIN_A');
+    expect(component.selectedTab()).toBe('workbaskets');
+  });
+
+  it('should pick the tab from the url of a selected classification', async () => {
+    await TestBed.inject(Router).navigateByUrl('/kadai/administration/classifications/CLI:1?domain=');
+    expect(component.selectedTab()).toBe('classifications');
+  });
+
+  it('should pick the tab from the url of a workbasket opened in the detail outlet', async () => {
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'url', 'get').mockReturnValue('/kadai/administration/workbaskets/(detail:WBI:1)?domain=DOMAIN_A');
+    await router.navigateByUrl('/kadai/administration/workbaskets');
+    expect(component.selectedTab()).toBe('workbaskets');
+  });
+
+  it('should not pick a tab outside administration', async () => {
+    await TestBed.inject(Router).navigateByUrl('/kadai/workplace');
+    expect(component.selectedTab()).toBe('');
   });
 
   it('should set selectedTab to "workbaskets" when Workbaskets link is clicked', () => {

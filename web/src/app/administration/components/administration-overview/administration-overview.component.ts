@@ -17,7 +17,7 @@
  */
 
 import { Component, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterOutlet } from '@angular/router';
+import { PRIMARY_OUTLET, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Subject } from 'rxjs';
 import { Store } from '@ngxs/store';
 import { DomainSelectors } from 'app/shared/store/domain-store/domain.selectors';
@@ -59,13 +59,8 @@ export class AdministrationOverviewComponent {
   constructor() {
     const router = this.router;
 
-    router.events.pipe(takeUntil(this.destroy$)).subscribe((e) => {
-      const urlPaths = this.router.url.split('/');
-      if (this.router.url.includes('detail')) {
-        this.selectedTab.set(urlPaths[urlPaths.length - 2]);
-      } else {
-        this.selectedTab.set(urlPaths[urlPaths.length - 1]);
-      }
+    router.events.pipe(takeUntil(this.destroy$)).subscribe(() => {
+      this.selectedTab.set(this.tabOf(this.router.url));
     });
 
     this.kadaiEngineService
@@ -78,5 +73,12 @@ export class AdministrationOverviewComponent {
 
   switchDomain(domain: string) {
     this.store.dispatch(new SelectDomain(domain));
+  }
+
+  // the path segment after administration, so query params, detail outlets and ids don't matter
+  private tabOf(url: string): string {
+    const segments = this.router.parseUrl(url).root.children[PRIMARY_OUTLET]?.segments ?? [];
+    const index = segments.findIndex((segment) => segment.path === 'administration');
+    return index === -1 ? '' : (segments[index + 1]?.path ?? '');
   }
 }
