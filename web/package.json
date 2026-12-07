@@ -55,7 +55,7 @@
     "eslint-config-prettier": "10.1.9",
     "eslint-plugin-import": "2.32.0",
     "eslint-plugin-prettier": "5.5.7",
-    "globals": "17.14.0",
+    "globals": "17.15.0",
     "jsdom": "31.0.1",
     "prettier": "3.10.1",
     "sass": "1.108.2",
