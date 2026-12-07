@@ -57,7 +57,7 @@
     "eslint-plugin-prettier": "5.5.7",
     "globals": "17.15.0",
     "jsdom": "31.0.1",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "sass": "1.108.2",
     "typescript": "6.0.3",
     "vite": "8.4.1",
