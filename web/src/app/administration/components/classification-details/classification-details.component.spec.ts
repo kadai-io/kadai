@@ -24,6 +24,7 @@ import { ClassificationCategoriesService } from 'app/shared/services/classificat
 import { DomainService } from 'app/shared/services/domain/domain.service';
 import { DomainState } from 'app/shared/store/domain-store/domain.state';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { Actions, ofActionDispatched, provideStore, Store } from '@ngxs/store';
 import { ClassificationState } from 'app/shared/store/classification-store/classification.state';
 import { EngineConfigurationState } from 'app/shared/store/engine-configuration-store/engine-configuration.state';
@@ -69,6 +70,7 @@ describe('ClassificationDetailsComponent', () => {
   let debugElement: DebugElement;
   let component: ClassificationDetailsComponent;
   let store: Store;
+  let navigateSpy: ReturnType<typeof vi.spyOn>;
   let actions$: Observable<any>;
 
   beforeEach(async () => {
@@ -89,6 +91,7 @@ describe('ClassificationDetailsComponent', () => {
     debugElement = fixture.debugElement;
     component = fixture.debugElement.componentInstance;
     store = TestBed.inject(Store);
+    navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     actions$ = TestBed.inject(Actions);
     store.reset({
       ...store.snapshot(),
@@ -165,6 +168,9 @@ describe('ClassificationDetailsComponent', () => {
     component.removeClassificationConfirmation();
     expect(setRequestInProgressSpy).toHaveBeenCalled();
     expect(isActionDispatched).toBe(true);
+    expect(navigateSpy).toHaveBeenCalledWith(['/kadai/administration/classifications'], {
+      queryParamsHandling: 'merge'
+    });
   });
 
   it('should not show details when spinner is running', () => {

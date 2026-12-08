@@ -26,7 +26,9 @@ import { ImportExportService } from 'app/administration/services/import-export.s
 import { KadaiType } from 'app/shared/models/kadai-type';
 import { EngineConfigurationSelectors } from 'app/shared/store/engine-configuration-store/engine-configuration.selectors';
 import { ClassificationSelectors } from 'app/shared/store/classification-store/classification.selectors';
-import { AsyncPipe, Location } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
+import { Router } from '@angular/router';
+import { CLASSIFICATIONS_URL } from 'app/administration/administration.routes';
 import { ClassificationCategoryImages } from 'app/shared/models/customisation';
 
 import { CreateClassification, GetClassifications } from 'app/shared/store/classification-store/classification.actions';
@@ -83,7 +85,7 @@ export class ClassificationListComponent implements OnInit, OnDestroy {
   );
   destroy$ = new Subject<void>();
   classifications = signal<ClassificationSummary[]>([]);
-  private location = inject(Location);
+  private router = inject(Router);
   private importExportService = inject(ImportExportService);
   private requestInProgressService = inject(RequestInProgressService);
   private store = inject(Store);
@@ -135,7 +137,9 @@ export class ClassificationListComponent implements OnInit, OnDestroy {
 
   addClassification() {
     this.store.dispatch(new CreateClassification());
-    this.location.go(this.location.path().replace(/(classifications).*/g, 'classifications/new-classification'));
+    this.router.navigate([CLASSIFICATIONS_URL, { outlets: { detail: ['new-classification'] } }], {
+      queryParamsHandling: 'merge'
+    });
   }
 
   getCategoryIcon(category: string): Observable<Pair<string, string>> {

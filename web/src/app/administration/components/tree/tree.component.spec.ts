@@ -30,7 +30,7 @@ import { RequestInProgressService } from 'app/shared/services/request-in-progres
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { of } from 'rxjs';
 import { ClassificationCategoriesService } from 'app/shared/services/classification-categories/classification-categories.service';
-import { Location } from '@angular/common';
+import { Router } from '@angular/router';
 import { By } from '@angular/platform-browser';
 
 const classificationsServiceMock = {
@@ -51,10 +51,8 @@ const requestInProgressServiceMock = {
   getRequestInProgress: vi.fn().mockReturnValue(of(false))
 };
 
-const locationMock = {
-  path: vi.fn().mockReturnValue('/kadai/administration/classifications'),
-  go: vi.fn(),
-  onUrlChange: vi.fn()
+const routerMock = {
+  navigate: vi.fn().mockResolvedValue(true)
 };
 
 const classificationCategoriesServiceSpy: Partial<ClassificationCategoriesService> = {
@@ -79,7 +77,7 @@ describe('KadaiTreeComponent', () => {
         { provide: ClassificationTreeService, useValue: classificationTreeServiceMock },
         { provide: NotificationService, useValue: notificationServiceMock },
         { provide: RequestInProgressService, useValue: requestInProgressServiceMock },
-        { provide: Location, useValue: locationMock },
+        { provide: Router, useValue: routerMock },
         { provide: ClassificationCategoriesService, useValue: classificationCategoriesServiceSpy }
       ]
     }).compileComponents();
@@ -167,24 +165,27 @@ describe('KadaiTreeComponent', () => {
     expect(completeSpy).toHaveBeenCalled();
   });
 
-  it('should call store.dispatch and location.go on onActivate', () => {
+  it('should select the classification and then navigate to it on onActivate', () => {
     const dispatchSpy = vi.spyOn(store, 'dispatch').mockReturnValue(of(undefined as any));
-    locationMock.path.mockReturnValue('/kadai/administration/classifications');
     const mockTreeNode = { node: { data: { classificationId: 'CLF:01' } } };
     component.onActivate(mockTreeNode);
     expect(requestInProgressServiceMock.setRequestInProgress).toHaveBeenCalledWith(true);
     expect(dispatchSpy).toHaveBeenCalled();
-    expect(locationMock.go).toHaveBeenCalled();
+    expect(routerMock.navigate).toHaveBeenCalledWith(
+      ['/kadai/administration/classifications', { outlets: { detail: ['CLF:01'] } }],
+      { queryParamsHandling: 'merge' }
+    );
     expect(component.selectNodeId()).toBe('CLF:01');
   });
 
   it('should dispatch deselect and go to classifications on onDeactivate with empty activeNodes', () => {
     const dispatchSpy = vi.spyOn(store, 'dispatch').mockReturnValue(of(undefined as any));
-    locationMock.path.mockReturnValue('/kadai/administration/classifications');
     const mockEvent = { treeModel: { activeNodes: [] } };
     component.onDeactivate(mockEvent);
     expect(dispatchSpy).toHaveBeenCalled();
-    expect(locationMock.go).toHaveBeenCalled();
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/kadai/administration/classifications'], {
+      queryParamsHandling: 'merge'
+    });
   });
 
   it('should not dispatch on onDeactivate when activeNodes has items', () => {

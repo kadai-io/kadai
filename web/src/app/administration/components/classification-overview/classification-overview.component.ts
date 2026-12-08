@@ -55,15 +55,19 @@ export class ClassificationOverviewComponent implements OnInit, OnDestroy {
       this.route.firstChild.params.pipe(takeUntil(this.destroy$)).subscribe((params) => {
         this.routerParams = params;
 
-        if (this.routerParams.id) {
-          this.store
-            .dispatch(new SelectClassification(this.routerParams.id))
-            .subscribe(() => this.store.dispatch(new GetClassifications()));
-        } else {
+        const id: string | undefined = this.routerParams.id;
+        // the tree, the list and the details navigate here after they selected or created a classification
+        const selectedClassification = this.store.selectSnapshot(ClassificationSelectors.selectedClassification);
+        if (!id) {
           this.store.dispatch(new DeselectClassification());
-        }
-        if (this.routerParams.id && this.routerParams.id.indexOf('new-classification') !== -1) {
-          this.store.dispatch(new CreateClassification());
+        } else if (id.indexOf('new-classification') !== -1) {
+          if (!selectedClassification || selectedClassification.classificationId) {
+            this.store.dispatch(new CreateClassification());
+          }
+        } else if (selectedClassification?.classificationId !== id) {
+          this.store
+            .dispatch(new SelectClassification(id))
+            .subscribe(() => this.store.dispatch(new GetClassifications()));
         }
       });
     }

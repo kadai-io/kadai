@@ -24,6 +24,9 @@ import { of } from 'rxjs';
 import { Store } from '@ngxs/store';
 import { FetchDomains } from 'app/shared/store/domain-store/domain.actions';
 
+export const WORKBASKETS_URL = '/kadai/administration/workbaskets';
+export const CLASSIFICATIONS_URL = '/kadai/administration/classifications';
+
 const domainGuard = () => {
   const store = inject(Store);
 

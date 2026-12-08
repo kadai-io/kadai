@@ -50,6 +50,7 @@ import { WorkbasketSummary } from 'app/shared/models/workbasket-summary';
 import { WorkbasketComponent } from 'app/administration/models/workbasket-component';
 import { ButtonAction } from 'app/administration/models/button-action';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
+import { WORKBASKETS_URL } from 'app/administration/administration.routes';
 import { RequestInProgressService } from 'app/shared/services/request-in-progress/request-in-progress.service';
 import { WorkbasketType } from 'app/shared/models/workbasket-type';
 import { KadaiDate } from 'app/shared/util/kadai.date';
@@ -63,8 +64,6 @@ import { Side } from 'app/administration/models/workbasket-distribution-enums';
 class InitializeStore {
   static readonly type = '[Workbasket] Initializing state';
 }
-
-const WORKBASKETS_URL = '/kadai/administration/workbaskets';
 
 @Injectable({
   providedIn: 'root'

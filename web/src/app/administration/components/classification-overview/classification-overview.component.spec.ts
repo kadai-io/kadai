@@ -111,18 +111,44 @@ describe('ClassificationOverviewComponent', () => {
   });
 
   it('should dispatch SelectClassification action when routerParams id exists', async () => {
-    mockActivatedRoute.firstChild.params = of(routeParamsMock);
+    mockActivatedRoute.firstChild.params = of({ id: 'ID02' });
     let isActionDispatched = false;
     actions$.pipe(ofActionDispatched(SelectClassification)).subscribe(() => (isActionDispatched = true));
     component.ngOnInit();
     expect(isActionDispatched).toBe(true);
   });
 
+  it('should not select the classification again when it is already selected', () => {
+    store.reset({ ...store.snapshot(), classification: classificationStateMock });
+    mockActivatedRoute.firstChild.params = of({ id: 'ID01' });
+    let isActionDispatched = false;
+    actions$.pipe(ofActionDispatched(SelectClassification)).subscribe(() => (isActionDispatched = true));
+    component.ngOnInit();
+    expect(isActionDispatched).toBe(false);
+  });
+
   it('should dispatch CreateClassification action when routerParams id contains new-classification', async () => {
+    store.reset({ ...store.snapshot(), classification: classificationStateMock });
+    mockActivatedRoute.firstChild.params = of(routeParamsMock);
+    let createDispatched = false;
+    let selectDispatched = false;
+    actions$.pipe(ofActionDispatched(CreateClassification)).subscribe(() => (createDispatched = true));
+    actions$.pipe(ofActionDispatched(SelectClassification)).subscribe(() => (selectDispatched = true));
+    component.ngOnInit();
+    expect(createDispatched).toBe(true);
+    expect(selectDispatched).toBe(false);
+  });
+
+  it('should not start a new classification over one that is being created', () => {
+    store.reset({
+      ...store.snapshot(),
+      classification: { ...classificationStateMock, selectedClassification: { key: 'NEW' } }
+    });
+    mockActivatedRoute.firstChild.params = of(routeParamsMock);
     let isActionDispatched = false;
     actions$.pipe(ofActionDispatched(CreateClassification)).subscribe(() => (isActionDispatched = true));
     component.ngOnInit();
-    expect(isActionDispatched).toBe(true);
+    expect(isActionDispatched).toBe(false);
   });
 
   it('should dispatch DeselectClassification action when routerParams id does not exist', () => {
