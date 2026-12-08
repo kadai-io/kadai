@@ -49,8 +49,8 @@ import { WorkbasketDistributionTargets } from 'app/shared/models/workbasket-dist
 import { WorkbasketSummary } from 'app/shared/models/workbasket-summary';
 import { WorkbasketComponent } from 'app/administration/models/workbasket-component';
 import { ButtonAction } from 'app/administration/models/button-action';
-import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
-import { WORKBASKETS_URL } from 'app/administration/administration.routes';
+import { ActivatedRoute, Router } from '@angular/router';
+import { WORKBASKETS_URL, whenNoNavigationRuns } from 'app/administration/administration.routes';
 import { RequestInProgressService } from 'app/shared/services/request-in-progress/request-in-progress.service';
 import { WorkbasketType } from 'app/shared/models/workbasket-type';
 import { KadaiDate } from 'app/shared/util/kadai.date';
@@ -559,7 +559,7 @@ export class WorkbasketState implements NgxsAfterBootstrap {
   // the workbasket urls look like /kadai/administration/workbaskets/(detail:<id>)?tab=<tab>,
   // a null tab removes it from the url and the other query params like the domain stay
   private navigateInWorkbaskets(detail: string | undefined, tab: string | null | undefined): void {
-    this.whenNoNavigationRuns(() => {
+    whenNoNavigationRuns(this.router, () => {
       // outside the workbaskets there is nothing to update
       if (!this.router.url.startsWith(WORKBASKETS_URL)) {
         return;
@@ -571,25 +571,11 @@ export class WorkbasketState implements NgxsAfterBootstrap {
 
   // only a tab that is already in the url is updated
   private updateTabInUrl(tab: string): void {
-    this.whenNoNavigationRuns(() => {
+    whenNoNavigationRuns(this.router, () => {
       if (this.router.parseUrl(this.router.url).queryParams['tab'] !== undefined) {
         this.router.navigate([], { queryParams: { tab }, queryParamsHandling: 'merge' });
       }
     });
-  }
-
-  // a navigation started while another one runs would cancel it, e.g. the one writing a newly selected domain
-  private whenNoNavigationRuns(navigate: () => void): void {
-    if (!this.router.currentNavigation()) {
-      navigate();
-      return;
-    }
-    this.router.events
-      .pipe(
-        filter((event) => event instanceof NavigationEnd),
-        take(1)
-      )
-      .subscribe(() => navigate());
   }
 }
 
