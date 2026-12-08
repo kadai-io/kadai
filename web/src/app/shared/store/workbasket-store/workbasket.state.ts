@@ -19,7 +19,6 @@
 import { Action, NgxsAfterBootstrap, State, StateContext, Store } from '@ngxs/store';
 import { catchError, concatMap, filter, take, tap } from 'rxjs/operators';
 import { EMPTY, Observable, of, throwError } from 'rxjs';
-import { Location } from '@angular/common';
 import { WorkbasketService } from 'app/shared/services/workbasket/workbasket.service';
 import { Workbasket } from 'app/shared/models/workbasket';
 import {
@@ -50,7 +49,7 @@ import { WorkbasketDistributionTargets } from 'app/shared/models/workbasket-dist
 import { WorkbasketSummary } from 'app/shared/models/workbasket-summary';
 import { WorkbasketComponent } from 'app/administration/models/workbasket-component';
 import { ButtonAction } from 'app/administration/models/button-action';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { RequestInProgressService } from 'app/shared/services/request-in-progress/request-in-progress.service';
 import { WorkbasketType } from 'app/shared/models/workbasket-type';
 import { KadaiDate } from 'app/shared/util/kadai.date';
@@ -65,6 +64,8 @@ class InitializeStore {
   static readonly type = '[Workbasket] Initializing state';
 }
 
+const WORKBASKETS_URL = '/kadai/administration/workbaskets';
+
 @Injectable({
   providedIn: 'root'
 })
@@ -73,7 +74,7 @@ class InitializeStore {
 })
 export class WorkbasketState implements NgxsAfterBootstrap {
   private workbasketService = inject(WorkbasketService);
-  private location = inject(Location);
+  private router = inject(Router);
   private notificationService = inject(NotificationService);
   private store = inject(Store);
   private previousDomain?: string;
@@ -176,11 +177,7 @@ export class WorkbasketState implements NgxsAfterBootstrap {
             ctx.dispatch(new GetWorkbasketAccessItems(links.accessItems.href));
           }
 
-          this.location.go(
-            this.location
-              .path()
-              .replace(/(workbaskets).*/g, `workbaskets/(detail:${action.workbasketId})?tab=${selectedComponent}`)
-          );
+          this.navigateInWorkbaskets(action.workbasketId, selectedComponent);
 
           ctx.dispatch(new ClearWorkbasketFilter('selectedDistributionTargets'));
           ctx.dispatch(new ClearWorkbasketFilter('availableDistributionTargets'));
@@ -194,9 +191,7 @@ export class WorkbasketState implements NgxsAfterBootstrap {
 
   @Action(DeselectWorkbasket)
   deselectWorkbasket(ctx: StateContext<WorkbasketStateModel>): Observable<any> {
-    if (this.location.path().includes('workbaskets')) {
-      this.location.go(this.location.path().replace(/(workbaskets).*/g, 'workbaskets'));
-    }
+    this.navigateInWorkbaskets(undefined, null);
     ctx.patchState({
       selectedWorkbasket: undefined,
       action: ACTION.READ
@@ -215,15 +210,15 @@ export class WorkbasketState implements NgxsAfterBootstrap {
     switch (action.component) {
       case WorkbasketComponent.INFORMATION:
         ctx.patchState({ selectedComponent: WorkbasketComponent.INFORMATION });
-        this.location.go(this.location.path().replace(/(tab).*/g, 'tab=information'));
+        this.updateTabInUrl('information');
         break;
       case WorkbasketComponent.ACCESS_ITEMS:
         ctx.patchState({ selectedComponent: WorkbasketComponent.ACCESS_ITEMS });
-        this.location.go(this.location.path().replace(/(tab).*/g, 'tab=access-items'));
+        this.updateTabInUrl('access-items');
         break;
       case WorkbasketComponent.DISTRIBUTION_TARGETS:
         ctx.patchState({ selectedComponent: WorkbasketComponent.DISTRIBUTION_TARGETS });
-        this.location.go(this.location.path().replace(/(tab).*/g, 'tab=distribution-targets'));
+        this.updateTabInUrl('distribution-targets');
         break;
     }
     return of(null);
@@ -243,7 +238,7 @@ export class WorkbasketState implements NgxsAfterBootstrap {
       tap((workbasketUpdated) => {
         this.notificationService.showSuccess('WORKBASKET_CREATE', { workbasketKey: workbasketUpdated.key });
 
-        this.location.go(this.location.path().replace(/(workbaskets).*/g, 'workbaskets'));
+        this.navigateInWorkbaskets(undefined, null);
       }),
       concatMap((workbasketUpdated) =>
         workbasketUpdated.workbasketId ? ctx.dispatch(new SelectWorkbasket(workbasketUpdated.workbasketId)) : EMPTY
@@ -253,7 +248,7 @@ export class WorkbasketState implements NgxsAfterBootstrap {
 
   @Action(CopyWorkbasket)
   copyWorkbasket(ctx: StateContext<WorkbasketStateModel>): Observable<any> {
-    this.location.go(this.location.path().replace(/(workbaskets).*/g, 'workbaskets/(detail:new-workbasket)'));
+    this.navigateInWorkbaskets('new-workbasket', null);
     ctx.dispatch(new OnButtonPressed(undefined));
 
     const workbasket = { ...ctx.getState().selectedWorkbasket };
@@ -277,7 +272,7 @@ export class WorkbasketState implements NgxsAfterBootstrap {
       filter((domain): domain is string => domain !== undefined),
       take(1),
       tap((domain) => {
-        this.location.go(this.location.path().replace(/(workbaskets).*/g, 'workbaskets/(detail:new-workbasket)'));
+        this.navigateInWorkbaskets('new-workbasket', null);
 
         if (ctx.getState().availableDistributionTargets.workbaskets.length === 0) {
           ctx.dispatch(new FetchAvailableDistributionTargets(true));
@@ -560,6 +555,42 @@ export class WorkbasketState implements NgxsAfterBootstrap {
 
   ngxsAfterBootstrap(ctx: StateContext<WorkbasketStateModel>): void {
     ctx.dispatch(new InitializeStore());
+  }
+
+  // the workbasket urls look like /kadai/administration/workbaskets/(detail:<id>)?tab=<tab>,
+  // a null tab removes it from the url and the other query params like the domain stay
+  private navigateInWorkbaskets(detail: string | undefined, tab: string | null | undefined): void {
+    this.whenNoNavigationRuns(() => {
+      // outside the workbaskets there is nothing to update
+      if (!this.router.url.startsWith(WORKBASKETS_URL)) {
+        return;
+      }
+      const commands = detail ? [WORKBASKETS_URL, { outlets: { detail: [detail] } }] : [WORKBASKETS_URL];
+      this.router.navigate(commands, { queryParams: { tab }, queryParamsHandling: 'merge' });
+    });
+  }
+
+  // only a tab that is already in the url is updated
+  private updateTabInUrl(tab: string): void {
+    this.whenNoNavigationRuns(() => {
+      if (this.router.parseUrl(this.router.url).queryParams['tab'] !== undefined) {
+        this.router.navigate([], { queryParams: { tab }, queryParamsHandling: 'merge' });
+      }
+    });
+  }
+
+  // a navigation started while another one runs would cancel it, e.g. the one writing a newly selected domain
+  private whenNoNavigationRuns(navigate: () => void): void {
+    if (!this.router.currentNavigation()) {
+      navigate();
+      return;
+    }
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        take(1)
+      )
+      .subscribe(() => navigate());
   }
 }
 

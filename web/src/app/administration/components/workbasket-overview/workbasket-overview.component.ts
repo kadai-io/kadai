@@ -21,6 +21,7 @@ import { Store } from '@ngxs/store';
 import { Observable, Subject } from 'rxjs';
 import { ActivatedRoute } from '@angular/router';
 import { take, takeUntil } from 'rxjs/operators';
+import { ACTION } from 'app/shared/models/action';
 import { WorkbasketAndAction, WorkbasketSelectors } from 'app/shared/store/workbasket-store/workbasket.selectors';
 
 import { CreateWorkbasket, SelectWorkbasket } from 'app/shared/store/workbasket-store/workbasket.actions';
@@ -52,7 +53,8 @@ export class WorkbasketOverviewComponent implements OnInit {
   private store = inject(Store);
 
   ngOnInit() {
-    this.route.url.pipe(takeUntil(this.destroy$)).subscribe((params) => {
+    // restores the selection when coming back to the workbaskets, later navigations are handled by the params below
+    this.route.url.pipe(take(1), takeUntil(this.destroy$)).subscribe((params) => {
       if (params[0].path === 'workbaskets') {
         this.selectedWorkbasket$.pipe(take(1)).subscribe((workbasket) => {
           if (typeof workbasket.workbasketId !== 'undefined') {
@@ -66,9 +68,15 @@ export class WorkbasketOverviewComponent implements OnInit {
         this.routerParams = params;
         if (this.routerParams.id) {
           this.showDetail.set(true);
+          // the state navigates here itself after it selected, created or copied a workbasket
+          const { selectedWorkbasket, action } = this.store.selectSnapshot(
+            WorkbasketSelectors.selectedWorkbasketAndAction
+          );
           if (this.routerParams.id === 'new-workbasket') {
-            this.store.dispatch(new CreateWorkbasket());
-          } else {
+            if (action !== ACTION.CREATE && action !== ACTION.COPY) {
+              this.store.dispatch(new CreateWorkbasket());
+            }
+          } else if (selectedWorkbasket?.workbasketId !== this.routerParams.id) {
             this.store.dispatch(new SelectWorkbasket(this.routerParams.id));
           }
         }

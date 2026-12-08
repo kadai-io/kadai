@@ -59,7 +59,7 @@ import { WorkbasketQueryFilterParameter } from 'app/shared/models/workbasket-que
 import { Direction, WorkbasketQuerySortParameter } from 'app/shared/models/sorting';
 import { QueryPagingParameter } from 'app/shared/models/query-paging-parameter';
 import { selectedWorkbasketMock, workbasketAccessItemsMock } from 'app/shared/store/mock-data/mock-store';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, DefaultUrlSerializer, NavigationEnd, Router, UrlTree } from '@angular/router';
 
 const mockWorkbasket = selectedWorkbasketMock;
 
@@ -102,7 +102,21 @@ describe('WorkbasketState', () => {
   let notificationServiceMock: Partial<NotificationService>;
   let requestInProgressServiceMock: Partial<RequestInProgressService>;
   let domainServiceMock: Partial<DomainService>;
-  let locationMock: Partial<Location>;
+  let routerMock: {
+    url: string;
+    navigate: ReturnType<typeof vi.fn>;
+    currentNavigation: ReturnType<typeof vi.fn>;
+    parseUrl: (url: string) => UrlTree;
+    events: Subject<unknown>;
+  };
+
+  const createRouterMock = (url: string) => ({
+    url,
+    navigate: vi.fn().mockResolvedValue(true),
+    currentNavigation: vi.fn().mockReturnValue(null),
+    parseUrl: (value: string) => new DefaultUrlSerializer().parse(value),
+    events: new Subject<unknown>()
+  });
 
   beforeEach(async () => {
     workbasketServiceMock = {
@@ -131,13 +145,7 @@ describe('WorkbasketState', () => {
       getDomains: vi.fn().mockReturnValue(of(['DOMAIN_A']))
     };
 
-    locationMock = {
-      path: vi.fn().mockReturnValue('/workbaskets/(detail:WBI:001)?tab=information'),
-      go: vi.fn(),
-      onUrlChange: vi.fn(),
-      replaceState: vi.fn(),
-      getState: vi.fn()
-    };
+    routerMock = createRouterMock('/kadai/administration/workbaskets/(detail:WBI:001)?tab=information');
 
     await TestBed.configureTestingModule({
       imports: [NgxsModule.forRoot([WorkbasketState, FilterState, DomainState])],
@@ -146,7 +154,8 @@ describe('WorkbasketState', () => {
         { provide: NotificationService, useValue: notificationServiceMock },
         { provide: RequestInProgressService, useValue: requestInProgressServiceMock },
         { provide: DomainService, useValue: domainServiceMock },
-        { provide: Location, useValue: locationMock },
+        { provide: Router, useValue: routerMock },
+        { provide: Location, useValue: { path: () => '' } },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -214,16 +223,35 @@ describe('WorkbasketState', () => {
       const state = store.snapshot().workbasket;
       expect(state.selectedWorkbasket).toBeUndefined();
       expect(state.action).toBe(ACTION.READ);
-      expect(locationMock.go).toHaveBeenCalled();
+      expect(routerMock.navigate).toHaveBeenCalledWith(['/kadai/administration/workbaskets'], {
+        queryParams: { tab: null },
+        queryParamsHandling: 'merge'
+      });
     });
 
     it('should not change the url outside the workbaskets', async () => {
-      (locationMock.path as ReturnType<typeof vi.fn>).mockReturnValue('/kadai/administration/classifications');
+      routerMock.url = '/kadai/administration/classifications';
 
       await store.dispatch(new DeselectWorkbasket()).toPromise();
 
       expect(store.snapshot().workbasket.selectedWorkbasket).toBeUndefined();
-      expect(locationMock.go).not.toHaveBeenCalled();
+      expect(routerMock.navigate).not.toHaveBeenCalled();
+    });
+
+    it('should wait for a running navigation before navigating', async () => {
+      routerMock.currentNavigation.mockReturnValue({});
+
+      await store.dispatch(new DeselectWorkbasket()).toPromise();
+      expect(routerMock.navigate).not.toHaveBeenCalled();
+
+      routerMock.currentNavigation.mockReturnValue(null);
+      routerMock.events.next(
+        new NavigationEnd(1, '/kadai/administration/workbaskets', '/kadai/administration/workbaskets')
+      );
+      expect(routerMock.navigate).toHaveBeenCalledWith(['/kadai/administration/workbaskets'], {
+        queryParams: { tab: null },
+        queryParamsHandling: 'merge'
+      });
     });
   });
 
@@ -356,10 +384,21 @@ describe('WorkbasketState', () => {
       expect(state.selectedComponent).toBe(WorkbasketComponent.DISTRIBUTION_TARGETS);
     });
 
-    it('should update location when selecting INFORMATION component', async () => {
+    it('should update the tab in the url when selecting INFORMATION component', async () => {
       await store.dispatch(new SelectComponent(WorkbasketComponent.INFORMATION)).toPromise();
 
-      expect(locationMock.go).toHaveBeenCalled();
+      expect(routerMock.navigate).toHaveBeenCalledWith([], {
+        queryParams: { tab: 'information' },
+        queryParamsHandling: 'merge'
+      });
+    });
+
+    it('should not add a tab to a url without one', async () => {
+      routerMock.url = '/kadai/administration/workbaskets';
+
+      await store.dispatch(new SelectComponent(WorkbasketComponent.ACCESS_ITEMS)).toPromise();
+
+      expect(routerMock.navigate).not.toHaveBeenCalled();
     });
   });
 
@@ -844,13 +883,7 @@ describe('WorkbasketState', () => {
       domainServiceMock = {
         getDomains: vi.fn().mockReturnValue(of(['DOMAIN_A']))
       };
-      locationMock = {
-        path: vi.fn().mockReturnValue('/foo'),
-        go: vi.fn(),
-        onUrlChange: vi.fn(),
-        replaceState: vi.fn(),
-        getState: vi.fn()
-      };
+      routerMock = createRouterMock('/foo');
 
       TestBed.resetTestingModule();
       await TestBed.configureTestingModule({
@@ -860,7 +893,8 @@ describe('WorkbasketState', () => {
           { provide: NotificationService, useValue: notificationServiceMock },
           { provide: RequestInProgressService, useValue: requestInProgressServiceMock },
           { provide: DomainService, useValue: domainServiceMock },
-          { provide: Location, useValue: locationMock },
+          { provide: Router, useValue: routerMock },
+          { provide: Location, useValue: { path: () => '' } },
           {
             provide: ActivatedRoute,
             useValue: { queryParams: paramsSubject.asObservable() }
@@ -942,7 +976,10 @@ describe('WorkbasketState', () => {
 
       await store.dispatch(new SelectWorkbasket('WBI:AI')).toPromise();
 
-      expect(locationMock.go).toHaveBeenCalled();
+      expect(routerMock.navigate).toHaveBeenCalledWith(
+        ['/kadai/administration/workbaskets', { outlets: { detail: ['WBI:AI'] } }],
+        { queryParams: { tab: 'access-items' }, queryParamsHandling: 'merge' }
+      );
     });
 
     it('should set path to distribution-targets when state.selectedComponent is DISTRIBUTION_TARGETS', async () => {
@@ -955,7 +992,10 @@ describe('WorkbasketState', () => {
 
       await store.dispatch(new SelectWorkbasket('WBI:DT')).toPromise();
 
-      expect(locationMock.go).toHaveBeenCalled();
+      expect(routerMock.navigate).toHaveBeenCalledWith(
+        ['/kadai/administration/workbaskets', { outlets: { detail: ['WBI:DT'] } }],
+        { queryParams: { tab: 'distribution-targets' }, queryParamsHandling: 'merge' }
+      );
     });
   });
 

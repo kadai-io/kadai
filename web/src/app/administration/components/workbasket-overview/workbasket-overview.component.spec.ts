@@ -29,6 +29,7 @@ import { CreateWorkbasket, SelectWorkbasket } from 'app/shared/store/workbasket-
 import { FilterState } from 'app/shared/store/filter-store/filter.state';
 import { EngineConfigurationState } from 'app/shared/store/engine-configuration-store/engine-configuration.state';
 import { engineConfigurationMock, workbasketReadStateMock } from 'app/shared/store/mock-data/mock-store';
+import { ACTION } from 'app/shared/models/action';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -94,6 +95,14 @@ describe('WorkbasketOverviewComponent', () => {
     expect(component.routerParams.id).toMatch('new-workbasket');
     expect(component.showDetail()).toBe(true);
     expect(debugElement.nativeElement.querySelector('kadai-administration-workbasket-details')).toBeTruthy();
+  });
+
+  it('should not create a new workbasket over one that is being copied', () => {
+    store.reset({ ...store.snapshot(), workbasket: { ...workbasketReadStateMock, action: ACTION.COPY } });
+    let actionDispatched = false;
+    actions$.pipe(ofActionDispatched(CreateWorkbasket)).subscribe(() => (actionDispatched = true));
+    component.ngOnInit();
+    expect(actionDispatched).toBe(false);
   });
 
   it('should not display workbasket-details', () => {
@@ -238,5 +247,16 @@ describe('WorkbasketOverviewComponent Alternative Params ID', () => {
     actions$.pipe(ofActionDispatched(SelectWorkbasket)).subscribe(() => (actionDispatched = true));
     component.ngOnInit();
     expect(actionDispatched).toBe(true);
+  });
+
+  it('should not select the workbasket again when the state navigated to the one it selected', () => {
+    store.reset({
+      ...store.snapshot(),
+      workbasket: { ...workbasketReadStateMock, selectedWorkbasket: { workbasketId: '101' } }
+    });
+    let actionDispatched = false;
+    actions$.pipe(ofActionDispatched(SelectWorkbasket)).subscribe(() => (actionDispatched = true));
+    component.ngOnInit();
+    expect(actionDispatched).toBe(false);
   });
 });
