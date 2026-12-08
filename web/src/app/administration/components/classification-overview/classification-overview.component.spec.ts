@@ -48,9 +48,7 @@ describe('ClassificationOverviewComponent', () => {
 
   beforeEach(async () => {
     mockActivatedRoute = {
-      firstChild: {
-        params: of(routeParamsMock)
-      }
+      children: [{ outlet: 'detail', snapshot: { params: routeParamsMock } }]
     };
 
     await TestBed.configureTestingModule({
@@ -105,13 +103,13 @@ describe('ClassificationOverviewComponent', () => {
     expect(debugElement.nativeElement.querySelector('kadai-administration-classification-details')).toBeFalsy();
   });
 
-  it('should set routerParams property when firstChild of route exists', async () => {
+  it('should set routerParams from the detail outlet of the route', async () => {
     await fixture.whenStable();
     expect(component.routerParams).toEqual(routeParamsMock);
   });
 
   it('should dispatch SelectClassification action when routerParams id exists', async () => {
-    mockActivatedRoute.firstChild.params = of({ id: 'ID02' });
+    mockActivatedRoute.children = [{ outlet: 'detail', snapshot: { params: { id: 'ID02' } } }];
     let isActionDispatched = false;
     actions$.pipe(ofActionDispatched(SelectClassification)).subscribe(() => (isActionDispatched = true));
     component.ngOnInit();
@@ -120,7 +118,7 @@ describe('ClassificationOverviewComponent', () => {
 
   it('should not select the classification again when it is already selected', () => {
     store.reset({ ...store.snapshot(), classification: classificationStateMock });
-    mockActivatedRoute.firstChild.params = of({ id: 'ID01' });
+    mockActivatedRoute.children = [{ outlet: 'detail', snapshot: { params: { id: 'ID01' } } }];
     let isActionDispatched = false;
     actions$.pipe(ofActionDispatched(SelectClassification)).subscribe(() => (isActionDispatched = true));
     component.ngOnInit();
@@ -129,7 +127,7 @@ describe('ClassificationOverviewComponent', () => {
 
   it('should dispatch CreateClassification action when routerParams id contains new-classification', async () => {
     store.reset({ ...store.snapshot(), classification: classificationStateMock });
-    mockActivatedRoute.firstChild.params = of(routeParamsMock);
+    mockActivatedRoute.children = [{ outlet: 'detail', snapshot: { params: routeParamsMock } }];
     let createDispatched = false;
     let selectDispatched = false;
     actions$.pipe(ofActionDispatched(CreateClassification)).subscribe(() => (createDispatched = true));
@@ -144,7 +142,7 @@ describe('ClassificationOverviewComponent', () => {
       ...store.snapshot(),
       classification: { ...classificationStateMock, selectedClassification: { key: 'NEW' } }
     });
-    mockActivatedRoute.firstChild.params = of(routeParamsMock);
+    mockActivatedRoute.children = [{ outlet: 'detail', snapshot: { params: routeParamsMock } }];
     let isActionDispatched = false;
     actions$.pipe(ofActionDispatched(CreateClassification)).subscribe(() => (isActionDispatched = true));
     component.ngOnInit();
@@ -152,7 +150,7 @@ describe('ClassificationOverviewComponent', () => {
   });
 
   it('should dispatch DeselectClassification action when routerParams id does not exist', () => {
-    mockActivatedRoute.firstChild.params = of({});
+    mockActivatedRoute.children = [];
     let isActionDispatched = false;
     actions$.pipe(ofActionDispatched(DeselectClassification)).subscribe(() => (isActionDispatched = true));
     component.ngOnInit();
@@ -164,7 +162,7 @@ describe('ClassificationOverviewComponent', () => {
       ...store.snapshot(),
       classification: { ...classificationStateMock, selectedClassification: undefined }
     });
-    mockActivatedRoute.firstChild.params = of({ id: 'ID01' });
+    mockActivatedRoute.children = [{ outlet: 'detail', snapshot: { params: { id: 'ID01' } } }];
     const setSpy = vi.spyOn(component.showDetail, 'set');
     component.ngOnInit();
     expect(setSpy).toHaveBeenCalledTimes(1);

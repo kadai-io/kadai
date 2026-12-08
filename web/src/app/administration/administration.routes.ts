@@ -17,15 +17,25 @@
  */
 
 import { inject } from '@angular/core';
-import { Routes } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Params, Router, Routes } from '@angular/router';
 
-import { catchError, map } from 'rxjs/operators';
-import { of } from 'rxjs';
+import { catchError, distinctUntilChanged, filter, map, startWith } from 'rxjs/operators';
+import { Observable, of } from 'rxjs';
 import { Store } from '@ngxs/store';
 import { FetchDomains } from 'app/shared/store/domain-store/domain.actions';
 
 export const WORKBASKETS_URL = '/kadai/administration/workbaskets';
 export const CLASSIFICATIONS_URL = '/kadai/administration/classifications';
+
+// the detail outlet comes and goes with the navigations, so its params are read from the route tree after each one
+export function detailOutletParams(route: ActivatedRoute, router: Router): Observable<Params> {
+  return router.events.pipe(
+    filter((event) => event instanceof NavigationEnd),
+    startWith(undefined),
+    map(() => route.children.find((child) => child.outlet === 'detail')?.snapshot.params ?? {}),
+    distinctUntilChanged((previous, current) => previous['id'] === current['id'])
+  );
+}
 
 const domainGuard = () => {
   const store = inject(Store);

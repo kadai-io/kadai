@@ -35,11 +35,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 const mockActivatedRoute = {
   url: of([{ path: 'foobar' }]),
-  firstChild: {
-    params: of({
-      id: 'new-workbasket'
-    })
-  }
+  children: [{ outlet: 'detail', snapshot: { params: { id: 'new-workbasket' } } }]
 };
 
 describe('WorkbasketOverviewComponent', () => {
@@ -212,9 +208,7 @@ describe('WorkbasketOverviewComponent', () => {
 
 const mockActivatedRouteAlternativeId = {
   url: of([{ path: 'foobar' }]),
-  firstChild: {
-    params: of({ id: '101' })
-  }
+  children: [{ outlet: 'detail', snapshot: { params: { id: '101' } } }]
 };
 
 describe('WorkbasketOverviewComponent Alternative Params ID', () => {

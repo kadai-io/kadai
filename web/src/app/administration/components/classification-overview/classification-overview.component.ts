@@ -17,7 +17,8 @@
  */
 
 import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { detailOutletParams } from 'app/administration/administration.routes';
 import { Observable, Subject } from 'rxjs';
 import { Store } from '@ngxs/store';
 import { takeUntil } from 'rxjs/operators';
@@ -47,12 +48,14 @@ export class ClassificationOverviewComponent implements OnInit, OnDestroy {
   );
   routerParams: any;
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
   private store = inject(Store);
   private destroy$ = new Subject<void>();
 
   ngOnInit() {
-    if (this.route.firstChild) {
-      this.route.firstChild.params.pipe(takeUntil(this.destroy$)).subscribe((params) => {
+    detailOutletParams(this.route, this.router)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((params) => {
         this.routerParams = params;
 
         const id: string | undefined = this.routerParams.id;
@@ -70,7 +73,6 @@ export class ClassificationOverviewComponent implements OnInit, OnDestroy {
             .subscribe(() => this.store.dispatch(new GetClassifications()));
         }
       });
-    }
 
     this.selectedClassification$.pipe(takeUntil(this.destroy$)).subscribe((selectedClassification) => {
       this.showDetail.set(!!selectedClassification);
