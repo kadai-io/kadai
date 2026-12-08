@@ -18,10 +18,10 @@
 
 import { inject, Injectable } from '@angular/core';
 import { Location } from '@angular/common';
-import { UrlSerializer, UrlTree } from '@angular/router';
+import { NavigationEnd, Router, UrlSerializer } from '@angular/router';
 import { Action, NgxsOnInit, State, StateContext } from '@ngxs/store';
 import { Observable, of } from 'rxjs';
-import { tap } from 'rxjs/operators';
+import { filter, tap } from 'rxjs/operators';
 import { DomainService } from 'app/shared/services/domain/domain.service';
 import { FetchDomains, SelectDomain } from './domain.actions';
 
@@ -44,14 +44,16 @@ export interface DomainStateModel {
 })
 export class DomainState implements NgxsOnInit {
   private domainService = inject(DomainService);
-  private location = inject(Location);
-  private urlSerializer = inject(UrlSerializer);
+  private router = inject(Router);
 
   // the url is only read at startup, so going back to an entry with another domain doesn't switch it
-  private readonly domainFromUrl: string | undefined = this.parseUrl()?.queryParams['domain'];
+  private readonly domainFromUrl: string | undefined = this.domainInUrl(inject(Location).path(), inject(UrlSerializer));
 
   ngxsOnInit(ctx: StateContext<DomainStateModel>): void {
-    this.location.onUrlChange(() => this.writeDomainToUrl(ctx.getState().selectedDomain));
+    // navigations drop the query params they don't name, so the domain is written back after each one
+    this.router.events
+      .pipe(filter((event) => event instanceof NavigationEnd))
+      .subscribe(() => this.writeDomainToUrl(ctx.getState().selectedDomain));
   }
 
   @Action(FetchDomains)
@@ -75,24 +77,25 @@ export class DomainState implements NgxsOnInit {
   @Action(SelectDomain)
   selectDomain(ctx: StateContext<DomainStateModel>, { domain }: SelectDomain): void {
     ctx.patchState({ selectedDomain: domain });
-    this.writeDomainToUrl(domain);
+    // a navigation started now would cancel the running one, which writes the domain when it ends
+    if (!this.router.currentNavigation()) {
+      this.writeDomainToUrl(domain);
+    }
   }
 
   private writeDomainToUrl(domain: string | undefined): void {
-    const path = this.location.path();
-    if (domain === undefined || !(path.startsWith('/kadai/administration') || path.startsWith('/kadai/monitor'))) {
+    const url = this.router.url;
+    if (domain === undefined || !(url.startsWith('/kadai/administration') || url.startsWith('/kadai/monitor'))) {
       return;
     }
-    const tree = this.parseUrl();
-    if (tree !== undefined && tree.queryParams['domain'] !== domain) {
-      tree.queryParams = { ...tree.queryParams, domain };
-      this.location.replaceState(this.urlSerializer.serialize(tree), '', this.location.getState());
+    if (this.router.parseUrl(url).queryParams['domain'] !== domain) {
+      this.router.navigate([], { queryParams: { domain }, queryParamsHandling: 'merge', replaceUrl: true });
     }
   }
 
-  private parseUrl(): UrlTree | undefined {
+  private domainInUrl(url: string, urlSerializer: UrlSerializer): string | undefined {
     try {
-      return this.urlSerializer.parse(this.location.path());
+      return urlSerializer.parse(url).queryParams['domain'];
     } catch {
       return undefined;
     }

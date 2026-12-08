@@ -19,7 +19,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Location } from '@angular/common';
 import { provideLocationMocks, SpyLocation } from '@angular/common/testing';
-import { provideRouter, UrlSerializer } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { NgxsModule, Store } from '@ngxs/store';
 import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -36,11 +36,11 @@ describe('DomainState', () => {
   });
 
   // the state reads the url when it is created, so the path has to be set up before the store exists
-  const createStoreAt = (path: string): Store => {
+  const createStoreAt = async (path: string, { navigate = true } = {}): Promise<Store> => {
     TestBed.configureTestingModule({
       imports: [NgxsModule.forRoot([DomainState])],
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: '**', children: [] }]),
         provideLocationMocks(),
         {
           provide: Location,
@@ -53,79 +53,85 @@ describe('DomainState', () => {
         { provide: DomainService, useValue: domainServiceMock }
       ]
     });
-    return TestBed.inject(Store);
+    const store = TestBed.inject(Store);
+    if (navigate) {
+      await TestBed.inject(Router).navigateByUrl(path);
+    }
+    return store;
   };
 
-  const domainInUrl = (): string | undefined =>
-    TestBed.inject(UrlSerializer).parse(TestBed.inject(Location).path()).queryParams['domain'];
+  const domainInUrl = (): string | undefined => {
+    const router = TestBed.inject(Router);
+    return router.parseUrl(router.url).queryParams['domain'];
+  };
 
   describe('FetchDomains', () => {
-    it('should store the domains from the backend', () => {
-      const store = createStoreAt('/kadai/administration/workbaskets');
+    it('should store the domains from the backend', async () => {
+      const store = await createStoreAt('/kadai/administration/workbaskets');
       store.dispatch(new FetchDomains());
       expect(store.selectSnapshot(DomainSelectors.domains)).toEqual(['DOMAIN_A', 'DOMAIN_B', '']);
     });
 
-    it('should not request the domains again when they are already loaded', () => {
-      const store = createStoreAt('/kadai/administration/workbaskets');
+    it('should not request the domains again when they are already loaded', async () => {
+      const store = await createStoreAt('/kadai/administration/workbaskets');
       store.dispatch(new FetchDomains());
       store.dispatch(new FetchDomains());
       expect(domainServiceMock.getDomains).toHaveBeenCalledTimes(1);
     });
 
-    it('should select the first domain when the url has no domain, e.g. right after login', () => {
-      const store = createStoreAt('/kadai/administration/workbaskets');
+    it('should select the first domain when the url has no domain, e.g. right after login', async () => {
+      const store = await createStoreAt('/kadai/administration/workbaskets');
       store.dispatch(new FetchDomains());
       expect(store.selectSnapshot(DomainSelectors.selectedDomain)).toBe('DOMAIN_A');
-      expect(domainInUrl()).toBe('DOMAIN_A');
+      await vi.waitFor(() => expect(domainInUrl()).toBe('DOMAIN_A'));
     });
 
-    it('should select the domain the url asks for', () => {
-      const store = createStoreAt('/kadai/administration/workbaskets?domain=DOMAIN_B');
+    it('should select the domain the url asks for', async () => {
+      const store = await createStoreAt('/kadai/administration/workbaskets?domain=DOMAIN_B');
       store.dispatch(new FetchDomains());
       expect(store.selectSnapshot(DomainSelectors.selectedDomain)).toBe('DOMAIN_B');
     });
 
-    it('should select the master domain the url asks for on classifications', () => {
-      const store = createStoreAt('/kadai/administration/classifications?domain=');
+    it('should select the master domain the url asks for on classifications', async () => {
+      const store = await createStoreAt('/kadai/administration/classifications?domain=');
       store.dispatch(new FetchDomains());
       expect(store.selectSnapshot(DomainSelectors.selectedDomain)).toBe('');
     });
 
-    it('should keep the master domain the url asks for on workbaskets', () => {
-      const store = createStoreAt('/kadai/administration/workbaskets?domain=');
+    it('should keep the master domain the url asks for on workbaskets', async () => {
+      const store = await createStoreAt('/kadai/administration/workbaskets?domain=');
       store.dispatch(new FetchDomains());
       expect(store.selectSnapshot(DomainSelectors.selectedDomain)).toBe('');
     });
 
-    it('should keep the master domain the url asks for on monitor', () => {
-      const store = createStoreAt('/kadai/monitor?domain=');
+    it('should keep the master domain the url asks for on monitor', async () => {
+      const store = await createStoreAt('/kadai/monitor?domain=');
       store.dispatch(new FetchDomains());
       expect(store.selectSnapshot(DomainSelectors.selectedDomain)).toBe('');
     });
 
-    it('should select the first domain when the url asks for one that is not offered', () => {
-      const store = createStoreAt('/kadai/administration/workbaskets?domain=WRONG_DOMAIN');
+    it('should select the first domain when the url asks for one that is not offered', async () => {
+      const store = await createStoreAt('/kadai/administration/workbaskets?domain=WRONG_DOMAIN');
       store.dispatch(new FetchDomains());
       expect(store.selectSnapshot(DomainSelectors.selectedDomain)).toBe('DOMAIN_A');
-      expect(domainInUrl()).toBe('DOMAIN_A');
+      await vi.waitFor(() => expect(domainInUrl()).toBe('DOMAIN_A'));
     });
 
-    it('should select the first domain when the url cannot be parsed', () => {
-      const store = createStoreAt('/kadai/administration/workbaskets/(detail:WBI:00');
+    it('should select the first domain when the url cannot be parsed', async () => {
+      const store = await createStoreAt('/kadai/administration/workbaskets/(detail:WBI:00', { navigate: false });
       store.dispatch(new FetchDomains());
       expect(store.selectSnapshot(DomainSelectors.selectedDomain)).toBe('DOMAIN_A');
     });
 
-    it('should not select a domain when the backend offers none', () => {
+    it('should not select a domain when the backend offers none', async () => {
       domainServiceMock.getDomains.mockReturnValue(of([]));
-      const store = createStoreAt('/kadai/administration/workbaskets');
+      const store = await createStoreAt('/kadai/administration/workbaskets');
       store.dispatch(new FetchDomains());
       expect(store.selectSnapshot(DomainSelectors.selectedDomain)).toBeUndefined();
     });
 
-    it('should keep an already selected domain', () => {
-      const store = createStoreAt('/kadai/administration/workbaskets');
+    it('should keep an already selected domain', async () => {
+      const store = await createStoreAt('/kadai/administration/workbaskets');
       store.dispatch(new SelectDomain('DOMAIN_B'));
       store.dispatch(new FetchDomains());
       expect(store.selectSnapshot(DomainSelectors.selectedDomain)).toBe('DOMAIN_B');
@@ -133,69 +139,81 @@ describe('DomainState', () => {
   });
 
   describe('SelectDomain', () => {
-    it('should store the selected domain', () => {
-      const store = createStoreAt('/kadai/administration/workbaskets');
+    it('should store the selected domain', async () => {
+      const store = await createStoreAt('/kadai/administration/workbaskets');
       store.dispatch(new SelectDomain('DOMAIN_B'));
       expect(store.selectSnapshot(DomainSelectors.selectedDomain)).toBe('DOMAIN_B');
     });
 
-    it('should write the selected domain to the url', () => {
-      const store = createStoreAt('/kadai/administration/workbaskets');
+    it('should write the selected domain to the url', async () => {
+      const store = await createStoreAt('/kadai/administration/workbaskets');
       store.dispatch(new SelectDomain('DOMAIN_B'));
-      expect(domainInUrl()).toBe('DOMAIN_B');
+      await vi.waitFor(() => expect(domainInUrl()).toBe('DOMAIN_B'));
     });
 
-    it('should write the master domain to the url as an empty string', () => {
-      const store = createStoreAt('/kadai/administration/classifications');
+    it('should write the master domain to the url as an empty string', async () => {
+      const store = await createStoreAt('/kadai/administration/classifications');
       store.dispatch(new SelectDomain(''));
-      expect(domainInUrl()).toBe('');
+      await vi.waitFor(() => expect(domainInUrl()).toBe(''));
     });
 
-    it('should keep the history state when writing the domain to the url', () => {
-      const store = createStoreAt('/kadai/administration/workbaskets');
-      TestBed.inject(Location).go('/kadai/administration/workbaskets', '', { navigationId: 1 });
+    it('should keep the other query params when writing the domain to the url', async () => {
+      const store = await createStoreAt('/kadai/administration/workbaskets?tab=information');
       store.dispatch(new SelectDomain('DOMAIN_B'));
-      expect(TestBed.inject(Location).getState()).toEqual({ navigationId: 1 });
+      await vi.waitFor(() => expect(domainInUrl()).toBe('DOMAIN_B'));
+      const router = TestBed.inject(Router);
+      expect(router.parseUrl(router.url).queryParams['tab']).toBe('information');
+    });
+
+    it('should not start a navigation while another one is running', async () => {
+      const store = await createStoreAt('/kadai/administration/workbaskets');
+      const router = TestBed.inject(Router);
+      vi.spyOn(router, 'currentNavigation').mockReturnValue({} as ReturnType<Router['currentNavigation']>);
+      const navigateSpy = vi.spyOn(router, 'navigate');
+      store.dispatch(new SelectDomain('DOMAIN_B'));
+      expect(navigateSpy).not.toHaveBeenCalled();
     });
   });
 
   describe('url synchronisation', () => {
-    it('should restore the selected domain after the url is rewritten', () => {
-      const store = createStoreAt('/kadai/administration/workbaskets');
+    it('should write the selected domain back after a navigation drops it', async () => {
+      const store = await createStoreAt('/kadai/administration/workbaskets');
       store.dispatch(new SelectDomain('DOMAIN_B'));
+      await vi.waitFor(() => expect(domainInUrl()).toBe('DOMAIN_B'));
 
-      TestBed.inject(Location).go('/kadai/administration/workbaskets/(detail:WBI:1)?tab=information');
+      await TestBed.inject(Router).navigateByUrl('/kadai/administration/classifications?tab=information');
 
-      const queryParams = TestBed.inject(UrlSerializer).parse(TestBed.inject(Location).path()).queryParams;
-      expect(queryParams['domain']).toBe('DOMAIN_B');
-      expect(queryParams['tab']).toBe('information');
+      await vi.waitFor(() => expect(domainInUrl()).toBe('DOMAIN_B'));
+      const router = TestBed.inject(Router);
+      expect(router.parseUrl(router.url).queryParams['tab']).toBe('information');
     });
 
-    it('should not write the domain to the url outside administration and monitor', () => {
-      const store = createStoreAt('/kadai/administration/workbaskets');
+    it('should not write the domain to the url outside administration and monitor', async () => {
+      const store = await createStoreAt('/kadai/administration/workbaskets');
       store.dispatch(new SelectDomain('DOMAIN_B'));
+      await vi.waitFor(() => expect(domainInUrl()).toBe('DOMAIN_B'));
 
-      TestBed.inject(Location).go('/kadai/workplace/tasks');
+      await TestBed.inject(Router).navigateByUrl('/kadai/workplace/tasks');
 
       expect(domainInUrl()).toBeUndefined();
     });
   });
 
   describe('DomainSelectors.isMasterDomainSelected', () => {
-    it('should be true when the master domain is selected', () => {
-      const store = createStoreAt('/kadai/administration/classifications');
+    it('should be true when the master domain is selected', async () => {
+      const store = await createStoreAt('/kadai/administration/classifications');
       store.dispatch(new SelectDomain(''));
       expect(store.selectSnapshot(DomainSelectors.isMasterDomainSelected)).toBe(true);
     });
 
-    it('should be false when a regular domain is selected', () => {
-      const store = createStoreAt('/kadai/administration/classifications');
+    it('should be false when a regular domain is selected', async () => {
+      const store = await createStoreAt('/kadai/administration/classifications');
       store.dispatch(new SelectDomain('DOMAIN_A'));
       expect(store.selectSnapshot(DomainSelectors.isMasterDomainSelected)).toBe(false);
     });
 
-    it('should be false before any domain is selected', () => {
-      const store = createStoreAt('/kadai/administration/classifications');
+    it('should be false before any domain is selected', async () => {
+      const store = await createStoreAt('/kadai/administration/classifications');
       expect(store.selectSnapshot(DomainSelectors.isMasterDomainSelected)).toBe(false);
     });
   });
