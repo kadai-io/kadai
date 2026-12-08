@@ -25,6 +25,8 @@ import { provideRouter, Router } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { NgxsModule, Store } from '@ngxs/store';
+import { By } from '@angular/platform-browser';
+import { MatSelect } from '@angular/material/select';
 import { DomainState } from 'app/shared/store/domain-store/domain.state';
 
 const domainServiceSpy: Partial<DomainService> = {
@@ -197,8 +199,8 @@ describe('AdministrationOverviewComponent', () => {
     expect(component.selectedTab()).toBe('task-routing');
   });
 
-  it('should select the domain in the store when a mat-option is clicked', () => {
-    component.switchDomain('domain b');
+  it('should select the domain in the store on every selection change, also one made with the keyboard', () => {
+    fixture.debugElement.query(By.directive(MatSelect)).triggerEventHandler('selectionChange', { value: 'domain b' });
     expect(store.snapshot().domain.selectedDomain).toBe('domain b');
   });
 });

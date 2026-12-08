@@ -27,6 +27,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { of } from 'rxjs';
 import { DomainService } from 'app/shared/services/domain/domain.service';
 import { NgxsModule, Store } from '@ngxs/store';
+import { By } from '@angular/platform-browser';
+import { MatSelect } from '@angular/material/select';
 import { DomainState } from 'app/shared/store/domain-store/domain.state';
 
 const domainServiceMock = {
@@ -143,6 +145,11 @@ describe('MonitorComponent', () => {
 
   it('should select a regular domain in the store', () => {
     component.switchDomain('DOMAIN_B');
+    expect(store.snapshot().domain.selectedDomain).toBe('DOMAIN_B');
+  });
+
+  it('should select the domain in the store on every selection change, also one made with the keyboard', () => {
+    fixture.debugElement.query(By.directive(MatSelect)).triggerEventHandler('selectionChange', { value: 'DOMAIN_B' });
     expect(store.snapshot().domain.selectedDomain).toBe('DOMAIN_B');
   });
 
