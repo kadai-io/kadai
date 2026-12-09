@@ -65,6 +65,11 @@ describe('ObtainMessageService', () => {
     expect(result).not.toContain('{domain}');
   });
 
+  it('should name the duplicate for a LOGICAL_DUPLICATE_IN_PAYLOAD error', () => {
+    const result = service.getMessage('LOGICAL_DUPLICATE_IN_PAYLOAD', { duplicate: 'user-1-1' }, messageTypes.ERROR);
+    expect(result).toBe("Cannot be saved because 'user-1-1' occurs more than once");
+  });
+
   it('should replace multiple placeholders with the provided variable values', () => {
     const result = service.getMessage(
       'NOT_AUTHORIZED',
