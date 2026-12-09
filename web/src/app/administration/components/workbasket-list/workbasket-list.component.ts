@@ -48,8 +48,7 @@ import { MatDivider } from '@angular/material/divider';
 import { PaginationComponent } from 'app/shared/components/pagination/pagination.component';
 import { toSignal } from '@angular/core/rxjs-interop';
 
-// the height of .mat-mdc-list-item in workbasket-list.component.scss plus the 1px divider
-const LIST_ITEM_HEIGHT = 61;
+const LIST_ITEM_HEIGHT = 60;
 
 @Component({
   selector: 'kadai-administration-workbasket-list',
