@@ -181,6 +181,11 @@ class TaskControllerIntTest {
         .doesNotContain("NullPointerException");
   }
 
+  private static Stream<String> taskListFields() {
+    return Stream.of(
+        "attachments", "secondaryObjectReferences", "customAttributes", "callbackInfo");
+  }
+
   private static Map<String, Object> getTaskRequestBodySample() {
     Map<String, Object> requestBody = new HashMap<>();
     requestBody.put("classificationSummary", Map.of("key", "L11010"));
@@ -3455,9 +3460,6 @@ class TaskControllerIntTest {
 
     @TestFactory
     Stream<DynamicTest> should_ReturnBadRequest_When_CreatingTaskWithNullListElement() {
-      Stream<String> listFields =
-          Stream.of("attachments", "secondaryObjectReferences", "customAttributes", "callbackInfo");
-
       ThrowingConsumer<String> test =
           field -> {
             Map<String, Object> requestBody = getTaskRequestBodySample();
@@ -3478,7 +3480,7 @@ class TaskControllerIntTest {
             assertInvalidArgument(httpCall, "'" + field + "' must not contain null elements");
           };
 
-      return DynamicTest.stream(listFields, field -> field + ": [null]", test);
+      return DynamicTest.stream(taskListFields(), field -> field + ": [null]", test);
     }
 
     @Test
@@ -3834,6 +3836,57 @@ class TaskControllerIntTest {
           };
 
       return DynamicTest.stream(missingNestedObjectCases(), c -> "missing " + c.field(), test);
+    }
+
+    @TestFactory
+    Stream<DynamicTest> should_ReturnBadRequest_When_UpdatingTaskWithNullListElement() {
+      String url =
+          restHelper.toUrl(RestEndpoints.URL_TASKS_ID, "TKI:100000000000000000000000000000000000");
+      ParameterizedTypeReference<Map<String, Object>> taskAsMap =
+          new ParameterizedTypeReference<>() {};
+
+      ThrowingConsumer<String> test =
+          field -> {
+            Map<String, Object> task =
+                restClient
+                    .get()
+                    .uri(url)
+                    .headers(headers ->
+                        headers.addAll(RestHelper.generateHeadersForUser("teamlead-1")))
+                    .retrieve()
+                    .toEntity(taskAsMap)
+                    .getBody();
+            assertThat(task).isNotNull();
+            Map<String, Object> requestBody = new HashMap<>(task);
+            requestBody.put(field, Collections.singletonList(null));
+
+            ThrowingCallable httpCall =
+                () ->
+                    restClient
+                        .put()
+                        .uri(url)
+                        .headers(headers ->
+                            headers.addAll(RestHelper.generateHeadersForUser("teamlead-1")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(requestBody)
+                        .retrieve()
+                        .toEntity(TaskRepresentationModel.class);
+
+            assertInvalidArgument(httpCall, "'" + field + "' must not contain null elements");
+            Map<String, Object> taskAfterRequest =
+                restClient
+                    .get()
+                    .uri(url)
+                    .headers(headers ->
+                        headers.addAll(RestHelper.generateHeadersForUser("teamlead-1")))
+                    .retrieve()
+                    .toEntity(taskAsMap)
+                    .getBody();
+            assertThat(taskAfterRequest).isNotNull();
+            assertThat(taskAfterRequest.get("modified")).isEqualTo(task.get("modified"));
+          };
+
+      return DynamicTest.stream(taskListFields(), field -> field + ": [null]", test);
     }
 
     @Test
