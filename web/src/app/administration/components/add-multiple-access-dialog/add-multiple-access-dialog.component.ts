@@ -16,12 +16,22 @@
  *
  */
 
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ErrorStateMatcher } from '@angular/material/core';
 import { MatButton } from '@angular/material/button';
-import { MatDialogActions, MatDialogClose, MatDialogContent, MatDialogTitle } from '@angular/material/dialog';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
+import {
+  MatDialogActions,
+  MatDialogClose,
+  MatDialogContent,
+  MatDialogRef,
+  MatDialogTitle
+} from '@angular/material/dialog';
+import { MatError, MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
+import { forkJoin } from 'rxjs';
+import { finalize } from 'rxjs/operators';
+import { AccessIdsService } from 'app/shared/services/access-ids/access-ids.service';
 
 @Component({
   selector: 'kadai-administration-add-multiple-access-dialog',
@@ -34,6 +44,7 @@ import { MatInput } from '@angular/material/input';
     MatDialogClose,
     MatDialogContent,
     MatDialogTitle,
+    MatError,
     MatFormField,
     MatInput,
     MatLabel
@@ -49,4 +60,24 @@ export class AddMultipleAccessDialogComponent {
         .filter((accessId) => accessId !== '')
     )
   ]);
+  unknownAccessIds = signal<string[]>([]);
+  isValidating = signal(false);
+  unknownAccessIdsMatcher: ErrorStateMatcher = { isErrorState: () => this.unknownAccessIds().length > 0 };
+  private accessIdsService = inject(AccessIdsService);
+  private dialogRef = inject(MatDialogRef<AddMultipleAccessDialogComponent>);
+
+  submit() {
+    const accessIds = this.accessIds();
+    this.isValidating.set(true);
+    forkJoin(accessIds.map((accessId) => this.accessIdsService.validateAccessId(accessId)))
+      .pipe(finalize(() => this.isValidating.set(false)))
+      .subscribe((exists) => {
+        const unknownAccessIds = accessIds.filter((_, index) => !exists[index]);
+        if (unknownAccessIds.length > 0) {
+          this.unknownAccessIds.set(unknownAccessIds);
+        } else {
+          this.dialogRef.close(accessIds);
+        }
+      });
+  }
 }

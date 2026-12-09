@@ -17,19 +17,30 @@
  */
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AddMultipleAccessDialogComponent } from './add-multiple-access-dialog.component';
-import { MatDialogModule } from '@angular/material/dialog';
+import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { of } from 'rxjs';
+import { AccessIdsService } from 'app/shared/services/access-ids/access-ids.service';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 
 describe('AddMultipleAccessDialogComponent', () => {
   let component: AddMultipleAccessDialogComponent;
   let fixture: ComponentFixture<AddMultipleAccessDialogComponent>;
+  let accessIdsServiceMock: { validateAccessId: ReturnType<typeof vi.fn> };
+  let dialogRefMock: { close: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
+    accessIdsServiceMock = { validateAccessId: vi.fn().mockReturnValue(of(true)) };
+    dialogRefMock = { close: vi.fn() };
+
     await TestBed.configureTestingModule({
       imports: [AddMultipleAccessDialogComponent, MatDialogModule],
-      providers: [provideNoopAnimations()]
+      providers: [
+        { provide: AccessIdsService, useValue: accessIdsServiceMock },
+        { provide: MatDialogRef, useValue: dialogRefMock },
+        provideNoopAnimations()
+      ]
     }).compileComponents();
 
     fixture = TestBed.createComponent(AddMultipleAccessDialogComponent);
@@ -59,5 +70,39 @@ describe('AddMultipleAccessDialogComponent', () => {
     component.accessIdsText.set('group-1');
     fixture.detectChanges();
     expect(okButton.disabled).toBe(false);
+  });
+
+  it('should close the dialog with the access ids when all of them exist', () => {
+    component.accessIdsText.set('group-1\ngroup-2');
+    fixture.detectChanges();
+    fixture.nativeElement.querySelectorAll('mat-dialog-actions button')[1].click();
+    expect(accessIdsServiceMock.validateAccessId).toHaveBeenCalledTimes(2);
+    expect(dialogRefMock.close).toHaveBeenCalledWith(['group-1', 'group-2']);
+  });
+
+  it('should highlight the field and disable the ok button when an access id does not exist', () => {
+    accessIdsServiceMock.validateAccessId.mockImplementation((accessId: string) => of(accessId !== 'unknown'));
+    component.accessIdsText.set('group-1\nunknown');
+    component.submit();
+    fixture.detectChanges();
+
+    expect(dialogRefMock.close).not.toHaveBeenCalled();
+    expect(component.unknownAccessIds()).toEqual(['unknown']);
+    expect(fixture.nativeElement.querySelector('mat-form-field').classList).toContain('mat-form-field-invalid');
+    expect(fixture.nativeElement.querySelector('mat-error').textContent).toContain('unknown');
+    expect(fixture.nativeElement.querySelectorAll('mat-dialog-actions button')[1].disabled).toBe(true);
+  });
+
+  it('should remove the highlighting when the text changes', () => {
+    component.unknownAccessIds.set(['unknown']);
+    fixture.detectChanges();
+    const textarea = fixture.nativeElement.querySelector('textarea');
+
+    textarea.value = 'group-1';
+    textarea.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(component.unknownAccessIds()).toEqual([]);
+    expect(fixture.nativeElement.querySelector('mat-error')).toBeNull();
   });
 });
