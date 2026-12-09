@@ -197,6 +197,44 @@ describe('WorkbasketListComponent', () => {
     expect(markedEl).toBeTruthy();
   });
 
+  it('should show full name as title when name is truncated', () => {
+    const mockWorkbaskets = [
+      { workbasketId: 'WBI:001', key: 'WB1', name: 'Workbasket 1', type: 'PERSONAL' as any, markedForDeletion: false }
+    ];
+    store.reset({
+      ...store.snapshot(),
+      workbasket: {
+        ...store.snapshot().workbasket,
+        paginatedWorkbasketsSummary: { workbaskets: mockWorkbaskets, _links: {} }
+      }
+    });
+    fixture.detectChanges();
+    const nameEl = fixture.nativeElement.querySelectorAll('.workbasket-list__list-item--line')[0];
+    Object.defineProperty(nameEl, 'scrollWidth', { value: 400 });
+    Object.defineProperty(nameEl, 'clientWidth', { value: 200 });
+    nameEl.dispatchEvent(new MouseEvent('mouseenter'));
+    expect(nameEl.title).toBe('Workbasket 1');
+  });
+
+  it('should not show title when key fits', () => {
+    const mockWorkbaskets = [
+      { workbasketId: 'WBI:001', key: 'WB1', name: 'Workbasket 1', type: 'PERSONAL' as any, markedForDeletion: false }
+    ];
+    store.reset({
+      ...store.snapshot(),
+      workbasket: {
+        ...store.snapshot().workbasket,
+        paginatedWorkbasketsSummary: { workbaskets: mockWorkbaskets, _links: {} }
+      }
+    });
+    fixture.detectChanges();
+    const keyEl = fixture.nativeElement.querySelectorAll('.workbasket-list__list-item--line')[1];
+    Object.defineProperty(keyEl, 'scrollWidth', { value: 50 });
+    Object.defineProperty(keyEl, 'clientWidth', { value: 200 });
+    keyEl.dispatchEvent(new MouseEvent('mouseenter'));
+    expect(keyEl.title).toBe('');
+  });
+
   it('should show icon when expanded is true', () => {
     const mockWorkbaskets = [
       { workbasketId: 'WBI:001', key: 'WB1', name: 'Workbasket 1', type: 'PERSONAL' as any, markedForDeletion: false }

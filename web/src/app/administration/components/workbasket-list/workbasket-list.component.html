@@ -54,8 +54,8 @@
               }
               <!-- INFORMATION -->
               <div class="workbasket-list__list-item--info">
-                <b class="workbasket-list__list-item--line">{{ workbasket.name }}</b>
-                <i class="workbasket-list__list-item--line">{{ workbasket.key }}</i>
+                <b (mouseenter)="showFullTextIfTruncated($event)" class="workbasket-list__list-item--line">{{ workbasket.name }}</b>
+                <i (mouseenter)="showFullTextIfTruncated($event)" class="workbasket-list__list-item--line">{{ workbasket.key }}</i>
               </div>
               @if (workbasket.markedForDeletion) {
                 <div class="workbasket-list__list-item--marked">
