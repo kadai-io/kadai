@@ -75,7 +75,6 @@
 
     & td {
       min-width: 40px;
-      vertical-align: center;
       border: 1px solid #dee2e6;
     }
 
@@ -131,21 +130,15 @@
   &__check-all,
   &__select-row {
     display: inline-block;
-    height: 1rem;
+    height: 1.5rem;
     line-height: 0;
     margin: auto;
     order: 0;
     position: relative;
     white-space: nowrap;
-    width: 1rem;
+    width: 1.5rem;
     flex-shrink: 0;
     cursor: pointer;
-
-    @supports (-moz-appearance: none) {
-      //bigger checkboxes for firefox because firefox renders differently
-      width: 1.25rem;
-      height: 1.25rem;
-    }
   }
 }
 
