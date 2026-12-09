@@ -218,7 +218,6 @@ export class WorkbasketListComponent implements OnInit, OnDestroy {
       });
   }
 
-  // shows the full text of a line as a native tooltip, but only when the ellipsis cut it off
   showFullTextIfTruncated(event: MouseEvent) {
     const line = event.target as HTMLElement;
     line.title = line.scrollWidth > line.clientWidth ? (line.textContent?.trim() ?? '') : '';
