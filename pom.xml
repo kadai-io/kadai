@@ -4,7 +4,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.kadai</groupId>
   <artifactId>kadai-parent</artifactId>
-  <version>12.1.1-SNAPSHOT</version>
+  <version>12.2.1-SNAPSHOT</version>
   <packaging>pom</packaging>
 
   <name>${project.groupId}:${project.artifactId}</name>
@@ -63,7 +63,7 @@
 
     <!-- spring dependencies -->
     <version.jakarta.annotation-api>3.0.0</version.jakarta.annotation-api>
-    <version.spring.boot>4.1.2</version.spring.boot>
+    <version.spring.boot>4.2.0</version.spring.boot>
     <version.spring.mybatis>4.1.0</version.spring.mybatis>
 
     <!-- camunda dependencies -->
@@ -78,14 +78,14 @@
     <version.slf4j-test>3.0.3</version.slf4j-test>
     <version.testcontainers>1.21.4</version.testcontainers>
     <version.jakarta.servlet>6.1.0</version.jakarta.servlet>
-    <version.spring-openapi>3.2.0</version.spring-openapi>
+    <version.spring-openapi>3.2.1</version.spring-openapi>
 
     <!-- AspectJ dependencies -->
-    <version.aspectj-maven-plugin>1.17.0</version.aspectj-maven-plugin>
+    <version.aspectj-maven-plugin>1.17.1</version.aspectj-maven-plugin>
     <version.aspectj>1.9.27</version.aspectj>
 
     <!-- Excel to DMN converter dependencies -->
-    <version.docx4j>17.3.6</version.docx4j>
+    <version.docx4j>17.3.7</version.docx4j>
     <version.jakarta.xml.bind-api>4.0.5</version.jakarta.xml.bind-api>
     <version.jaxb-core>4.0.9</version.jaxb-core>
     <version.jaxb-impl>4.0.9</version.jaxb-impl>

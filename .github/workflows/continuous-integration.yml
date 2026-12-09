@@ -96,7 +96,7 @@ jobs:
     if: needs.detect_changes.outputs.run_all_tests == 'true' || needs.detect_changes.outputs.code_changed == 'true' || startsWith(github.ref, 'refs/tags/')
     steps:
       - name: Start Eco CI Measurement
-        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        uses: green-coding-solutions/eco-ci-energy-estimation@v6
         with:
           task: start-measurement
           project: "KADAI"
@@ -138,13 +138,13 @@ jobs:
       - name: Compile & build
         run: ./mvnw -B install -DskipTests -Djacoco.skip -T 1C
       - name: Eco CI Measurement of mvn install
-        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        uses: green-coding-solutions/eco-ci-energy-estimation@v6
         with:
           task: get-measurement
           label: "compile_backend: mvn install"
         continue-on-error: true
       - name: Show Eco CI Results
-        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        uses: green-coding-solutions/eco-ci-energy-estimation@v6
         with:
           task: display-results
           display-badge: true
@@ -177,7 +177,7 @@ jobs:
     if: needs.detect_changes.outputs.run_all_tests == 'true' || needs.detect_changes.outputs.code_changed == 'true' || startsWith(github.ref, 'refs/tags/')
     steps:
       - name: Start Eco CI Measurement
-        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        uses: green-coding-solutions/eco-ci-energy-estimation@v6
         with:
           task: start-measurement
           project: "KADAI"
@@ -193,7 +193,7 @@ jobs:
       - name: Enable Corepack
         run: corepack enable
       - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Cache web dependencies
@@ -221,7 +221,7 @@ jobs:
           yarn lint
           yarn build:prod
       - name: Eco CI Measurement of yarn build
-        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        uses: green-coding-solutions/eco-ci-energy-estimation@v6
         with:
           task: get-measurement
           label: "compile_frontend: yarn build"
@@ -229,13 +229,13 @@ jobs:
       - name: Build maven artifact
         run: ./mvnw -B install -pl :kadai-web -am -T 1C
       - name: Eco CI Measurement of mvn :kadai-web
-        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        uses: green-coding-solutions/eco-ci-energy-estimation@v6
         with:
           task: get-measurement
           label: "compile_frontend: mvn :kadai-web"
         continue-on-error: true
       - name: Show Eco CI Results
-        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        uses: green-coding-solutions/eco-ci-energy-estimation@v6
         with:
           task: display-results
           display-badge: true
@@ -263,7 +263,7 @@ jobs:
     if: needs.detect_changes.outputs.run_all_tests == 'true' || needs.detect_changes.outputs.frontend_changed == 'true' || startsWith(github.ref, 'refs/tags/')
     steps:
       - name: Start Eco CI Measurement
-        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        uses: green-coding-solutions/eco-ci-energy-estimation@v6
         with:
           task: start-measurement
           project: "KADAI"
@@ -274,7 +274,7 @@ jobs:
       - name: Enable Corepack
         run: corepack enable
       - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Cache web dependencies
@@ -323,13 +323,13 @@ jobs:
           path: ${{ env.ARTIFACTS_FRONTEND_COVERAGE_PATH }}
           if-no-files-found: error
       - name: Eco CI Measurement of web unit tests
-        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        uses: green-coding-solutions/eco-ci-energy-estimation@v6
         with:
           task: get-measurement
           label: "test_frontend: web unit tests"
         continue-on-error: true
       - name: Show Eco CI Results
-        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        uses: green-coding-solutions/eco-ci-energy-estimation@v6
         with:
           task: display-results
           display-badge: true
@@ -361,7 +361,7 @@ jobs:
       )
     steps:
       - name: Start Eco CI Measurement
-        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        uses: green-coding-solutions/eco-ci-energy-estimation@v6
         with:
           task: start-measurement
           project: "KADAI"
@@ -377,7 +377,7 @@ jobs:
       - name: Enable Corepack
         run: corepack enable
       - name: Use Node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Cache web dependencies
@@ -423,13 +423,13 @@ jobs:
           ../mvnw -B spring-boot:run -P history.plugin -f .. -pl :kadai-rest-spring-example-boot &> /dev/null &
           npx wait-port -t 30000 localhost:8080 && yarn run e2e-standalone
       - name: Eco CI Measurement of cypress e2e
-        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        uses: green-coding-solutions/eco-ci-energy-estimation@v6
         with:
           task: get-measurement
           label: "test_e2e: cypress"
         continue-on-error: true
       - name: Show Eco CI Results
-        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        uses: green-coding-solutions/eco-ci-energy-estimation@v6
         with:
           task: display-results
           pr-comment: false
@@ -551,7 +551,7 @@ jobs:
     steps:
       - name: Start Eco CI Measurement
         if: matrix.database == 'H2' && matrix.java_version == 21
-        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        uses: green-coding-solutions/eco-ci-energy-estimation@v6
         with:
           task: start-measurement
           project: "KADAI"
@@ -585,14 +585,14 @@ jobs:
           DB: ${{ matrix.database }}
       - name: Eco CI Measurement of ${{ matrix.module }} (H2)
         if: matrix.database == 'H2' && matrix.java_version == 21
-        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        uses: green-coding-solutions/eco-ci-energy-estimation@v6
         with:
           task: get-measurement
           label: "test_backend: ${{ matrix.module }} (H2)"
         continue-on-error: true
       - name: Show Eco CI Results
         if: matrix.database == 'H2' && matrix.java_version == 21
-        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        uses: green-coding-solutions/eco-ci-energy-estimation@v6
         with:
           task: display-results
           display-badge: true
@@ -688,7 +688,7 @@ jobs:
       GPG_TTY: $(tty)
     steps:
       - name: Start Eco CI Measurement
-        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        uses: green-coding-solutions/eco-ci-energy-estimation@v6
         with:
           task: start-measurement
           project: "KADAI"
@@ -803,13 +803,13 @@ jobs:
           MAVEN_USERNAME: ${{ secrets.SONATYPE_USERNAME }}
           MAVEN_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
       - name: Eco CI Measurement of release deploy
-        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        uses: green-coding-solutions/eco-ci-energy-estimation@v6
         with:
           task: get-measurement
           label: "release_artifacts: mvn deploy"
         continue-on-error: true
       - name: Show Eco CI Results
-        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        uses: green-coding-solutions/eco-ci-energy-estimation@v6
         with:
           task: display-results
           display-badge: true
@@ -940,7 +940,7 @@ jobs:
       needs.test_backend.result != 'failure'
     steps:
       - name: Start Eco CI Measurement
-        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        uses: green-coding-solutions/eco-ci-energy-estimation@v6
         with:
           task: start-measurement
           project: "KADAI"
@@ -1000,13 +1000,13 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_ORGANIZATION: ${{ secrets.SONAR_ORGANIZATION }}
       - name: Eco CI Measurement of sonar verify
-        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        uses: green-coding-solutions/eco-ci-energy-estimation@v6
         with:
           task: get-measurement
           label: "upload_to_sonar: mvn verify + sonar"
         continue-on-error: true
       - name: Show Eco CI Results
-        uses: green-coding-solutions/eco-ci-energy-estimation@v5
+        uses: green-coding-solutions/eco-ci-energy-estimation@v6
         with:
           task: display-results
           display-badge: true
