@@ -41,6 +41,8 @@ import { NotificationService } from 'app/shared/services/notifications/notificat
 import { AccessIdsService } from 'app/shared/services/access-ids/access-ids.service';
 import { TypeAheadComponent } from 'app/shared/components/type-ahead/type-ahead.component';
 import { AccessId } from 'app/shared/models/access-id';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { AddMultipleAccessDialogComponent } from 'app/administration/components/add-multiple-access-dialog/add-multiple-access-dialog.component';
 
 describe('WorkbasketAccessItemsComponent', () => {
   let fixture: ComponentFixture<WorkbasketAccessItemsComponent>;
@@ -135,6 +137,17 @@ describe('WorkbasketAccessItemsComponent', () => {
 
     addAccessItemButton.click();
     expect(clearSpy).toHaveBeenCalled();
+  });
+
+  it('should add multiple accessItems when add multiple access button is clicked', () => {
+    fixture.detectChanges();
+    const addMultipleAccessButton = debugElement.nativeElement.querySelector(
+      'button.workbasket-access-items__buttons-add-multiple-access'
+    );
+    const addMultipleSpy = vi.spyOn(component, 'addMultipleAccessItems').mockImplementation(() => {});
+
+    addMultipleAccessButton.click();
+    expect(addMultipleSpy).toHaveBeenCalled();
   });
 
   it('should undo changes when undo button is clicked', () => {
@@ -661,6 +674,32 @@ describe('WorkbasketAccessItemsComponent', () => {
     const initialLength = component.accessItemsGroups.length;
     component.addAccessItem();
     expect(component.accessItemsGroups.length).toBe(initialLength + 1);
+  });
+
+  it('should add a row for every access id from the add multiple access dialog', () => {
+    fixture.detectChanges();
+    const initialLength = component.accessItemsGroups.length;
+    vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({
+      afterClosed: () => of(['group-1', 'group-2'])
+    } as MatDialogRef<AddMultipleAccessDialogComponent>);
+
+    component.addMultipleAccessItems();
+
+    expect(component.accessItemsGroups.length).toBe(initialLength + 2);
+    expect(component.accessItemsGroups.controls[0].get('accessId')?.value).toBe('group-1');
+    expect(component.accessItemsGroups.controls[1].get('accessId')?.value).toBe('group-2');
+  });
+
+  it('should not add rows when the add multiple access dialog is cancelled', () => {
+    fixture.detectChanges();
+    const initialLength = component.accessItemsGroups.length;
+    vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({
+      afterClosed: () => of(undefined)
+    } as MatDialogRef<AddMultipleAccessDialogComponent>);
+
+    component.addMultipleAccessItems();
+
+    expect(component.accessItemsGroups.length).toBe(initialLength);
   });
 
   it('should remove rows from the table when deleteAccessItems is triggered via button click', () => {

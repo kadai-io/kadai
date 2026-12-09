@@ -68,6 +68,8 @@ import { ButtonAction } from 'app/administration/models/button-action';
 import { AsyncPipe } from '@angular/common';
 import { MatButton } from '@angular/material/button';
 import { MatTooltip } from '@angular/material/tooltip';
+import { MatDialog } from '@angular/material/dialog';
+import { AddMultipleAccessDialogComponent } from 'app/administration/components/add-multiple-access-dialog/add-multiple-access-dialog.component';
 import { MatIcon } from '@angular/material/icon';
 import { ResizableWidthDirective } from 'app/shared/directives/resizable-width.directive';
 import { TypeAheadComponent } from 'app/shared/components/type-ahead/type-ahead.component';
@@ -127,6 +129,7 @@ export class WorkbasketAccessItemsComponent implements OnInit, OnDestroy, AfterV
     accessItemsGroups: this.formBuilder.array<FormGroup>([])
   });
   private notificationsService = inject(NotificationService);
+  private dialog = inject(MatDialog);
   private accessIdService = inject(AccessIdsService);
   private store = inject(Store);
   private ngxsActions$ = inject(Actions);
@@ -354,6 +357,22 @@ export class WorkbasketAccessItemsComponent implements OnInit, OnDestroy, AfterV
     this.accessItemsGroups.insert(0, newForm);
     this.accessItemsClone.update((accessItemsClone) => [workbasketAccessItems, ...accessItemsClone]);
     this.added = true;
+  }
+
+  addMultipleAccessItems() {
+    this.dialog
+      .open(AddMultipleAccessDialogComponent, { backdropClass: 'backdrop', position: { top: '5em' } })
+      .afterClosed()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((accessIds?: string[]) => {
+        accessIds
+          ?.slice()
+          .reverse()
+          .forEach((accessId) => {
+            this.addAccessItem();
+            this.accessItemsGroups.at(0).get('accessId')?.setValue(accessId);
+          });
+      });
   }
 
   clear() {
