@@ -69,7 +69,7 @@ describe('AddMultipleAccessDialogComponent', () => {
   });
 
   it('should disable the ok button while no access id is entered', () => {
-    const okButton = fixture.nativeElement.querySelectorAll('mat-dialog-actions button')[1];
+    const okButton = fixture.nativeElement.querySelector('.add-multiple-access-dialog__ok-button');
     expect(okButton.disabled).toBe(true);
 
     component.accessIdsText.set('group-1');
@@ -80,7 +80,7 @@ describe('AddMultipleAccessDialogComponent', () => {
   it('should close the dialog with the access ids when all of them exist', () => {
     component.accessIdsText.set('group-1\ngroup-2');
     fixture.detectChanges();
-    fixture.nativeElement.querySelectorAll('mat-dialog-actions button')[1].click();
+    fixture.nativeElement.querySelector('.add-multiple-access-dialog__ok-button').click();
     expect(accessIdsServiceMock.validateAccessId).toHaveBeenCalledTimes(2);
     expect(dialogRefMock.close).toHaveBeenCalledWith(['group-1', 'group-2']);
   });
@@ -95,7 +95,7 @@ describe('AddMultipleAccessDialogComponent', () => {
     expect(component.unknownAccessIds()).toEqual(['unknown']);
     expect(fixture.nativeElement.querySelector('mat-form-field').classList).toContain('mat-form-field-invalid');
     expect(fixture.nativeElement.querySelector('mat-error').textContent).toContain('unknown');
-    expect(fixture.nativeElement.querySelectorAll('mat-dialog-actions button')[1].disabled).toBe(true);
+    expect(fixture.nativeElement.querySelector('.add-multiple-access-dialog__ok-button').disabled).toBe(true);
   });
 
   it('should remove the highlighting when the text changes', () => {
