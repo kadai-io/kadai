@@ -20,18 +20,18 @@
 <mat-dialog-content>
   <mat-form-field class="add-multiple-access-dialog__field">
     <mat-label>Access IDs, one per line</mat-label>
-    <textarea (ngModelChange)="unknownAccessIds.set([])" [(ngModel)]="accessIdsText" [disabled]="isValidating()"
-              [errorStateMatcher]="unknownAccessIdsMatcher" class="add-multiple-access-dialog__input" matInput
+    <textarea (ngModelChange)="invalidAccessIds.set([])" [(ngModel)]="accessIdsText" [disabled]="isValidating()"
+              [errorStateMatcher]="invalidAccessIdsMatcher" class="add-multiple-access-dialog__input" matInput
               rows="10"></textarea>
-    @if (unknownAccessIds().length > 0) {
-      <mat-error>Unknown access IDs: {{ unknownAccessIds().join('; ') }}</mat-error>
+    @if (invalidAccessIds().length > 0) {
+      <mat-error>Unknown access IDs: {{ invalidAccessIds().join('; ') }}</mat-error>
     }
   </mat-form-field>
 </mat-dialog-content>
 <mat-dialog-actions class="add-multiple-access-dialog__actions">
   <button mat-dialog-close mat-stroked-button type="button">Cancel</button>
   <button (click)="submit()"
-          [disabled]="accessIds().length === 0 || isValidating() || unknownAccessIds().length > 0"
+          [disabled]="accessIds().length === 0 || isValidating() || invalidAccessIds().length > 0"
           class="add-multiple-access-dialog__ok-button" color="primary" mat-raised-button type="button">
     OK
   </button>

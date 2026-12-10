@@ -368,17 +368,23 @@ export class WorkbasketAccessItemsComponent implements OnInit, OnDestroy, AfterV
         if (!accessIds) {
           return;
         }
-        const addedAccessIds = this.accessItemsGroups.controls.map((accessItem) =>
-          String(accessItem.get('accessId')?.value).toLowerCase()
+        const addedAccessIds = new Set(
+          this.accessItemsGroups.controls.map((accessItem) => String(accessItem.get('accessId')?.value).toLowerCase())
         );
-        const skippedAccessIds = accessIds.filter((accessId) => addedAccessIds.includes(accessId.toLowerCase()));
-        accessIds
-          .filter((accessId) => !skippedAccessIds.includes(accessId))
-          .reverse()
-          .forEach((accessId) => {
-            this.addAccessItem();
-            this.accessItemsGroups.at(0).get('accessId')?.setValue(accessId);
-          });
+        const newAccessIds: string[] = [];
+        const skippedAccessIds: string[] = [];
+        accessIds.forEach((accessId) => {
+          if (addedAccessIds.has(accessId.toLowerCase())) {
+            skippedAccessIds.push(accessId);
+          } else {
+            addedAccessIds.add(accessId.toLowerCase());
+            newAccessIds.push(accessId);
+          }
+        });
+        newAccessIds.reverse().forEach((accessId) => {
+          this.addAccessItem();
+          this.accessItemsGroups.at(0).get('accessId')?.setValue(accessId);
+        });
         if (skippedAccessIds.length > 0) {
           this.notificationsService.showInformation('WORKBASKET_ACCESS_ITEMS_ALREADY_ADDED', {
             accessIds: skippedAccessIds.join('; ')

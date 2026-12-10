@@ -58,14 +58,16 @@ describe('AddMultipleAccessDialogComponent', () => {
     expect(component.accessIds()).toEqual(['group-1', 'group-2', 'group-3']);
   });
 
-  it('should trim access ids and skip empty lines and duplicates', () => {
-    component.accessIdsText.set('  group-1 \n\n   \ngroup-2\ngroup-1');
+  it('should trim access ids and skip empty lines', () => {
+    component.accessIdsText.set('  group-1 \n\n   \ngroup-2');
     expect(component.accessIds()).toEqual(['group-1', 'group-2']);
   });
 
-  it('should skip duplicates that only differ in case', () => {
-    component.accessIdsText.set('Group-1\ngroup-1\nGROUP-1');
-    expect(component.accessIds()).toEqual(['Group-1']);
+  it('should validate access ids that only differ in case once and return all of them', () => {
+    component.accessIdsText.set('Group-1\ngroup-1');
+    component.submit();
+    expect(accessIdsServiceMock.validateAccessId).toHaveBeenCalledTimes(1);
+    expect(dialogRefMock.close).toHaveBeenCalledWith(['Group-1', 'group-1']);
   });
 
   it('should disable the ok button while no access id is entered', () => {
@@ -92,14 +94,14 @@ describe('AddMultipleAccessDialogComponent', () => {
     fixture.detectChanges();
 
     expect(dialogRefMock.close).not.toHaveBeenCalled();
-    expect(component.unknownAccessIds()).toEqual(['unknown']);
+    expect(component.invalidAccessIds()).toEqual(['unknown']);
     expect(fixture.nativeElement.querySelector('mat-form-field').classList).toContain('mat-form-field-invalid');
     expect(fixture.nativeElement.querySelector('mat-error').textContent).toContain('unknown');
     expect(fixture.nativeElement.querySelector('.add-multiple-access-dialog__ok-button').disabled).toBe(true);
   });
 
   it('should remove the highlighting when the text changes', () => {
-    component.unknownAccessIds.set(['unknown']);
+    component.invalidAccessIds.set(['unknown']);
     fixture.detectChanges();
     const textarea = fixture.nativeElement.querySelector('textarea');
 
@@ -107,7 +109,7 @@ describe('AddMultipleAccessDialogComponent', () => {
     textarea.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
-    expect(component.unknownAccessIds()).toEqual([]);
+    expect(component.invalidAccessIds()).toEqual([]);
     expect(fixture.nativeElement.querySelector('mat-error')).toBeNull();
   });
 
@@ -130,7 +132,7 @@ describe('AddMultipleAccessDialogComponent', () => {
     component.submit();
 
     expect(dialogRefMock.close).not.toHaveBeenCalled();
-    expect(component.unknownAccessIds()).toEqual(['broken']);
+    expect(component.invalidAccessIds()).toEqual(['broken']);
   });
 
   it('should disable the text field while the access ids are validated', async () => {

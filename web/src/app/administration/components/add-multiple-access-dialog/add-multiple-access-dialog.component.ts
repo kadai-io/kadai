@@ -54,25 +54,25 @@ const MAX_PARALLEL_VALIDATIONS = 5;
 })
 export class AddMultipleAccessDialogComponent {
   accessIdsText = signal('');
-  accessIds = computed(() => {
-    const accessIds = this.accessIdsText()
+  accessIds = computed(() =>
+    this.accessIdsText()
       .split(/\r?\n/)
       .map((accessId) => accessId.trim())
-      .filter((accessId) => accessId !== '');
-    return accessIds.filter(
-      (accessId, index) => accessIds.findIndex((other) => other.toLowerCase() === accessId.toLowerCase()) === index
-    );
-  });
-  unknownAccessIds = signal<string[]>([]);
+      .filter((accessId) => accessId !== '')
+  );
+  invalidAccessIds = signal<string[]>([]);
   isValidating = signal(false);
-  unknownAccessIdsMatcher: ErrorStateMatcher = { isErrorState: () => this.unknownAccessIds().length > 0 };
+  invalidAccessIdsMatcher: ErrorStateMatcher = { isErrorState: () => this.invalidAccessIds().length > 0 };
   private accessIdsService = inject(AccessIdsService);
   private dialogRef = inject(MatDialogRef<AddMultipleAccessDialogComponent>);
 
   submit() {
     const accessIds = this.accessIds();
+    const uniqueAccessIds = accessIds.filter(
+      (accessId, index) => accessIds.findIndex((other) => other.toLowerCase() === accessId.toLowerCase()) === index
+    );
     this.isValidating.set(true);
-    from(accessIds)
+    from(uniqueAccessIds)
       .pipe(
         mergeMap(
           (accessId) =>
@@ -87,10 +87,10 @@ export class AddMultipleAccessDialogComponent {
         toArray(),
         finalize(() => this.isValidating.set(false))
       )
-      .subscribe((unknown) => {
-        const unknownAccessIds = accessIds.filter((accessId) => unknown.includes(accessId));
-        if (unknownAccessIds.length > 0) {
-          this.unknownAccessIds.set(unknownAccessIds);
+      .subscribe((invalidIds) => {
+        const invalidAccessIds = uniqueAccessIds.filter((accessId) => invalidIds.includes(accessId));
+        if (invalidAccessIds.length > 0) {
+          this.invalidAccessIds.set(invalidAccessIds);
         } else {
           this.dialogRef.close(accessIds);
         }

@@ -727,6 +727,23 @@ describe('WorkbasketAccessItemsComponent', () => {
     });
   });
 
+  it('should skip access ids from the add multiple access dialog that only differ in case', () => {
+    fixture.detectChanges();
+    const initialLength = component.accessItemsGroups.length;
+    const showInformationSpy = vi.spyOn(TestBed.inject(NotificationService), 'showInformation');
+    vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({
+      afterClosed: () => of(['group-1', 'GROUP-1'])
+    } as MatDialogRef<AddMultipleAccessDialogComponent>);
+
+    component.addMultipleAccessItems();
+
+    expect(component.accessItemsGroups.length).toBe(initialLength + 1);
+    expect(component.accessItemsGroups.controls[0].get('accessId')?.value).toBe('group-1');
+    expect(showInformationSpy).toHaveBeenCalledWith('WORKBASKET_ACCESS_ITEMS_ALREADY_ADDED', {
+      accessIds: 'GROUP-1'
+    });
+  });
+
   it('should not add rows when the add multiple access dialog is cancelled', () => {
     fixture.detectChanges();
     const initialLength = component.accessItemsGroups.length;
