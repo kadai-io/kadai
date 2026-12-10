@@ -365,13 +365,25 @@ export class WorkbasketAccessItemsComponent implements OnInit, OnDestroy, AfterV
       .afterClosed()
       .pipe(takeUntil(this.destroy$))
       .subscribe((accessIds?: string[]) => {
+        if (!accessIds) {
+          return;
+        }
+        const addedAccessIds = this.accessItemsGroups.controls.map((accessItem) =>
+          String(accessItem.get('accessId')?.value).toLowerCase()
+        );
+        const skippedAccessIds = accessIds.filter((accessId) => addedAccessIds.includes(accessId.toLowerCase()));
         accessIds
-          ?.slice()
+          .filter((accessId) => !skippedAccessIds.includes(accessId))
           .reverse()
           .forEach((accessId) => {
             this.addAccessItem();
             this.accessItemsGroups.at(0).get('accessId')?.setValue(accessId);
           });
+        if (skippedAccessIds.length > 0) {
+          this.notificationsService.showInformation('WORKBASKET_ACCESS_ITEMS_ALREADY_ADDED', {
+            accessIds: skippedAccessIds.join('; ')
+          });
+        }
       });
   }
 

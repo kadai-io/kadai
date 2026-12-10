@@ -123,7 +123,8 @@ export const messageByErrorCode = {
   },
 
   [messageTypes.INFORMATION]: {
-    EMPTY_WORKBASKET: 'Selected Workbasket is empty'
+    EMPTY_WORKBASKET: 'Selected Workbasket is empty',
+    WORKBASKET_ACCESS_ITEMS_ALREADY_ADDED: 'Skipped {accessIds}, because they are already added'
   },
 
   [messageTypes.WARNING]: {

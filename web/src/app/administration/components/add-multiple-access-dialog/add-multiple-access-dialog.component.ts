@@ -52,14 +52,15 @@ import { AccessIdsService } from 'app/shared/services/access-ids/access-ids.serv
 })
 export class AddMultipleAccessDialogComponent {
   accessIdsText = signal('');
-  accessIds = computed(() => [
-    ...new Set(
-      this.accessIdsText()
-        .split(/\r?\n/)
-        .map((accessId) => accessId.trim())
-        .filter((accessId) => accessId !== '')
-    )
-  ]);
+  accessIds = computed(() => {
+    const accessIds = this.accessIdsText()
+      .split(/\r?\n/)
+      .map((accessId) => accessId.trim())
+      .filter((accessId) => accessId !== '');
+    return accessIds.filter(
+      (accessId, index) => accessIds.findIndex((other) => other.toLowerCase() === accessId.toLowerCase()) === index
+    );
+  });
   unknownAccessIds = signal<string[]>([]);
   isValidating = signal(false);
   unknownAccessIdsMatcher: ErrorStateMatcher = { isErrorState: () => this.unknownAccessIds().length > 0 };

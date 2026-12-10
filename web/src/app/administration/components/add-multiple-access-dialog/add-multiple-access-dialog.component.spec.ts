@@ -63,6 +63,11 @@ describe('AddMultipleAccessDialogComponent', () => {
     expect(component.accessIds()).toEqual(['group-1', 'group-2']);
   });
 
+  it('should skip duplicates that only differ in case', () => {
+    component.accessIdsText.set('Group-1\ngroup-1\nGROUP-1');
+    expect(component.accessIds()).toEqual(['Group-1']);
+  });
+
   it('should disable the ok button while no access id is entered', () => {
     const okButton = fixture.nativeElement.querySelectorAll('mat-dialog-actions button')[1];
     expect(okButton.disabled).toBe(true);
