@@ -40,7 +40,7 @@ import {
   ofActionSuccessful,
   Store
 } from '@ngxs/store';
-import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { Workbasket } from 'app/shared/models/workbasket';
 import {
@@ -105,7 +105,7 @@ export class WorkbasketAccessItemsComponent implements OnInit, OnDestroy, AfterV
   expanded = input<boolean>();
   accessItemsValidityChanged = output<boolean>();
   inputs = viewChildren<ElementRef>('htmlInputElement');
-  selectedRows: number[] = [];
+  selectedRows: AbstractControl[] = [];
   workbasketClone?: Workbasket;
   customFields$!: Observable<CustomField[]>;
   keysOfVisibleFields: string[] = [];
@@ -527,17 +527,20 @@ export class WorkbasketAccessItemsComponent implements OnInit, OnDestroy, AfterV
     return `permCustom${customNumber}` as `permCustom${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12}`;
   }
 
-  selectRow(value: any, index: number) {
+  selectRow(value: any, accessItem: AbstractControl) {
     if (value.target.checked) {
-      this.selectedRows.push(index);
+      this.selectedRows.push(accessItem);
     } else {
-      this.selectedRows = this.selectedRows.filter((number) => number != index);
+      this.selectedRows = this.selectedRows.filter((selectedRow) => selectedRow !== accessItem);
     }
   }
 
   deleteAccessItems() {
-    this.selectedRows.sort((a, b) => b - a);
-    this.selectedRows.forEach((element) => {
+    const selectedIndexes = this.selectedRows
+      .map((selectedRow) => this.accessItemsGroups.controls.indexOf(selectedRow))
+      .filter((index) => index !== -1)
+      .sort((a, b) => b - a);
+    selectedIndexes.forEach((element) => {
       this.accessItemsGroups.removeAt(element);
       this.accessItemsClone.update((accessItemsClone) => accessItemsClone.filter((_, index) => index !== element));
     });

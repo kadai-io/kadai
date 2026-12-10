@@ -263,26 +263,45 @@ describe('WorkbasketAccessItemsComponent', () => {
     ]);
   });
 
-  it('should add index to selectedRows when selectRow is called with checked true', () => {
+  it('should add the row to selectedRows when selectRow is called with checked true', () => {
+    fixture.detectChanges();
+    const accessItem = component.accessItemsGroups.controls[0];
     component.selectedRows = [];
-    component.selectRow({ target: { checked: true } }, 0);
-    expect(component.selectedRows).toContain(0);
+    component.selectRow({ target: { checked: true } }, accessItem);
+    expect(component.selectedRows).toContain(accessItem);
   });
 
-  it('should remove index from selectedRows when selectRow is called with checked false', () => {
-    component.selectedRows = [0, 1];
-    component.selectRow({ target: { checked: false } }, 0);
-    expect(component.selectedRows).not.toContain(0);
-    expect(component.selectedRows).toContain(1);
+  it('should remove the row from selectedRows when selectRow is called with checked false', () => {
+    fixture.detectChanges();
+    const [firstAccessItem, secondAccessItem] = component.accessItemsGroups.controls;
+    component.selectedRows = [firstAccessItem, secondAccessItem];
+    component.selectRow({ target: { checked: false } }, firstAccessItem);
+    expect(component.selectedRows).not.toContain(firstAccessItem);
+    expect(component.selectedRows).toContain(secondAccessItem);
   });
 
   it('should remove multiple rows in descending order when deleteAccessItems is called with multiple selectedRows', () => {
     fixture.detectChanges();
     const initialLength = component.accessItemsGroups.length;
-    component.selectedRows = [0, 1];
+    component.selectedRows = [component.accessItemsGroups.controls[0], component.accessItemsGroups.controls[1]];
     component.deleteAccessItems();
     expect(component.accessItemsGroups.length).toBe(initialLength - 2);
     expect(component.selectedRows).toEqual([]);
+  });
+
+  it('should delete the selected row even after new rows were added above it', () => {
+    fixture.detectChanges();
+    const selectedAccessItem = component.accessItemsGroups.controls[0];
+    const selectedAccessId = selectedAccessItem.get('accessId')?.value;
+    component.selectRow({ target: { checked: true } }, selectedAccessItem);
+    component.addAccessItem();
+    component.addAccessItem();
+
+    component.deleteAccessItems();
+
+    const accessIds = component.accessItemsGroups.controls.map((accessItem) => accessItem.get('accessId')?.value);
+    expect(accessIds).not.toContain(selectedAccessId);
+    expect(accessIds.slice(0, 2)).toEqual(['', '']);
   });
 
   it('should call onSave when the form is valid and submitted', async () => {
@@ -722,7 +741,7 @@ describe('WorkbasketAccessItemsComponent', () => {
 
   it('should remove rows from the table when deleteAccessItems is triggered via button click', () => {
     fixture.detectChanges();
-    component.selectedRows = [0];
+    component.selectedRows = [component.accessItemsGroups.controls[0]];
     const initialRowCount = debugElement.nativeElement.querySelectorAll('tbody tr').length;
     const deleteButton = debugElement.nativeElement.querySelector(
       'button.workbasket-access-items__buttons-delete-access'
