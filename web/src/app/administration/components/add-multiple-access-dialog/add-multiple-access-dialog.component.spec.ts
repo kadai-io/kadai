@@ -20,7 +20,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AddMultipleAccessDialogComponent } from './add-multiple-access-dialog.component';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { of } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { AccessIdsService } from 'app/shared/services/access-ids/access-ids.service';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 
@@ -109,5 +109,43 @@ describe('AddMultipleAccessDialogComponent', () => {
 
     expect(component.unknownAccessIds()).toEqual([]);
     expect(fixture.nativeElement.querySelector('mat-error')).toBeNull();
+  });
+
+  it('should list unknown access ids separated by semicolons, since group ids may contain commas', () => {
+    accessIdsServiceMock.validateAccessId.mockReturnValue(of(false));
+    component.accessIdsText.set('cn=group-1,ou=test\ncn=group-2,ou=test');
+    component.submit();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('mat-error').textContent).toContain(
+      'cn=group-1,ou=test; cn=group-2,ou=test'
+    );
+  });
+
+  it('should treat an access id whose validation fails as unknown', () => {
+    accessIdsServiceMock.validateAccessId.mockImplementation((accessId: string) =>
+      accessId === 'broken' ? throwError(() => new Error('lookup failed')) : of(true)
+    );
+    component.accessIdsText.set('group-1\nbroken');
+    component.submit();
+
+    expect(dialogRefMock.close).not.toHaveBeenCalled();
+    expect(component.unknownAccessIds()).toEqual(['broken']);
+  });
+
+  it('should disable the text field while the access ids are validated', async () => {
+    const validation = new Subject<boolean>();
+    accessIdsServiceMock.validateAccessId.mockReturnValue(validation);
+    component.accessIdsText.set('group-1');
+    component.submit();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('textarea').disabled).toBe(true);
+
+    validation.next(true);
+    validation.complete();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('textarea').disabled).toBe(false);
   });
 });

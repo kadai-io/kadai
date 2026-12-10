@@ -29,9 +29,11 @@ import {
 } from '@angular/material/dialog';
 import { MatError, MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { forkJoin } from 'rxjs';
-import { finalize } from 'rxjs/operators';
+import { from, of } from 'rxjs';
+import { catchError, filter, finalize, map, mergeMap, toArray } from 'rxjs/operators';
 import { AccessIdsService } from 'app/shared/services/access-ids/access-ids.service';
+
+const MAX_PARALLEL_VALIDATIONS = 5;
 
 @Component({
   selector: 'kadai-administration-add-multiple-access-dialog',
@@ -70,10 +72,23 @@ export class AddMultipleAccessDialogComponent {
   submit() {
     const accessIds = this.accessIds();
     this.isValidating.set(true);
-    forkJoin(accessIds.map((accessId) => this.accessIdsService.validateAccessId(accessId)))
-      .pipe(finalize(() => this.isValidating.set(false)))
-      .subscribe((exists) => {
-        const unknownAccessIds = accessIds.filter((_, index) => !exists[index]);
+    from(accessIds)
+      .pipe(
+        mergeMap(
+          (accessId) =>
+            this.accessIdsService.validateAccessId(accessId).pipe(
+              catchError(() => of(false)),
+              map((exists) => ({ accessId, exists }))
+            ),
+          MAX_PARALLEL_VALIDATIONS
+        ),
+        filter(({ exists }) => !exists),
+        map(({ accessId }) => accessId),
+        toArray(),
+        finalize(() => this.isValidating.set(false))
+      )
+      .subscribe((unknown) => {
+        const unknownAccessIds = accessIds.filter((accessId) => unknown.includes(accessId));
         if (unknownAccessIds.length > 0) {
           this.unknownAccessIds.set(unknownAccessIds);
         } else {
