@@ -2106,8 +2106,9 @@ public class TaskServiceImpl implements TaskService {
 
   private void checkConcurrencyAndSetModified(TaskImpl newTaskImpl, TaskImpl oldTaskImpl)
       throws ConcurrencyException {
-    // TODO: not safe to rely only on different timestamps.
-    // With fast execution below 1ms there will be no concurrencyException
+    // Every write of MODIFIED moves it forward by at least 1ms (see TaskModifiedTimestamps). Thus,
+    // a Task modified after the caller read it has a different MODIFIED, even within the same
+    // millisecond. Modifications after oldTaskImpl was read are detected by the guarded UPDATE.
     if (oldTaskImpl.getModified() != null
             && !oldTaskImpl.getModified().equals(newTaskImpl.getModified())
         || !Objects.equals(oldTaskImpl.getClaimed(), newTaskImpl.getClaimed())
