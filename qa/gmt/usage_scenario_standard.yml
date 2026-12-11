@@ -14,7 +14,7 @@ services:
     # Pinned per commit for reproducible measurements. CI bumps this automatically after
     # publishing a new image (see .github/workflows/kadai-gmt-container.yml).
     # Available tags: https://github.com/kadai-io/kadai/pkgs/container/kadai-gmt
-    image: ghcr.io/kadai-io/kadai-gmt:sha-b5ad5f788c6bbb2108aebcf0df1269370741bc7a
+    image: ghcr.io/kadai-io/kadai-gmt:sha-f82bd5d1c834c271768bec3de74ba771fbee17bb
 
 custom_metrics:
   response_time_avg:
