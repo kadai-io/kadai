@@ -20,22 +20,25 @@
   @let workbaskets = (workbasketsSummary$ | async) ?? [];
   <!-- TOOLBAR -->
   <section #wbToolbar class="workbasket-list__toolbar">
-    <kadai-administration-workbasket-list-toolbar (performSorting)="performSorting($event)"
-                                                  [workbasketDefaultSortBy]="workbasketDefaultSortBy"
-                                                  [workbasketListExpanded]="expanded()"
-                                                  [workbaskets]="workbaskets" />
+    <kadai-administration-workbasket-list-toolbar
+      (performSorting)="performSorting($event)"
+      [workbasketDefaultSortBy]="workbasketDefaultSortBy"
+      [workbasketListExpanded]="expanded()"
+      [workbaskets]="workbaskets"
+    />
   </section>
 
   <!-- WORKBASKET LIST -->
   @if (workbaskets.length > 0) {
-    <div
-      class="workbasket-list__list-items">
+    <div class="workbasket-list__list-items">
       <mat-selection-list #workbasket [multiple]="false" hideSingleSelectionIndicator="true">
         @for (workbasket of workbaskets; track workbasket) {
-          <mat-list-option (click)="selectWorkbasket(workbasket.workbasketId!)"
-                           [selected]="workbasket.workbasketId == selectedId()"
-                           [value]="workbasket.workbasketId"
-                           class="workbasket-list__list-item">
+          <mat-list-option
+            (click)="selectWorkbasket(workbasket.workbasketId!)"
+            [selected]="workbasket.workbasketId == selectedId()"
+            [value]="workbasket.workbasketId"
+            class="workbasket-list__list-item"
+          >
             <!-- WORKBASKET LIST ITEM -->
             <div class="workbasket-list__list-item--wrapper">
               <!-- ICON -->
@@ -45,25 +48,25 @@
                     [selected]="workbasket.workbasketId === selectedId()"
                     [type]="workbasket.type"
                     size="large"
-                    [tooltip]="true" />
+                    [tooltip]="true"
+                  />
                 </div>
               }
               <!-- INFORMATION -->
               <div class="workbasket-list__list-item--info">
-                <div class="workbasket-list__list-item--wrap">
-                  <b>{{ workbasket.name }}</b>, <i>{{ workbasket.key }}</i>
-                </div>
-                <p class="workbasket-list__list-item--no-wrap">{{ workbasket.description }}</p>
-                <p class="workbasket-list__list-item--no-wrap">{{ workbasket.owner }}</p>
-                @if (workbasket.markedForDeletion) {
-                  <div class="workbasket-list__list-item--marked">
-                    <span
-                      class="material-icons md-20 {{workbasket.workbasketId === selectedId() ? 'white': 'red' }} "
-                      data-toggle="tooltip"
-                      title="Marked for deletion">error</span>
-                  </div>
-                }
+                <b (mouseenter)="showFullTextIfTruncated($event)" class="workbasket-list__list-item--line">{{ workbasket.name }}</b>
+                <i (mouseenter)="showFullTextIfTruncated($event)" class="workbasket-list__list-item--line">{{ workbasket.key }}</i>
               </div>
+              @if (workbasket.markedForDeletion) {
+                <div class="workbasket-list__list-item--marked">
+                  <span
+                    class="material-icons md-20 {{ workbasket.workbasketId === selectedId() ? 'white' : 'red' }} "
+                    data-toggle="tooltip"
+                    title="Marked for deletion"
+                    >error</span
+                  >
+                </div>
+              }
             </div>
             <mat-divider />
           </mat-list-option>
@@ -78,15 +81,16 @@
     }
   }
 
-
   <!-- SPINNER and EMPTY WORKBASKET LIST -->
 </div>
 
 <!-- PAGINATION -->
 
-<kadai-shared-pagination (changePage)="changePage($event)"
-                         [expanded]="expanded()"
-                         [numberOfItems]="(workbasketsSummary$ | async)?.length"
-                         [page]="(workbasketsSummaryRepresentation$ | async)?.page"
-                         [resetPaging]="resetPagingSubject.asObservable()"
-                         [type]="type" />
+<kadai-shared-pagination
+  (changePage)="changePage($event)"
+  [expanded]="expanded()"
+  [numberOfItems]="(workbasketsSummary$ | async)?.length"
+  [page]="(workbasketsSummaryRepresentation$ | async)?.page"
+  [resetPaging]="resetPagingSubject.asObservable()"
+  [type]="type"
+/>

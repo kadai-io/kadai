@@ -35,6 +35,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ImportExportService } from 'app/administration/services/import-export.service';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { RequestInProgressService } from 'app/shared/services/request-in-progress/request-in-progress.service';
+import { OrientationService } from 'app/shared/services/orientation/orientation.service';
 
 let selectedDomain$: BehaviorSubject<string>;
 
@@ -90,6 +91,12 @@ describe('WorkbasketListComponent', () => {
 
   it('should create component', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should calculate the page size with the list item height from the styles', () => {
+    const calculateSpy = vi.spyOn(TestBed.inject(OrientationService), 'calculateNumberItemsList');
+    component.refreshWorkbasketList();
+    expect(calculateSpy.mock.calls[0][1]).toBe(60);
   });
 
   it('should dispatch SelectWorkbasket when selecting a workbasket', async () => {
@@ -195,6 +202,44 @@ describe('WorkbasketListComponent', () => {
     fixture.detectChanges();
     const markedEl = fixture.nativeElement.querySelector('.workbasket-list__list-item--marked');
     expect(markedEl).toBeTruthy();
+  });
+
+  it('should show full name as title when name is truncated', () => {
+    const mockWorkbaskets = [
+      { workbasketId: 'WBI:001', key: 'WB1', name: 'Workbasket 1', type: 'PERSONAL' as any, markedForDeletion: false }
+    ];
+    store.reset({
+      ...store.snapshot(),
+      workbasket: {
+        ...store.snapshot().workbasket,
+        paginatedWorkbasketsSummary: { workbaskets: mockWorkbaskets, _links: {} }
+      }
+    });
+    fixture.detectChanges();
+    const nameEl = fixture.nativeElement.querySelectorAll('.workbasket-list__list-item--line')[0];
+    Object.defineProperty(nameEl, 'scrollWidth', { value: 400 });
+    Object.defineProperty(nameEl, 'clientWidth', { value: 200 });
+    nameEl.dispatchEvent(new MouseEvent('mouseenter'));
+    expect(nameEl.title).toBe('Workbasket 1');
+  });
+
+  it('should not show title when key fits', () => {
+    const mockWorkbaskets = [
+      { workbasketId: 'WBI:001', key: 'WB1', name: 'Workbasket 1', type: 'PERSONAL' as any, markedForDeletion: false }
+    ];
+    store.reset({
+      ...store.snapshot(),
+      workbasket: {
+        ...store.snapshot().workbasket,
+        paginatedWorkbasketsSummary: { workbaskets: mockWorkbaskets, _links: {} }
+      }
+    });
+    fixture.detectChanges();
+    const keyEl = fixture.nativeElement.querySelectorAll('.workbasket-list__list-item--line')[1];
+    Object.defineProperty(keyEl, 'scrollWidth', { value: 50 });
+    Object.defineProperty(keyEl, 'clientWidth', { value: 200 });
+    keyEl.dispatchEvent(new MouseEvent('mouseenter'));
+    expect(keyEl.title).toBe('');
   });
 
   it('should show icon when expanded is true', () => {

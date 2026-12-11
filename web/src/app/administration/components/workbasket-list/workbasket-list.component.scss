@@ -18,6 +18,10 @@
 
 @use 'colors';
 
+:host {
+  --workbasket-item-height: 60px;
+}
+
 .workbasket-list {
   height: calc(100vh - 156px);
   overflow-y: hidden;
@@ -28,32 +32,30 @@
 
   &__list-item--wrapper {
     display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 100%;
   }
 
   &__list-item--icon {
-    padding: 32px 32px 32px 16px;
+    flex: none;
   }
 
   &__list-item--info {
-    display: block;
-    overflow: hidden;
-    padding: 8px 0;
-    line-height: 1.3em;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
   }
 
-  &__list-item--wrap {
-    word-break: break-word;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-  }
-
-  &__list-item--no-wrap {
+  &__list-item--line {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  &__list-item--marked {
+    flex: none;
+    margin-left: auto;
   }
 
   &__no-items {
@@ -62,13 +64,8 @@
   }
 }
 
-p {
-  margin: 0;
-  max-height: 20px;
-}
-
 .mat-mdc-list-item {
-  height: 90px !important;
+  height: var(--workbasket-item-height) !important;
   overflow: hidden;
 }
 

@@ -96,6 +96,7 @@ export class WorkbasketListComponent implements OnInit, OnDestroy {
   private domainService = inject(DomainService);
   private requestInProgressService = inject(RequestInProgressService);
   private ngxsActions$ = inject(Actions);
+  private elementRef = inject(ElementRef);
 
   constructor() {
     this.ngxsActions$.pipe(ofActionDispatched(GetWorkbasketsSummary), takeUntil(this.destroy$)).subscribe(() => {
@@ -197,9 +198,12 @@ export class WorkbasketListComponent implements OnInit, OnDestroy {
   }
 
   refreshWorkbasketList() {
+    const listItemHeight = parseFloat(
+      getComputedStyle(this.elementRef.nativeElement).getPropertyValue('--workbasket-item-height')
+    );
     this.pageParameter['page-size'] = this.orientationService.calculateNumberItemsList(
       window.innerHeight,
-      92,
+      listItemHeight,
       200 + (this.toolbarElement()?.nativeElement?.offsetHeight ?? 0),
       false
     );
@@ -213,6 +217,11 @@ export class WorkbasketListComponent implements OnInit, OnDestroy {
       .subscribe(() => {
         this.requestInProgressService.setRequestInProgress(false);
       });
+  }
+
+  showFullTextIfTruncated(event: MouseEvent) {
+    const line = event.target as HTMLElement;
+    line.title = line.scrollWidth > line.clientWidth ? (line.textContent?.trim() ?? '') : '';
   }
 
   ngOnDestroy() {
