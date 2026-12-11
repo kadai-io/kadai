@@ -18,6 +18,10 @@
 
 @use 'colors';
 
+:host {
+  --workbasket-item-height: 60px;
+}
+
 .workbasket-list {
   height: calc(100vh - 156px);
   overflow-y: hidden;

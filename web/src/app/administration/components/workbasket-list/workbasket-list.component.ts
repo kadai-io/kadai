@@ -60,12 +60,9 @@ import { toSignal } from '@angular/core/rxjs-interop';
     MatDivider,
     PaginationComponent,
     AsyncPipe
-  ],
-  host: { '[style.--workbasket-item-height.px]': 'listItemHeight' }
+  ]
 })
 export class WorkbasketListComponent implements OnInit, OnDestroy {
-  protected readonly listItemHeight = 60;
-
   expanded = input(false);
   selectedId = signal<string | undefined>(undefined);
   type = 'workbaskets';
@@ -99,6 +96,7 @@ export class WorkbasketListComponent implements OnInit, OnDestroy {
   private domainService = inject(DomainService);
   private requestInProgressService = inject(RequestInProgressService);
   private ngxsActions$ = inject(Actions);
+  private elementRef = inject(ElementRef);
 
   constructor() {
     this.ngxsActions$.pipe(ofActionDispatched(GetWorkbasketsSummary), takeUntil(this.destroy$)).subscribe(() => {
@@ -200,9 +198,12 @@ export class WorkbasketListComponent implements OnInit, OnDestroy {
   }
 
   refreshWorkbasketList() {
+    const listItemHeight = parseFloat(
+      getComputedStyle(this.elementRef.nativeElement).getPropertyValue('--workbasket-item-height')
+    );
     this.pageParameter['page-size'] = this.orientationService.calculateNumberItemsList(
       window.innerHeight,
-      this.listItemHeight,
+      listItemHeight,
       200 + (this.toolbarElement()?.nativeElement?.offsetHeight ?? 0),
       false
     );

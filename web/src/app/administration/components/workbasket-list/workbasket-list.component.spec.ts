@@ -35,6 +35,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ImportExportService } from 'app/administration/services/import-export.service';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { RequestInProgressService } from 'app/shared/services/request-in-progress/request-in-progress.service';
+import { OrientationService } from 'app/shared/services/orientation/orientation.service';
 
 let selectedDomain$: BehaviorSubject<string>;
 
@@ -90,6 +91,12 @@ describe('WorkbasketListComponent', () => {
 
   it('should create component', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should calculate the page size with the list item height from the styles', () => {
+    const calculateSpy = vi.spyOn(TestBed.inject(OrientationService), 'calculateNumberItemsList');
+    component.refreshWorkbasketList();
+    expect(calculateSpy.mock.calls[0][1]).toBe(60);
   });
 
   it('should dispatch SelectWorkbasket when selecting a workbasket', async () => {
