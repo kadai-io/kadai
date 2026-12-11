@@ -42,6 +42,16 @@ public interface BeforeTransferTaskProvider extends KadaiInitializable {
    * <p>This SPI is executed with the same {@linkplain io.kadai.common.api.security.UserPrincipal}
    * and {@linkplain io.kadai.common.api.security.GroupPrincipal} as in the transfer operation.
    *
+   * <p>If the {@linkplain Task} is modified concurrently, the operation reads the {@linkplain Task}
+   * again and retries. Therefore, this SPI may be called more than once per operation.
+   *
+   * <p>When {@linkplain Task Tasks} are transferred in bulk, all {@linkplain Task Tasks} are
+   * checked before any of them is transferred. If the transfer of any {@linkplain Task} is denied,
+   * none of them is transferred. {@linkplain Task Tasks} which are modified concurrently are
+   * checked again when their transfer is retried, after the other {@linkplain Task Tasks} have
+   * been transferred. If the transfer of such a {@linkplain Task} is denied then, only this
+   * {@linkplain Task} is not transferred.
+   *
    * @param task the {@linkplain Task} that is about to be transferred
    * @param destinationWorkbasket the destination {@linkplain Workbasket} the {@linkplain Task} will
    *     be transferred to

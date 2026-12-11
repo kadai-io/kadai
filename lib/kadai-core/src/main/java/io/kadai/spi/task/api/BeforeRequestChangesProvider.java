@@ -39,6 +39,13 @@ public interface BeforeRequestChangesProvider extends KadaiInitializable {
    * and {@linkplain io.kadai.common.api.security.GroupPrincipal} as in {@linkplain
    * io.kadai.task.api.TaskService#requestChanges(String)}.
    *
+   * <p>If the {@linkplain Task} is modified concurrently, the operation reads the {@linkplain Task}
+   * again and retries. Therefore, this SPI may be called more than once per operation. If this SPI
+   * stores changes of the {@linkplain Task} itself, it has to return the {@linkplain Task} as
+   * returned by the {@linkplain io.kadai.task.api.TaskService}, e.g. by {@linkplain
+   * io.kadai.task.api.TaskService#updateTask(Task)}. Otherwise, the operation regards these changes
+   * as a concurrent modification.
+   *
    * @param task the {@linkplain Task} before {@linkplain
    *     io.kadai.task.api.TaskService#requestChanges(String)} or {@linkplain
    *     io.kadai.task.api.TaskService#forceRequestChanges(String)} has started

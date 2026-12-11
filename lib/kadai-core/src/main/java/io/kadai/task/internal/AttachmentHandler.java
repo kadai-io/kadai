@@ -54,10 +54,16 @@ public class AttachmentHandler {
     this.classificationService = classificationService;
   }
 
-  void insertAndDeleteAttachmentsOnTaskUpdate(TaskImpl newTaskImpl, TaskImpl oldTaskImpl)
-      throws AttachmentPersistenceException,
-          InvalidArgumentException,
-          ClassificationNotFoundException {
+  /**
+   * Verifies and initializes the Attachments of a Task which is to be updated. Nothing is written
+   * to the database, see {@link #persistAttachmentsOnTaskUpdate(TaskImpl, TaskImpl)}.
+   *
+   * @param newTaskImpl the Task which is to be updated
+   * @throws InvalidArgumentException if an Attachment is invalid
+   * @throws ClassificationNotFoundException if the Classification of an Attachment does not exist
+   */
+  void prepareAttachmentsOnTaskUpdate(TaskImpl newTaskImpl)
+      throws InvalidArgumentException, ClassificationNotFoundException {
     List<Attachment> newAttachments =
         newTaskImpl.getAttachments().stream().filter(Objects::nonNull).toList();
     newTaskImpl.setAttachments(new ArrayList<>(newAttachments));
@@ -66,7 +72,18 @@ public class AttachmentHandler {
       verifyAttachment((AttachmentImpl) attachment, newTaskImpl.getDomain());
       initAttachment((AttachmentImpl) attachment, newTaskImpl);
     }
+  }
 
+  /**
+   * Inserts, updates and deletes the Attachments of an updated Task, which have been prepared with
+   * {@link #prepareAttachmentsOnTaskUpdate(TaskImpl)}.
+   *
+   * @param newTaskImpl the updated Task
+   * @param oldTaskImpl the Task as it was before the update
+   * @throws AttachmentPersistenceException if an Attachment cannot be inserted
+   */
+  void persistAttachmentsOnTaskUpdate(TaskImpl newTaskImpl, TaskImpl oldTaskImpl)
+      throws AttachmentPersistenceException {
     deleteRemovedAttachmentsOnTaskUpdate(newTaskImpl, oldTaskImpl);
     insertNewAttachmentsOnTaskUpdate(newTaskImpl, oldTaskImpl);
     updateModifiedAttachmentsOnTaskUpdate(newTaskImpl, oldTaskImpl);
