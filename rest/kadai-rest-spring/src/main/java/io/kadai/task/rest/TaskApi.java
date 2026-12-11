@@ -501,6 +501,8 @@ public interface TaskApi {
    * @throws InvalidOwnerException if the Task is claimed by a different user.
    * @throws NotAuthorizedOnWorkbasketException if the current user has no read permission for the
    *     Workbasket the Task is in
+   * @throws ConcurrencyException if the Task was modified concurrently on every attempt to cancel
+   *     its claim.
    * @title Cancel a claimed Task
    */
   @Operation(
@@ -547,7 +549,11 @@ public interface TaskApi {
         @ApiResponse(
             responseCode = "404",
             description = "TASK_NOT_FOUND",
-            content = {@Content(schema = @Schema(implementation = TaskNotFoundException.class))})
+            content = {@Content(schema = @Schema(implementation = TaskNotFoundException.class))}),
+        @ApiResponse(
+            responseCode = "409",
+            description = "ENTITY_NOT_UP_TO_DATE",
+            content = {@Content(schema = @Schema(implementation = ConcurrencyException.class))})
       })
   @DeleteMapping(path = RestEndpoints.URL_TASKS_ID_CLAIM)
   @Transactional(rollbackFor = Exception.class)
@@ -557,7 +563,8 @@ public interface TaskApi {
       throws TaskNotFoundException,
           InvalidTaskStateException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException;
+          NotAuthorizedOnWorkbasketException,
+          ConcurrencyException;
 
   /**
    * This endpoint force cancels the claim of an existing Task.
@@ -569,6 +576,8 @@ public interface TaskApi {
    * @throws InvalidTaskStateException if the Task is already in an end state.
    * @throws NotAuthorizedOnWorkbasketException if the current user has no read permission for the
    *     Workbasket the Task is in
+   * @throws ConcurrencyException if the Task was modified concurrently on every attempt to cancel
+   *     its claim.
    * @title Force cancel a claimed Task
    */
   @Operation(
@@ -609,14 +618,21 @@ public interface TaskApi {
         @ApiResponse(
             responseCode = "404",
             description = "TASK_NOT_FOUND",
-            content = {@Content(schema = @Schema(implementation = TaskNotFoundException.class))})
+            content = {@Content(schema = @Schema(implementation = TaskNotFoundException.class))}),
+        @ApiResponse(
+            responseCode = "409",
+            description = "ENTITY_NOT_UP_TO_DATE",
+            content = {@Content(schema = @Schema(implementation = ConcurrencyException.class))})
       })
   @DeleteMapping(path = RestEndpoints.URL_TASKS_ID_CLAIM_FORCE)
   @Transactional(rollbackFor = Exception.class)
   ResponseEntity<TaskRepresentationModel> forceCancelClaimTask(
       @PathVariable("taskId") String taskId,
       @RequestParam(value = "keepOwner", defaultValue = "false") boolean keepOwner)
-      throws TaskNotFoundException, InvalidTaskStateException, NotAuthorizedOnWorkbasketException;
+      throws TaskNotFoundException,
+          InvalidTaskStateException,
+          NotAuthorizedOnWorkbasketException,
+          ConcurrencyException;
 
   /**
    * This endpoint request a review on the specified Task.
@@ -629,6 +645,8 @@ public interface TaskApi {
    * @throws InvalidOwnerException if the Task is claimed by another user
    * @throws NotAuthorizedOnWorkbasketException if the current user has no READ permissions for the
    *     Workbasket the Task is in
+   * @throws ConcurrencyException if the Task was modified concurrently on every attempt to request
+   *     a review for it.
    * @title Request a review on a Task
    */
   @Operation(
@@ -685,7 +703,11 @@ public interface TaskApi {
         @ApiResponse(
             responseCode = "404",
             description = "TASK_NOT_FOUND",
-            content = {@Content(schema = @Schema(implementation = TaskNotFoundException.class))})
+            content = {@Content(schema = @Schema(implementation = TaskNotFoundException.class))}),
+        @ApiResponse(
+            responseCode = "409",
+            description = "ENTITY_NOT_UP_TO_DATE",
+            content = {@Content(schema = @Schema(implementation = ConcurrencyException.class))})
       })
   @PostMapping(path = RestEndpoints.URL_TASKS_ID_REQUEST_REVIEW)
   @Transactional(rollbackFor = Exception.class)
@@ -695,7 +717,8 @@ public interface TaskApi {
       throws InvalidTaskStateException,
           TaskNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException;
+          NotAuthorizedOnWorkbasketException,
+          ConcurrencyException;
 
   /**
    * This endpoint requests a review on the specified Task.
@@ -711,6 +734,8 @@ public interface TaskApi {
    * @throws InvalidOwnerException if the Task is claimed by another user
    * @throws NotAuthorizedOnWorkbasketException if the current user has no READ permissions for the
    *     Workbasket the Task is in
+   * @throws ConcurrencyException if the Task was modified concurrently on every attempt to request
+   *     a review for it.
    * @title Request a review on a Task
    */
   @Operation(
@@ -769,7 +794,11 @@ public interface TaskApi {
                             anyOf = {
                               TaskNotFoundException.class,
                               WorkbasketNotFoundException.class
-                            })))
+                            }))),
+        @ApiResponse(
+            responseCode = "409",
+            description = "ENTITY_NOT_UP_TO_DATE",
+            content = {@Content(schema = @Schema(implementation = ConcurrencyException.class))})
       })
   @PostMapping(path = RestEndpoints.URL_TASKS_ID_REQUEST_REVIEW_WORKBASKET_KEY_DOMAIN)
   @Transactional(rollbackFor = Exception.class)
@@ -782,7 +811,8 @@ public interface TaskApi {
           TaskNotFoundException,
           WorkbasketNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException;
+          NotAuthorizedOnWorkbasketException,
+          ConcurrencyException;
 
   /**
    * This endpoint force request a review on the specified Task.
@@ -795,6 +825,8 @@ public interface TaskApi {
    * @throws InvalidOwnerException cannot be thrown
    * @throws NotAuthorizedOnWorkbasketException if the current user has no READ permissions for the
    *     Workbasket the Task is in
+   * @throws ConcurrencyException if the Task was modified concurrently on every attempt to request
+   *     a review for it.
    * @title Force request a review on a Task
    */
   @Operation(
@@ -851,7 +883,11 @@ public interface TaskApi {
         @ApiResponse(
             responseCode = "404",
             description = "TASK_NOT_FOUND",
-            content = {@Content(schema = @Schema(implementation = TaskNotFoundException.class))})
+            content = {@Content(schema = @Schema(implementation = TaskNotFoundException.class))}),
+        @ApiResponse(
+            responseCode = "409",
+            description = "ENTITY_NOT_UP_TO_DATE",
+            content = {@Content(schema = @Schema(implementation = ConcurrencyException.class))})
       })
   @PostMapping(path = RestEndpoints.URL_TASKS_ID_REQUEST_REVIEW_FORCE)
   @Transactional(rollbackFor = Exception.class)
@@ -861,7 +897,8 @@ public interface TaskApi {
       throws InvalidTaskStateException,
           TaskNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException;
+          NotAuthorizedOnWorkbasketException,
+          ConcurrencyException;
 
   /**
    * This endpoint force request a review on the specified Task.
@@ -877,6 +914,8 @@ public interface TaskApi {
    * @throws InvalidOwnerException cannot be thrown
    * @throws NotAuthorizedOnWorkbasketException if the current user has no READ permissions for the
    *     Workbasket the Task is in
+   * @throws ConcurrencyException if the Task was modified concurrently on every attempt to request
+   *     a review for it.
    * @title Force request a review on a Task
    */
   @Operation(
@@ -928,7 +967,11 @@ public interface TaskApi {
                             anyOf = {
                               TaskNotFoundException.class,
                               WorkbasketNotFoundException.class
-                            })))
+                            }))),
+        @ApiResponse(
+            responseCode = "409",
+            description = "ENTITY_NOT_UP_TO_DATE",
+            content = {@Content(schema = @Schema(implementation = ConcurrencyException.class))})
       })
   @PostMapping(path = RestEndpoints.URL_TASKS_ID_REQUEST_REVIEW_FORCE_WORKBASKET_KEY_DOMAIN)
   @Transactional(rollbackFor = Exception.class)
@@ -941,7 +984,8 @@ public interface TaskApi {
           TaskNotFoundException,
           WorkbasketNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException;
+          NotAuthorizedOnWorkbasketException,
+          ConcurrencyException;
 
   /**
    * This endpoint request changes on the specified Task.
@@ -954,6 +998,8 @@ public interface TaskApi {
    * @throws InvalidOwnerException if the Task is claimed by another user
    * @throws NotAuthorizedOnWorkbasketException if the current user has no READ permissions for the
    *     Workbasket the Task is in
+   * @throws ConcurrencyException if the Task was modified concurrently on every attempt to request
+   *     changes for it.
    * @title Request changes on a Task
    */
   @Operation(
@@ -1010,7 +1056,11 @@ public interface TaskApi {
         @ApiResponse(
             responseCode = "404",
             description = "TASK_NOT_FOUND",
-            content = {@Content(schema = @Schema(implementation = TaskNotFoundException.class))})
+            content = {@Content(schema = @Schema(implementation = TaskNotFoundException.class))}),
+        @ApiResponse(
+            responseCode = "409",
+            description = "ENTITY_NOT_UP_TO_DATE",
+            content = {@Content(schema = @Schema(implementation = ConcurrencyException.class))})
       })
   @PostMapping(path = RestEndpoints.URL_TASKS_ID_REQUEST_CHANGES)
   @Transactional(rollbackFor = Exception.class)
@@ -1020,7 +1070,8 @@ public interface TaskApi {
       throws InvalidTaskStateException,
           TaskNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException;
+          NotAuthorizedOnWorkbasketException,
+          ConcurrencyException;
 
   /**
    * This endpoint request changes on the specified Task.
@@ -1036,6 +1087,8 @@ public interface TaskApi {
    * @throws InvalidOwnerException if the Task is claimed by another user
    * @throws NotAuthorizedOnWorkbasketException if the current user has no READ permissions for the
    *     Workbasket the Task is in
+   * @throws ConcurrencyException if the Task was modified concurrently on every attempt to request
+   *     changes for it.
    * @title Request changes on a Task
    */
   @Operation(
@@ -1094,7 +1147,11 @@ public interface TaskApi {
                             anyOf = {
                               TaskNotFoundException.class,
                               WorkbasketNotFoundException.class
-                            })))
+                            }))),
+        @ApiResponse(
+            responseCode = "409",
+            description = "ENTITY_NOT_UP_TO_DATE",
+            content = {@Content(schema = @Schema(implementation = ConcurrencyException.class))})
       })
   @PostMapping(path = RestEndpoints.URL_TASKS_ID_REQUEST_CHANGES_WORKBASKET_KEY_DOMAIN)
   @Transactional(rollbackFor = Exception.class)
@@ -1107,7 +1164,8 @@ public interface TaskApi {
           TaskNotFoundException,
           WorkbasketNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException;
+          NotAuthorizedOnWorkbasketException,
+          ConcurrencyException;
 
   /**
    * This endpoint force requests changes on a Task.
@@ -1120,6 +1178,8 @@ public interface TaskApi {
    * @throws InvalidOwnerException cannot be thrown
    * @throws NotAuthorizedOnWorkbasketException if the current user has no READ permissions for the
    *     Workbasket the Task is in
+   * @throws ConcurrencyException if the Task was modified concurrently on every attempt to request
+   *     changes for it.
    * @title Force request changes on a Task
    */
   @Operation(
@@ -1176,7 +1236,11 @@ public interface TaskApi {
         @ApiResponse(
             responseCode = "404",
             description = "TASK_NOT_FOUND",
-            content = {@Content(schema = @Schema(implementation = TaskNotFoundException.class))})
+            content = {@Content(schema = @Schema(implementation = TaskNotFoundException.class))}),
+        @ApiResponse(
+            responseCode = "409",
+            description = "ENTITY_NOT_UP_TO_DATE",
+            content = {@Content(schema = @Schema(implementation = ConcurrencyException.class))})
       })
   @PostMapping(path = RestEndpoints.URL_TASKS_ID_REQUEST_CHANGES_FORCE)
   @Transactional(rollbackFor = Exception.class)
@@ -1186,7 +1250,8 @@ public interface TaskApi {
       throws InvalidTaskStateException,
           TaskNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException;
+          NotAuthorizedOnWorkbasketException,
+          ConcurrencyException;
 
   /**
    * This endpoint force requests changes on a Task.
@@ -1202,6 +1267,8 @@ public interface TaskApi {
    * @throws InvalidOwnerException cannot be thrown
    * @throws NotAuthorizedOnWorkbasketException if the current user has no READ permissions for the
    *     Workbasket the Task is in
+   * @throws ConcurrencyException if the Task was modified concurrently on every attempt to request
+   *     changes for it.
    * @title Force request changes on a Task
    */
   @Operation(
@@ -1253,7 +1320,11 @@ public interface TaskApi {
                             anyOf = {
                               TaskNotFoundException.class,
                               WorkbasketNotFoundException.class
-                            })))
+                            }))),
+        @ApiResponse(
+            responseCode = "409",
+            description = "ENTITY_NOT_UP_TO_DATE",
+            content = {@Content(schema = @Schema(implementation = ConcurrencyException.class))})
       })
   @PostMapping(path = RestEndpoints.URL_TASKS_ID_REQUEST_CHANGES_FORCE_WORKBASKET_KEY_DOMAIN)
   @Transactional(rollbackFor = Exception.class)
@@ -1266,7 +1337,8 @@ public interface TaskApi {
           TaskNotFoundException,
           WorkbasketNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException;
+          NotAuthorizedOnWorkbasketException,
+          ConcurrencyException;
 
   /**
    * This endpoint completes a Task.
@@ -1503,6 +1575,8 @@ public interface TaskApi {
    * @throws InvalidTaskStateException if the task is not in state READY or CLAIMED
    * @throws NotAuthorizedOnWorkbasketException if the current user has no read permission for the
    *     Workbasket the Task is in
+   * @throws ConcurrencyException if the Task was modified concurrently on every attempt to cancel
+   *     it.
    * @title Cancel a Task
    */
   @Operation(
@@ -1542,12 +1616,19 @@ public interface TaskApi {
         @ApiResponse(
             responseCode = "404",
             description = "TASK_NOT_FOUND",
-            content = {@Content(schema = @Schema(implementation = TaskNotFoundException.class))})
+            content = {@Content(schema = @Schema(implementation = TaskNotFoundException.class))}),
+        @ApiResponse(
+            responseCode = "409",
+            description = "ENTITY_NOT_UP_TO_DATE",
+            content = {@Content(schema = @Schema(implementation = ConcurrencyException.class))})
       })
   @PostMapping(path = RestEndpoints.URL_TASKS_ID_CANCEL)
   @Transactional(rollbackFor = Exception.class)
   ResponseEntity<TaskRepresentationModel> cancelTask(@PathVariable("taskId") String taskId)
-      throws TaskNotFoundException, NotAuthorizedOnWorkbasketException, InvalidTaskStateException;
+      throws TaskNotFoundException,
+          NotAuthorizedOnWorkbasketException,
+          InvalidTaskStateException,
+          ConcurrencyException;
 
   /**
    * This endpoint terminates a Task. Termination is an administrative action to complete a Task.
@@ -1558,6 +1639,8 @@ public interface TaskApi {
    * @throws InvalidTaskStateException if the task is not in state READY or CLAIMED
    * @throws NotAuthorizedException if the current user isn't an administrator (ADMIN/TASKADMIN)
    * @throws NotAuthorizedOnWorkbasketException if the current user has not correct permissions
+   * @throws ConcurrencyException if the Task was modified concurrently on every attempt to
+   *     terminate it.
    * @title Terminate a Task
    */
   @Operation(
@@ -1603,7 +1686,11 @@ public interface TaskApi {
         @ApiResponse(
             responseCode = "404",
             description = "TASK_NOT_FOUND",
-            content = {@Content(schema = @Schema(implementation = TaskNotFoundException.class))})
+            content = {@Content(schema = @Schema(implementation = TaskNotFoundException.class))}),
+        @ApiResponse(
+            responseCode = "409",
+            description = "ENTITY_NOT_UP_TO_DATE",
+            content = {@Content(schema = @Schema(implementation = ConcurrencyException.class))})
       })
   @PostMapping(path = RestEndpoints.URL_TASKS_ID_TERMINATE)
   @Transactional(rollbackFor = Exception.class)
@@ -1611,7 +1698,8 @@ public interface TaskApi {
       throws TaskNotFoundException,
           InvalidTaskStateException,
           NotAuthorizedException,
-          NotAuthorizedOnWorkbasketException;
+          NotAuthorizedOnWorkbasketException,
+          ConcurrencyException;
 
   /**
    * This endpoint force terminates multiple Tasks. Requires ADMIN or TASK_ADMIN role.
@@ -2092,6 +2180,8 @@ public interface TaskApi {
    * @throws NotAuthorizedOnWorkbasketException if the current user is not authorized
    * @throws InvalidTaskStateException if the Task is not in a non-final end-state
    * @throws ReopenTaskWithCallbackException if the Task has a callback attached
+   * @throws ConcurrencyException if the Task was modified concurrently on every attempt to reopen
+   *     it.
    */
   @Operation(
       summary = "Reopen a Task",
@@ -2135,7 +2225,11 @@ public interface TaskApi {
         @ApiResponse(
             responseCode = "404",
             description = "TASK_NOT_FOUND",
-            content = {@Content(schema = @Schema(implementation = TaskNotFoundException.class))})
+            content = {@Content(schema = @Schema(implementation = TaskNotFoundException.class))}),
+        @ApiResponse(
+            responseCode = "409",
+            description = "ENTITY_NOT_UP_TO_DATE",
+            content = {@Content(schema = @Schema(implementation = ConcurrencyException.class))})
       })
   @PostMapping(path = RestEndpoints.URL_TASKS_ID_REOPEN)
   @Transactional(rollbackFor = Exception.class)
@@ -2143,7 +2237,8 @@ public interface TaskApi {
       throws TaskNotFoundException,
           NotAuthorizedOnWorkbasketException,
           InvalidTaskStateException,
-          ReopenTaskWithCallbackException;
+          ReopenTaskWithCallbackException,
+          ConcurrencyException;
 
   /**
    * Distributes tasks to one or more destination workbaskets based on the provided distribution

@@ -71,8 +71,15 @@ public class ObjectReferenceHandler {
     }
   }
 
-  void insertAndDeleteObjectReferencesOnTaskUpdate(TaskImpl newTaskImpl, TaskImpl oldTaskImpl)
-      throws ObjectReferencePersistenceException, InvalidArgumentException {
+  /**
+   * Validates and initializes the secondary ObjectReferences of a Task which is to be updated.
+   * Nothing is written to the database, see {@link #persistObjectReferencesOnTaskUpdate(TaskImpl,
+   * TaskImpl)}.
+   *
+   * @param newTaskImpl the Task which is to be updated
+   * @throws InvalidArgumentException if an ObjectReference is invalid
+   */
+  void prepareObjectReferencesOnTaskUpdate(TaskImpl newTaskImpl) throws InvalidArgumentException {
     List<ObjectReference> newObjectReferences =
         newTaskImpl.getSecondaryObjectReferences().stream().filter(Objects::nonNull).toList();
     newTaskImpl.setSecondaryObjectReferences(newObjectReferences);
@@ -81,7 +88,18 @@ public class ObjectReferenceHandler {
       ObjectReferenceImpl.validate(objectReference, "Object Reference", "Task");
       initObjectReference((ObjectReferenceImpl) objectReference, newTaskImpl);
     }
+  }
 
+  /**
+   * Inserts, updates and deletes the secondary ObjectReferences of an updated Task, which have been
+   * prepared with {@link #prepareObjectReferencesOnTaskUpdate(TaskImpl)}.
+   *
+   * @param newTaskImpl the updated Task
+   * @param oldTaskImpl the Task as it was before the update
+   * @throws ObjectReferencePersistenceException if an ObjectReference cannot be inserted
+   */
+  void persistObjectReferencesOnTaskUpdate(TaskImpl newTaskImpl, TaskImpl oldTaskImpl)
+      throws ObjectReferencePersistenceException {
     deleteRemovedObjectReferencesOnTaskUpdate(newTaskImpl, oldTaskImpl);
     insertNewObjectReferencesOnTaskUpdate(newTaskImpl, oldTaskImpl);
     updateModifiedObjectReferencesOnTaskUpdate(newTaskImpl, oldTaskImpl);

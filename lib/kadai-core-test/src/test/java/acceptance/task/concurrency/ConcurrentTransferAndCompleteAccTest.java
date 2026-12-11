@@ -231,7 +231,8 @@ class ConcurrentTransferAndCompleteAccTest {
     assertThat(persistedTask.getOwner()).isEqualTo(USER);
     assertThat(persistedTask.getWorkbasketSummary().getId())
         .isEqualTo(destinationWorkbasket.getId());
-    assertThat(persistedTask.getClaimed()).isAfter(transferredAt.get());
+    // the claim is renewed with the current time, which is not before the transfer
+    assertThat(persistedTask.getClaimed()).isAfterOrEqualTo(transferredAt.get());
   }
 
   // endregion

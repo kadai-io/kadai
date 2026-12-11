@@ -18,7 +18,7 @@
 
 package io.kadai.task.internal;
 
-import static java.util.Map.entry;
+import static java.util.function.Predicate.not;
 import static java.util.stream.Collectors.toList;
 
 import io.kadai.common.api.BulkOperationResults;
@@ -26,10 +26,10 @@ import io.kadai.common.api.exceptions.ConcurrencyException;
 import io.kadai.common.api.exceptions.InvalidArgumentException;
 import io.kadai.common.api.exceptions.KadaiException;
 import io.kadai.common.internal.InternalKadaiEngine;
-import io.kadai.common.internal.util.CollectionUtil;
 import io.kadai.common.internal.util.EnumUtil;
 import io.kadai.common.internal.util.IdGenerator;
 import io.kadai.common.internal.util.ObjectAttributeChangeDetector;
+import io.kadai.common.internal.util.Pair;
 import io.kadai.spi.history.api.KadaiEventPublisher;
 import io.kadai.spi.history.api.events.task.TaskTransferredEvent;
 import io.kadai.spi.history.internal.SimpleKadaiEventPublisherImpl;
@@ -40,7 +40,6 @@ import io.kadai.task.api.exceptions.TaskNotFoundException;
 import io.kadai.task.api.exceptions.TransferCheckException;
 import io.kadai.task.api.models.Task;
 import io.kadai.task.api.models.TaskSummary;
-import io.kadai.task.internal.models.MinimalTaskSummary;
 import io.kadai.task.internal.models.TaskImpl;
 import io.kadai.task.internal.models.TaskSummaryImpl;
 import io.kadai.workbasket.api.WorkbasketPermission;
@@ -56,7 +55,6 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -211,7 +209,7 @@ final class TaskTransferrer {
       kadaiEngine.openConnection();
       for (int attempt = 1; ; attempt++) {
         TaskImpl task = (TaskImpl) taskService.getTask(taskId);
-        final Instant expectedModified = task.getModified();
+        final ExpectedTaskModification expected = ExpectedTaskModification.of(task);
         TaskImpl oldTask = task.copy();
         oldTask.setId(task.getId());
         oldTask.setExternalId(task.getExternalId());
@@ -230,8 +228,8 @@ final class TaskTransferrer {
             destinationWorkbasket,
             owner,
             setTransferFlag,
-            TaskModifiedTimestamps.next(Instant.now(), expectedModified));
-        if (isUpdatedIfUnmodified(task, expectedModified)) {
+            TaskModifiedTimestamps.next(Instant.now(), task.getModified()));
+        if (taskMapper.updateTransferIfUnmodified(task, expected) > 0) {
           eventPublisher.publishing(() -> {
             String details =
                 ObjectAttributeChangeDetector.determineChangesInAttributes(oldTask, task);
@@ -244,10 +242,7 @@ final class TaskTransferrer {
           });
           return task;
         }
-        if (attempt >= TaskModifiedTimestamps.MAX_UPDATE_ATTEMPTS) {
-          throw new ConcurrencyException(taskId);
-        }
-        LOGGER.debug("Task '{}' was modified concurrently. Retrying the transfer.", taskId);
+        TaskModifiedTimestamps.checkRetry(taskId, attempt, "transfer");
       }
     } finally {
       kadaiEngine.returnConnection();
@@ -269,7 +264,7 @@ final class TaskTransferrer {
     try {
       kadaiEngine.openConnection();
 
-      for (int attempt = 1; ; attempt++) {
+      for (int attempt = 1; !taskIds.isEmpty(); attempt++) {
         String[] taskIdArray = taskIds.toArray(new String[0]);
         List<TaskSummary> taskSummaries =
             kadaiEngine
@@ -290,7 +285,8 @@ final class TaskTransferrer {
                   spiErrors.getFailedIds().size());
               return bulkLog;
             }
-            // tasks of previous attempts have already been transferred
+            // the other Tasks have already been transferred in previous attempts. Therefore, only
+            // the denied Tasks among the concurrently modified ones are not transferred.
             Set<String> deniedTaskIds = new HashSet<>(spiErrors.getFailedIds());
             taskSummaries =
                 taskSummaries.stream().filter(t -> !deniedTaskIds.contains(t.getId())).toList();
@@ -298,16 +294,14 @@ final class TaskTransferrer {
         }
 
         taskIds =
-            updateTransferableTasks(taskSummaries, destinationWorkbasket, owner, setTransferFlag);
-        if (taskIds.isEmpty()) {
-          return bulkLog;
-        }
-        if (attempt >= TaskModifiedTimestamps.MAX_UPDATE_ATTEMPTS) {
-          taskIds.forEach(taskId -> bulkLog.addError(taskId, new ConcurrencyException(taskId)));
-          return bulkLog;
-        }
-        LOGGER.debug("Tasks {} were modified concurrently. Retrying the transfer.", taskIds);
+            TaskServiceImpl.selectTaskIdsToRetry(
+                updateTransferableTasks(
+                    taskSummaries, destinationWorkbasket, owner, setTransferFlag),
+                attempt,
+                bulkLog,
+                "transfer");
       }
+      return bulkLog;
     } finally {
       kadaiEngine.returnConnection();
     }
@@ -440,103 +434,56 @@ final class TaskTransferrer {
       WorkbasketSummary destinationWorkbasket,
       String owner,
       boolean setTransferFlag) {
-    List<String> concurrentlyModifiedTaskIds = new ArrayList<>();
-    Map<TaskState, List<TaskSummary>> summariesByState = groupTasksByState(taskSummaries);
-    for (Map.Entry<TaskState, List<TaskSummary>> entry : summariesByState.entrySet()) {
-      TaskState goalState = entry.getKey();
-      List<TaskSummary> taskSummariesWithSameGoalState = entry.getValue();
-      if (!taskSummariesWithSameGoalState.isEmpty()) {
-        Instant modified =
-            TaskModifiedTimestamps.next(
-                Instant.now(),
-                taskSummariesWithSameGoalState.stream().map(TaskSummary::getModified).toList());
-        TaskImpl updateObject = new TaskImpl();
-        updateObject.setState(goalState);
-        applyTransferValuesForTask(
-            updateObject, destinationWorkbasket, owner, setTransferFlag, modified);
+    Instant now = Instant.now();
+    List<Pair<TaskSummary, TaskSummaryImpl>> transfers =
+        taskSummaries.stream()
+            .map(oldSummary -> {
+              TaskSummaryImpl newSummary = (TaskSummaryImpl) oldSummary.copy();
+              newSummary.setId(oldSummary.getId());
+              newSummary.setExternalId(oldSummary.getExternalId());
+              applyTransferValuesForTask(
+                  newSummary,
+                  destinationWorkbasket,
+                  owner,
+                  setTransferFlag,
+                  TaskModifiedTimestamps.next(now, oldSummary.getModified()));
+              return Pair.of(oldSummary, newSummary);
+            })
+            .toList();
 
-        List<TaskSummary> transferredTasks =
-            updateUnmodifiedTasks(taskSummariesWithSameGoalState, updateObject);
-        Set<String> transferredTaskIds =
-            transferredTasks.stream().map(TaskSummary::getId).collect(Collectors.toSet());
-        taskSummariesWithSameGoalState.stream()
-            .map(TaskSummary::getId)
-            .filter(taskId -> !transferredTaskIds.contains(taskId))
-            .forEach(concurrentlyModifiedTaskIds::add);
+    Set<String> transferredTaskIds =
+        GuardedTaskBatchUpdate.execute(
+            kadaiEngine,
+            transfers,
+            (mapper, transfer) ->
+                mapper.updateTransferIfUnmodified(
+                    transfer.getRight(), ExpectedTaskModification.of(transfer.getLeft())));
 
-        eventPublisher.publishingAll(() ->
-            transferredTasks.stream()
-                .map(oldSummary -> {
-                  TaskSummaryImpl newSummary = (TaskSummaryImpl) oldSummary.copy();
-                  newSummary.setId(oldSummary.getId());
-                  newSummary.setExternalId(oldSummary.getExternalId());
-                  applyTransferValuesForTask(
-                      newSummary, destinationWorkbasket, owner, setTransferFlag, modified);
-
-                  String details =
-                      ObjectAttributeChangeDetector.determineChangesInAttributes(
-                          oldSummary, newSummary);
-                  return new TaskTransferredEvent(
-                      IdGenerator.generateWithPrefix(IdGenerator.ID_PREFIX_TASK_HISTORY_EVENT),
-                      newSummary,
-                      oldSummary.getWorkbasketSummary().getId(),
-                      newSummary.getWorkbasketSummary().getId(),
-                      details);
-                })
-                .collect(toList()));
-      }
+    if (transferredTaskIds.isEmpty()) {
+      return taskSummaries.stream().map(TaskSummary::getId).toList();
     }
-    return concurrentlyModifiedTaskIds;
-  }
+    eventPublisher.publishingAll(() ->
+        transfers.stream()
+            .filter(transfer -> transferredTaskIds.contains(transfer.getLeft().getId()))
+            .map(transfer -> {
+              TaskSummary oldSummary = transfer.getLeft();
+              TaskSummaryImpl newSummary = transfer.getRight();
+              String details =
+                  ObjectAttributeChangeDetector.determineChangesInAttributes(
+                      oldSummary, newSummary);
+              return new TaskTransferredEvent(
+                  IdGenerator.generateWithPrefix(IdGenerator.ID_PREFIX_TASK_HISTORY_EVENT),
+                  newSummary,
+                  oldSummary.getWorkbasketSummary().getId(),
+                  newSummary.getWorkbasketSummary().getId(),
+                  details);
+            })
+            .collect(toList()));
 
-  /**
-   * Applies the transfer values of the given update object to all given Tasks which have not been
-   * modified since they were read.
-   *
-   * @param taskSummaries the Tasks to update, as they were read
-   * @param updateObject holds the values to apply to the Tasks
-   * @return the Tasks which were updated
-   */
-  private List<TaskSummary> updateUnmodifiedTasks(
-      List<TaskSummary> taskSummaries, TaskImpl updateObject) {
-    int updatedRows =
-        CollectionUtil.partitionBasedOnSize(
-                taskSummaries, TaskModifiedTimestamps.GUARDED_UPDATE_BATCH_SIZE)
-            .stream()
-            .mapToInt(batch ->
-                taskMapper.updateTransfered(
-                    batch.stream()
-                        .map(t -> new ExpectedTaskModification(t.getId(), t.getModified()))
-                        .toList(),
-                    updateObject))
-            .sum();
-    if (updatedRows == taskSummaries.size()) {
-      return taskSummaries;
-    }
-    // some Tasks have been modified concurrently. Find out which ones were updated by us.
-    Set<String> updatedTaskIds =
-        CollectionUtil.partitionBasedOnSize(
-                taskSummaries.stream().map(TaskSummary::getId).toList(),
-                TaskModifiedTimestamps.GUARDED_UPDATE_BATCH_SIZE)
-            .stream()
-            .flatMap(batch -> taskMapper.findExistingTasks(batch, null).stream())
-            .filter(persisted -> isTransferredBy(persisted, updateObject))
-            .map(MinimalTaskSummary::getTaskId)
-            .collect(Collectors.toSet());
-    return taskSummaries.stream().filter(t -> updatedTaskIds.contains(t.getId())).toList();
-  }
-
-  private static boolean isTransferredBy(MinimalTaskSummary persisted, TaskImpl updateObject) {
-    return Objects.equals(updateObject.getModified(), persisted.getModified())
-        && updateObject.getState() == persisted.getTaskState()
-        && updateObject.getWorkbasketSummary().getId().equals(persisted.getWorkbasketId())
-        && Objects.equals(updateObject.getOwner(), persisted.getOwner());
-  }
-
-  private boolean isUpdatedIfUnmodified(TaskImpl task, Instant expectedModified) {
-    return taskMapper.updateIfUnmodified(
-            task, new ExpectedTaskModification(task.getId(), expectedModified))
-        > 0;
+    return taskSummaries.stream()
+        .map(TaskSummary::getId)
+        .filter(not(transferredTaskIds::contains))
+        .toList();
   }
 
   private void applyTransferValuesForTask(
@@ -564,17 +511,5 @@ final class TaskTransferrer {
     } else {
       return stateBeforeTransfer;
     }
-  }
-
-  private Map<TaskState, List<TaskSummary>> groupTasksByState(List<TaskSummary> taskSummaries) {
-    Map<TaskState, List<TaskSummary>> result =
-        Map.ofEntries(
-            entry((TaskState.READY), new ArrayList<>()),
-            entry((TaskState.READY_FOR_REVIEW), new ArrayList<>()));
-    for (TaskSummary taskSummary : taskSummaries) {
-      List<TaskSummary> relevantSummaries = result.get(getStateAfterTransfer(taskSummary));
-      relevantSummaries.add(taskSummary);
-    }
-    return result;
   }
 }
