@@ -361,7 +361,7 @@ export class WorkbasketAccessItemsComponent implements OnInit, OnDestroy, AfterV
 
   addMultipleAccessItems() {
     this.dialog
-      .open(AddMultipleAccessDialogComponent, { backdropClass: 'backdrop', position: { top: '5em' }, width: '40em' })
+      .open(AddMultipleAccessDialogComponent, { backdropClass: 'backdrop', position: { top: '5em' } })
       .afterClosed()
       .pipe(takeUntil(this.destroy$))
       .subscribe((accessIds?: string[]) => {

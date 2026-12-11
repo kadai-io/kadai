@@ -20,11 +20,11 @@
 <mat-dialog-content>
   <mat-form-field class="add-multiple-access-dialog__field">
     <mat-label>Access IDs, one per line</mat-label>
-    <textarea (ngModelChange)="invalidAccessIds.set([])" [(ngModel)]="accessIdsText" [disabled]="isValidating()"
+    <textarea (ngModelChange)="clearInvalidAccessIds()" [(ngModel)]="accessIdsText" [disabled]="isValidating()"
               [errorStateMatcher]="invalidAccessIdsMatcher" class="add-multiple-access-dialog__input" matInput
               rows="10"></textarea>
     @if (invalidAccessIds().length > 0) {
-      <mat-error>Unknown access IDs: {{ invalidAccessIds().join('; ') }}</mat-error>
+      <mat-error>Unknown access IDs: {{ formattedInvalidAccessIds() }}</mat-error>
     }
   </mat-form-field>
 </mat-dialog-content>

@@ -61,10 +61,15 @@ export class AddMultipleAccessDialogComponent {
       .filter((accessId) => accessId !== '')
   );
   invalidAccessIds = signal<string[]>([]);
+  formattedInvalidAccessIds = computed(() => this.invalidAccessIds().join('; '));
   isValidating = signal(false);
   invalidAccessIdsMatcher: ErrorStateMatcher = { isErrorState: () => this.invalidAccessIds().length > 0 };
   private accessIdsService = inject(AccessIdsService);
   private dialogRef = inject(MatDialogRef<AddMultipleAccessDialogComponent>);
+
+  clearInvalidAccessIds() {
+    this.invalidAccessIds.set([]);
+  }
 
   submit() {
     const accessIds = this.accessIds();

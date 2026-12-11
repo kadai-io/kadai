@@ -18,6 +18,12 @@
 
 @use 'colors';
 
+:host {
+  display: block;
+  width: 40em;
+  max-width: 100%;
+}
+
 .add-multiple-access-dialog {
   &__field {
     width: 100%;
