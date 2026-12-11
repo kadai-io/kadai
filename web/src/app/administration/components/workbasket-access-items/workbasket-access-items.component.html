@@ -29,6 +29,12 @@
           Add new access
           <mat-icon aria-label="add new access" color="green-blue">add</mat-icon>
         </button>
+        <button (click)="addMultipleAccessItems()" class="workbasket-access-items__buttons-add-multiple-access"
+                mat-stroked-button
+                matTooltip="Add multiple access" type="button">
+          Add multiple access
+          <mat-icon aria-label="add multiple access" color="green-blue">playlist_add</mat-icon>
+        </button>
         <button (click)="deleteAccessItems()" class="workbasket-access-items__buttons-delete-access"
                 mat-stroked-button
                 matTooltip="Delete selected access" type="button">
@@ -83,7 +89,7 @@
                 [formGroupName]="index">
                 <!-- REMOVE BUTTON -->
                 <td>
-                  <input (change)="selectRow($event, index)" aria-label="selectRow"
+                  <input (change)="selectRow($event, accessItem)" aria-label="selectRow"
                          aria-labelledby="selectRow"
                          class="workbasket-access-items__select-row" type="checkbox">
                 </td>

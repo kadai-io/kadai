@@ -112,7 +112,8 @@
     }
   }
 
-  &__buttons-add-access {
+  &__buttons-add-access,
+  &__buttons-add-multiple-access {
     color: white;
     border: none;
     background: colors.$aquamarine;

@@ -41,6 +41,8 @@ import { NotificationService } from 'app/shared/services/notifications/notificat
 import { AccessIdsService } from 'app/shared/services/access-ids/access-ids.service';
 import { TypeAheadComponent } from 'app/shared/components/type-ahead/type-ahead.component';
 import { AccessId } from 'app/shared/models/access-id';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { AddMultipleAccessDialogComponent } from 'app/administration/components/add-multiple-access-dialog/add-multiple-access-dialog.component';
 
 describe('WorkbasketAccessItemsComponent', () => {
   let fixture: ComponentFixture<WorkbasketAccessItemsComponent>;
@@ -135,6 +137,17 @@ describe('WorkbasketAccessItemsComponent', () => {
 
     addAccessItemButton.click();
     expect(clearSpy).toHaveBeenCalled();
+  });
+
+  it('should add multiple accessItems when add multiple access button is clicked', () => {
+    fixture.detectChanges();
+    const addMultipleAccessButton = debugElement.nativeElement.querySelector(
+      'button.workbasket-access-items__buttons-add-multiple-access'
+    );
+    const addMultipleSpy = vi.spyOn(component, 'addMultipleAccessItems').mockImplementation(() => {});
+
+    addMultipleAccessButton.click();
+    expect(addMultipleSpy).toHaveBeenCalled();
   });
 
   it('should undo changes when undo button is clicked', () => {
@@ -250,26 +263,45 @@ describe('WorkbasketAccessItemsComponent', () => {
     ]);
   });
 
-  it('should add index to selectedRows when selectRow is called with checked true', () => {
+  it('should add the row to selectedRows when selectRow is called with checked true', () => {
+    fixture.detectChanges();
+    const accessItem = component.accessItemsGroups.controls[0];
     component.selectedRows = [];
-    component.selectRow({ target: { checked: true } }, 0);
-    expect(component.selectedRows).toContain(0);
+    component.selectRow({ target: { checked: true } }, accessItem);
+    expect(component.selectedRows).toContain(accessItem);
   });
 
-  it('should remove index from selectedRows when selectRow is called with checked false', () => {
-    component.selectedRows = [0, 1];
-    component.selectRow({ target: { checked: false } }, 0);
-    expect(component.selectedRows).not.toContain(0);
-    expect(component.selectedRows).toContain(1);
+  it('should remove the row from selectedRows when selectRow is called with checked false', () => {
+    fixture.detectChanges();
+    const [firstAccessItem, secondAccessItem] = component.accessItemsGroups.controls;
+    component.selectedRows = [firstAccessItem, secondAccessItem];
+    component.selectRow({ target: { checked: false } }, firstAccessItem);
+    expect(component.selectedRows).not.toContain(firstAccessItem);
+    expect(component.selectedRows).toContain(secondAccessItem);
   });
 
   it('should remove multiple rows in descending order when deleteAccessItems is called with multiple selectedRows', () => {
     fixture.detectChanges();
     const initialLength = component.accessItemsGroups.length;
-    component.selectedRows = [0, 1];
+    component.selectedRows = [component.accessItemsGroups.controls[0], component.accessItemsGroups.controls[1]];
     component.deleteAccessItems();
     expect(component.accessItemsGroups.length).toBe(initialLength - 2);
     expect(component.selectedRows).toEqual([]);
+  });
+
+  it('should delete the selected row even after new rows were added above it', () => {
+    fixture.detectChanges();
+    const selectedAccessItem = component.accessItemsGroups.controls[0];
+    const selectedAccessId = selectedAccessItem.get('accessId')?.value;
+    component.selectRow({ target: { checked: true } }, selectedAccessItem);
+    component.addAccessItem();
+    component.addAccessItem();
+
+    component.deleteAccessItems();
+
+    const accessIds = component.accessItemsGroups.controls.map((accessItem) => accessItem.get('accessId')?.value);
+    expect(accessIds).not.toContain(selectedAccessId);
+    expect(accessIds.slice(0, 2)).toEqual(['', '']);
   });
 
   it('should call onSave when the form is valid and submitted', async () => {
@@ -663,9 +695,70 @@ describe('WorkbasketAccessItemsComponent', () => {
     expect(component.accessItemsGroups.length).toBe(initialLength + 1);
   });
 
+  it('should add a row for every access id from the add multiple access dialog', () => {
+    fixture.detectChanges();
+    const initialLength = component.accessItemsGroups.length;
+    vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({
+      afterClosed: () => of(['group-1', 'group-2'])
+    } as MatDialogRef<AddMultipleAccessDialogComponent>);
+
+    component.addMultipleAccessItems();
+
+    expect(component.accessItemsGroups.length).toBe(initialLength + 2);
+    expect(component.accessItemsGroups.controls[0].get('accessId')?.value).toBe('group-1');
+    expect(component.accessItemsGroups.controls[1].get('accessId')?.value).toBe('group-2');
+  });
+
+  it('should skip access ids from the add multiple access dialog that are already added', () => {
+    fixture.detectChanges();
+    const initialLength = component.accessItemsGroups.length;
+    const addedAccessId = component.accessItemsGroups.controls[0].get('accessId')?.value;
+    const showInformationSpy = vi.spyOn(TestBed.inject(NotificationService), 'showInformation');
+    vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({
+      afterClosed: () => of([addedAccessId.toUpperCase(), 'group-1'])
+    } as MatDialogRef<AddMultipleAccessDialogComponent>);
+
+    component.addMultipleAccessItems();
+
+    expect(component.accessItemsGroups.length).toBe(initialLength + 1);
+    expect(component.accessItemsGroups.controls[0].get('accessId')?.value).toBe('group-1');
+    expect(showInformationSpy).toHaveBeenCalledWith('WORKBASKET_ACCESS_ITEMS_ALREADY_ADDED', {
+      accessIds: addedAccessId.toUpperCase()
+    });
+  });
+
+  it('should skip access ids from the add multiple access dialog that only differ in case', () => {
+    fixture.detectChanges();
+    const initialLength = component.accessItemsGroups.length;
+    const showInformationSpy = vi.spyOn(TestBed.inject(NotificationService), 'showInformation');
+    vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({
+      afterClosed: () => of(['group-1', 'GROUP-1'])
+    } as MatDialogRef<AddMultipleAccessDialogComponent>);
+
+    component.addMultipleAccessItems();
+
+    expect(component.accessItemsGroups.length).toBe(initialLength + 1);
+    expect(component.accessItemsGroups.controls[0].get('accessId')?.value).toBe('group-1');
+    expect(showInformationSpy).toHaveBeenCalledWith('WORKBASKET_ACCESS_ITEMS_ALREADY_ADDED', {
+      accessIds: 'GROUP-1'
+    });
+  });
+
+  it('should not add rows when the add multiple access dialog is cancelled', () => {
+    fixture.detectChanges();
+    const initialLength = component.accessItemsGroups.length;
+    vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({
+      afterClosed: () => of(undefined)
+    } as MatDialogRef<AddMultipleAccessDialogComponent>);
+
+    component.addMultipleAccessItems();
+
+    expect(component.accessItemsGroups.length).toBe(initialLength);
+  });
+
   it('should remove rows from the table when deleteAccessItems is triggered via button click', () => {
     fixture.detectChanges();
-    component.selectedRows = [0];
+    component.selectedRows = [component.accessItemsGroups.controls[0]];
     const initialRowCount = debugElement.nativeElement.querySelectorAll('tbody tr').length;
     const deleteButton = debugElement.nativeElement.querySelector(
       'button.workbasket-access-items__buttons-delete-access'
