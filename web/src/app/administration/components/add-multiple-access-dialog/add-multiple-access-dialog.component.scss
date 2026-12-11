@@ -16,6 +16,8 @@
  *
  */
 
+@use 'colors';
+
 .add-multiple-access-dialog {
   &__field {
     width: 100%;
@@ -27,5 +29,14 @@
 
   &__actions {
     justify-content: flex-end;
+  }
+
+  &__ok-button {
+    background-color: colors.$aquamarine;
+    color: white;
+  }
+
+  &__ok-button[disabled] {
+    opacity: 0.5;
   }
 }

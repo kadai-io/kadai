@@ -32,7 +32,7 @@
   <button mat-dialog-close mat-stroked-button type="button">Cancel</button>
   <button (click)="submit()"
           [disabled]="accessIds().length === 0 || isValidating() || invalidAccessIds().length > 0"
-          class="add-multiple-access-dialog__ok-button" color="primary" mat-raised-button type="button">
+          class="add-multiple-access-dialog__ok-button" mat-button type="button">
     OK
   </button>
 </mat-dialog-actions>
