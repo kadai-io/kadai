@@ -150,4 +150,22 @@ describe('AddMultipleAccessDialogComponent', () => {
     await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('textarea').disabled).toBe(false);
   });
+
+  it('should show a validation hint and progress bar only while the access ids are validated', async () => {
+    const validation = new Subject<boolean>();
+    accessIdsServiceMock.validateAccessId.mockReturnValue(validation);
+    component.accessIdsText.set('group-1');
+    component.submit();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('mat-hint').textContent).toContain('Validating access IDs');
+    expect(fixture.nativeElement.querySelector('mat-progress-bar')).not.toBeNull();
+
+    validation.next(true);
+    validation.complete();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('mat-hint')).toBeNull();
+    expect(fixture.nativeElement.querySelector('mat-progress-bar')).toBeNull();
+  });
 });

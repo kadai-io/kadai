@@ -26,7 +26,13 @@
     @if (invalidAccessIds().length > 0) {
       <mat-error>Unknown access IDs: {{ formattedInvalidAccessIds() }}</mat-error>
     }
+    @if (isValidating()) {
+      <mat-hint>Validating access IDs...</mat-hint>
+    }
   </mat-form-field>
+  @if (isValidating()) {
+    <mat-progress-bar color="accent" mode="indeterminate" />
+  }
 </mat-dialog-content>
 <mat-dialog-actions class="add-multiple-access-dialog__actions">
   <button mat-dialog-close mat-stroked-button type="button">Cancel</button>

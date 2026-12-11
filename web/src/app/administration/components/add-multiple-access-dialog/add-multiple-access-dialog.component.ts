@@ -27,8 +27,9 @@ import {
   MatDialogRef,
   MatDialogTitle
 } from '@angular/material/dialog';
-import { MatError, MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatError, MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
+import { MatProgressBar } from '@angular/material/progress-bar';
 import { from, of } from 'rxjs';
 import { catchError, filter, finalize, map, mergeMap, toArray } from 'rxjs/operators';
 import { AccessIdsService } from 'app/shared/services/access-ids/access-ids.service';
@@ -48,8 +49,10 @@ const MAX_PARALLEL_VALIDATIONS = 5;
     MatDialogTitle,
     MatError,
     MatFormField,
+    MatHint,
     MatInput,
-    MatLabel
+    MatLabel,
+    MatProgressBar
   ]
 })
 export class AddMultipleAccessDialogComponent {
