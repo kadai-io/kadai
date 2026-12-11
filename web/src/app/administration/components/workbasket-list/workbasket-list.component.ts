@@ -65,7 +65,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 })
 export class WorkbasketListComponent implements OnInit, OnDestroy {
   protected readonly listItemHeight = 60;
-  
+
   expanded = input(false);
   selectedId = signal<string | undefined>(undefined);
   type = 'workbaskets';
