@@ -40,7 +40,15 @@ import {
   ofActionSuccessful,
   Store
 } from '@ngxs/store';
-import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormArray,
+  FormBuilder,
+  FormGroup,
+  ReactiveFormsModule,
+  StatusChangeEvent,
+  Validators
+} from '@angular/forms';
 
 import { Workbasket } from 'app/shared/models/workbasket';
 import {
@@ -178,9 +186,10 @@ export class WorkbasketAccessItemsComponent implements OnInit, OnDestroy, AfterV
           this.setAccessItemsGroups(accessItems);
 
           this.AccessItemsForm.get('accessItemsGroups')
-            ?.statusChanges.pipe(
+            ?.events.pipe(
+              filter((event) => event instanceof StatusChangeEvent),
               startWith(null),
-              map(() => this.AccessItemsForm.get('accessItemsGroups')?.valid ?? false),
+              map(() => !this.AccessItemsForm.get('accessItemsGroups')?.invalid),
               distinctUntilChanged(),
               takeUntil(this.destroy$)
             )
