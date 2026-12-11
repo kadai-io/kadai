@@ -86,7 +86,7 @@
 
     <!-- Excel to DMN converter dependencies -->
     <version.docx4j>17.3.8</version.docx4j>
-    <version.jakarta.xml.bind-api>4.0.5</version.jakarta.xml.bind-api>
+    <version.jakarta.xml.bind-api>4.0.6</version.jakarta.xml.bind-api>
     <version.jaxb-core>4.0.9</version.jaxb-core>
     <version.jaxb-impl>4.0.9</version.jaxb-impl>
     <version.jakarta.activation>2.1.4</version.jakarta.activation>
