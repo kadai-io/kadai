@@ -2678,7 +2678,7 @@ public class TaskServiceImpl implements TaskService {
   }
 
   private static boolean isCompletedBy(MinimalTaskSummary persisted, TaskSummary reference) {
-    return reference.getModified().equals(persisted.getModified())
+    return Objects.equals(reference.getModified(), persisted.getModified())
         && persisted.getTaskState() == TaskState.COMPLETED
         && Objects.equals(reference.getOwner(), persisted.getOwner());
   }

@@ -527,7 +527,7 @@ final class TaskTransferrer {
   }
 
   private static boolean isTransferredBy(MinimalTaskSummary persisted, TaskImpl updateObject) {
-    return updateObject.getModified().equals(persisted.getModified())
+    return Objects.equals(updateObject.getModified(), persisted.getModified())
         && updateObject.getState() == persisted.getTaskState()
         && updateObject.getWorkbasketSummary().getId().equals(persisted.getWorkbasketId())
         && Objects.equals(updateObject.getOwner(), persisted.getOwner());

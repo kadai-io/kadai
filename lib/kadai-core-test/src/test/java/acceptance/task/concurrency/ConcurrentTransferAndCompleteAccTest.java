@@ -425,7 +425,7 @@ class ConcurrentTransferAndCompleteAccTest {
       TRANSFERRED_TASK_IDS.clear();
     }
 
-    private static synchronized void record(String taskId) {
+    private static synchronized void addTransferredTaskId(String taskId) {
       TRANSFERRED_TASK_IDS.add(taskId);
     }
 
@@ -436,7 +436,7 @@ class ConcurrentTransferAndCompleteAccTest {
 
     @Override
     public void consume(TaskTransferredEvent event) {
-      record(event.getTaskId());
+      addTransferredTaskId(event.getTaskId());
     }
 
     @Override
