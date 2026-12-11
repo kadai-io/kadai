@@ -48,8 +48,6 @@ import { MatDivider } from '@angular/material/divider';
 import { PaginationComponent } from 'app/shared/components/pagination/pagination.component';
 import { toSignal } from '@angular/core/rxjs-interop';
 
-const LIST_ITEM_HEIGHT = 60;
-
 @Component({
   selector: 'kadai-administration-workbasket-list',
   templateUrl: './workbasket-list.component.html',
@@ -62,9 +60,12 @@ const LIST_ITEM_HEIGHT = 60;
     MatDivider,
     PaginationComponent,
     AsyncPipe
-  ]
+  ],
+  host: { '[style.--workbasket-item-height.px]': 'listItemHeight' }
 })
 export class WorkbasketListComponent implements OnInit, OnDestroy {
+  protected readonly listItemHeight = 60;
+  
   expanded = input(false);
   selectedId = signal<string | undefined>(undefined);
   type = 'workbaskets';
@@ -201,7 +202,7 @@ export class WorkbasketListComponent implements OnInit, OnDestroy {
   refreshWorkbasketList() {
     this.pageParameter['page-size'] = this.orientationService.calculateNumberItemsList(
       window.innerHeight,
-      LIST_ITEM_HEIGHT,
+      this.listItemHeight,
       200 + (this.toolbarElement()?.nativeElement?.offsetHeight ?? 0),
       false
     );

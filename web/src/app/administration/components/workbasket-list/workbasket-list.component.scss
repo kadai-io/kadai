@@ -61,7 +61,7 @@
 }
 
 .mat-mdc-list-item {
-  height: 60px !important;
+  height: var(--workbasket-item-height) !important;
   overflow: hidden;
 }
 
