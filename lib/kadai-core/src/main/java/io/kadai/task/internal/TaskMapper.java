@@ -137,6 +137,10 @@ public interface TaskMapper {
    * The condition which a single Task row must fulfill to be updated by a guarded update, see {@link
    * ExpectedTaskModification}. Must be used inside a script with the {@link
    * ExpectedTaskModification} bound to "expected", e.g. as item of a foreach for bulk updates.
+   *
+   * <p>One would normally compare with {@code MODIFIED = ?}. A range is needed instead, because
+   * Tasks hold their timestamps truncated to milliseconds while the database may store {@code
+   * MODIFIED} with a higher precision. See {@link TaskModifiedTimestamps}.
    */
   String EXPECTED_MODIFIED_CONDITION =
       "(ID = #{expected.taskId} AND "
