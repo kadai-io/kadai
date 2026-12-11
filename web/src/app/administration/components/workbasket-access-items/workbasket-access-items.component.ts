@@ -40,7 +40,15 @@ import {
   ofActionSuccessful,
   Store
 } from '@ngxs/store';
-import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, StatusChangeEvent, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormArray,
+  FormBuilder,
+  FormGroup,
+  ReactiveFormsModule,
+  StatusChangeEvent,
+  Validators
+} from '@angular/forms';
 
 import { Workbasket } from 'app/shared/models/workbasket';
 import {
