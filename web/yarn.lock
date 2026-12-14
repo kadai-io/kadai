@@ -3579,9 +3579,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cypress@npm:16.5.0":
-  version: 16.5.0
-  resolution: "cypress@npm:16.5.0"
+"cypress@npm:16.5.1":
+  version: 16.5.1
+  resolution: "cypress@npm:16.5.1"
   dependencies:
     "@cypress/request": "npm:^4.0.0"
     "@cypress/xvfb": "npm:^1.2.4"
@@ -3623,7 +3623,7 @@ __metadata:
     yauzl: "npm:^3.3.1"
   bin:
     cypress: bin/cypress
-  checksum: 10c0/82ba1e9a6e103f7abce1060780e471d1b04bf4779efb9c6692b2598deb6daad8a556a6bb969ee0db3aba295be371289d08ad11bf9289b4647c682e25558ea250
+  checksum: 10c0/cb9d99aafd07d4ed7905ebb704fb6bbf461755381f7eb88f7d6b699e772c7d17cab0687bf3c14c26219043a8a773ce014641d250529cd2b5e51d55ca681f09db
   languageName: node
   linkType: hard
 
@@ -5532,7 +5532,7 @@ __metadata:
     "@typescript-eslint/parser": "npm:8.75.0"
     "@vitest/coverage-v8": "npm:5.1.2"
     chart.js: "npm:4.6.3"
-    cypress: "npm:16.5.0"
+    cypress: "npm:16.5.1"
     eslint: "npm:10.16.0"
     eslint-config-prettier: "npm:10.1.9"
     eslint-plugin-import: "npm:2.32.0"
