@@ -5542,7 +5542,7 @@ __metadata:
     ng2-charts: "npm:11.0.0"
     prettier: "npm:3.10.2"
     rxjs: "npm:7.8.2"
-    sass: "npm:1.108.2"
+    sass: "npm:1.109.0"
     tslib: "npm:2.9.1"
     typescript: "npm:6.0.3"
     vite: "npm:8.4.1"
@@ -7268,6 +7268,23 @@ __metadata:
   bin:
     sass: sass.js
   checksum: 10c0/957bc1d19bf06e2f5d9e6df3a6dc287aedc6b24ce5f343eaaba14a56c0fbe6c4fbfb536040a2e6b02076ccf0fc629c9c9947115157318c343ea416ad938012de
+  languageName: node
+  linkType: hard
+
+"sass@npm:1.109.0":
+  version: 1.109.0
+  resolution: "sass@npm:1.109.0"
+  dependencies:
+    "@parcel/watcher": "npm:^2.4.1"
+    chokidar: "npm:^5.0.0"
+    immutable: "npm:^5.1.5"
+    source-map-js: "npm:>=0.6.2 <2.0.0"
+  dependenciesMeta:
+    "@parcel/watcher":
+      optional: true
+  bin:
+    sass: sass.js
+  checksum: 10c0/0f646137f6c0055633e823c2546dac0c7fc8cf0d5010ad60c814b48b94eb46a983c252c56116bec0c3a76a96a5534e95c93e56e49ab0deeda28eee1660c43dd6
   languageName: node
   linkType: hard
 
