@@ -99,6 +99,10 @@ describe('TaskProcessingComponent', () => {
   let store: Store;
 
   const selectTask = (task: Task | undefined) => store.dispatch(new SelectTask(task)).toPromise();
+  const iframe = () => fixture.nativeElement.querySelector('iframe') as HTMLIFrameElement | null;
+  const iframeSrc = () => iframe()?.getAttribute('src');
+  const emptyState = () =>
+    fixture.nativeElement.querySelector('.task-processing__no-application') as HTMLElement | null;
 
   beforeEach(async () => {
     paramsSubject = new Subject<{ id: string }>();
@@ -490,6 +494,116 @@ describe('TaskProcessingComponent', () => {
     });
   });
 
+  describe('application entry point', () => {
+    const openTask = async (
+      taskId: string,
+      applicationEntryPoint: string | null | undefined,
+      taskOverrides: Partial<Task> = {}
+    ) => {
+      mockTaskService.getTask.mockReturnValue(of(makeTask({ taskId, ...taskOverrides })));
+      mockClassificationsService.getClassification.mockReturnValue(
+        of({ classificationId: 'class-1', applicationEntryPoint } as unknown as Classification)
+      );
+      paramsSubject.next({ id: taskId });
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+
+    it('should show the application entry point of the Classification in the iframe', async () => {
+      await openTask('task-a', 'https://app.example.com/path');
+
+      expect(iframeSrc()).toBe('https://app.example.com/path');
+      expect(emptyState()).toBeNull();
+    });
+
+    it('should resolve template expressions of the application entry point', async () => {
+      await openTask('task-a', 'https://app.example.com/${task.taskId}', { name: 'ignored' });
+
+      expect(iframeSrc()).toBe('https://app.example.com/task-a');
+    });
+
+    it.each([
+      ['undefined', undefined],
+      ['null', null],
+      ['an empty string', ''],
+      ['a blank string', '   ']
+    ])('should show an empty state and no iframe when the application entry point is %s', async (_, entryPoint) => {
+      await openTask('task-a', entryPoint, { name: 'Confidential Task name' });
+
+      expect(iframe()).toBeNull();
+      expect(emptyState()?.textContent).toContain('No application is configured for this Classification');
+    });
+
+    it('should show an empty state when the application entry point only resolves to an empty string', async () => {
+      await openTask('task-a', '${task.name}', { name: '' });
+
+      expect(iframe()).toBeNull();
+      expect(emptyState()).toBeTruthy();
+    });
+
+    it('should not send the Task name to a third party when there is no application entry point', async () => {
+      await openTask('task-a', '', { name: 'Confidential Task name' });
+
+      expect(component.link()).toBeUndefined();
+      expect(fixture.nativeElement.innerHTML).not.toContain('bing.com');
+      expect(fixture.nativeElement.innerHTML).not.toContain('?q=');
+    });
+
+    it('should not show the empty state or an iframe while the Classification is still loading', async () => {
+      const classification$ = new Subject<Classification>();
+      mockClassificationsService.getClassification.mockReturnValue(classification$.asObservable());
+
+      paramsSubject.next({ id: 'task-a' });
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(iframe()).toBeNull();
+      expect(emptyState()).toBeNull();
+    });
+
+    it('should not carry anything of a previous Task without application entry point over to the next one', async () => {
+      await openTask('task-a', undefined, { name: 'First name' });
+      await openTask('task-b', undefined, { name: 'Second name' });
+
+      expect(iframe()).toBeNull();
+      expect(emptyState()).toBeTruthy();
+      expect(component.link()).toBeUndefined();
+    });
+
+    it('should drop the iframe of a previous Task when the next Task has no application entry point', async () => {
+      await openTask('task-a', 'https://app-a.example.com');
+      expect(iframeSrc()).toBe('https://app-a.example.com');
+
+      await openTask('task-b', undefined);
+
+      expect(iframe()).toBeNull();
+      expect(emptyState()).toBeTruthy();
+    });
+
+    it('should drop the empty state of a previous Task when the next Task has an application entry point', async () => {
+      await openTask('task-a', undefined);
+      expect(emptyState()).toBeTruthy();
+
+      await openTask('task-b', 'https://app-b.example.com');
+
+      expect(iframeSrc()).toBe('https://app-b.example.com');
+      expect(emptyState()).toBeNull();
+    });
+
+    it('should drop the content of a previous Task as soon as the next Task is opened', async () => {
+      await openTask('task-a', 'https://app-a.example.com');
+      expect(iframeSrc()).toBe('https://app-a.example.com');
+      mockClassificationsService.getClassification.mockReturnValue(new Subject<Classification>().asObservable());
+
+      paramsSubject.next({ id: 'task-b' });
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(iframe()).toBeNull();
+      expect(emptyState()).toBeNull();
+    });
+  });
+
   describe('extractUrl() - private method', () => {
     it('should return the URL as-is when it has no template expressions', () => {
       const url = 'https://example.com/task/path';
@@ -732,7 +846,7 @@ describe('TaskProcessingComponent', () => {
       fixture.detectChanges();
 
       // 3. assert intermediate result
-      expect(component.address).toBe('http://app-b.com');
+      expect(iframeSrc()).toBe('http://app-b.com');
       expect(component.task()?.taskId).toBe('task-b');
 
       // 4. fully complete request A - late Claim A and Classification A
@@ -746,7 +860,7 @@ describe('TaskProcessingComponent', () => {
       fixture.detectChanges();
 
       // 5. final assert
-      expect(component.address).toBe('http://app-b.com');
+      expect(iframeSrc()).toBe('http://app-b.com');
       expect(store.selectSnapshot(TaskSelectors.getSelectedTask)?.taskId).toBe('task-b');
       expect(component.task()?.taskId).toBe('task-b');
 

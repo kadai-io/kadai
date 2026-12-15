@@ -75,6 +75,12 @@
   <!-- CONTENT -->
   @if (link(); as link) {
     <iframe [src]="link"></iframe>
+  } @else if (noApplicationConfigured()) {
+    <div class="task-processing__no-application">
+      <mat-icon class="task-processing__no-application-icon">web_asset</mat-icon>
+      <h3 class="grey">No application is configured for this Classification</h3>
+      <p class="grey">Set an application entry point for the Classification to show an application here.</p>
+    </div>
   }
 
 </div>

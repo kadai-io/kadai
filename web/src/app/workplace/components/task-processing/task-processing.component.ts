@@ -67,8 +67,8 @@ import { Classification } from 'app/shared/models/classification';
 export class TaskProcessingComponent implements OnInit, OnDestroy {
   routeSubscription!: Subscription;
   regex = /\${(.*?)}/g;
-  address = 'https://bing.com';
   link = signal<SafeResourceUrl | undefined>(undefined);
+  noApplicationConfigured = signal(false);
   workbaskets = signal<Workbasket[]>([]);
   private workbasketService = inject(WorkbasketService);
   private classificationService = inject(ClassificationsService);
@@ -98,6 +98,8 @@ export class TaskProcessingComponent implements OnInit, OnDestroy {
           if (!id) {
             return EMPTY;
           }
+          // Nothing of the previously opened Task (iframe or empty state) may linger while the next one is loading.
+          this.resetApplication();
           return this.loadAndClaimTask(id).pipe(
             catchError((error) => {
               return EMPTY;
@@ -106,9 +108,8 @@ export class TaskProcessingComponent implements OnInit, OnDestroy {
         }),
         takeUntil(this.destroy$)
       )
-      .subscribe(({ task, classification }) => {
-        this.address = this.extractUrl(classification.applicationEntryPoint!) || `${this.address}?q=${task.name}`;
-        this.link.set(this.sanitizer.bypassSecurityTrustResourceUrl(this.address));
+      .subscribe(({ classification }) => {
+        this.showApplication(classification.applicationEntryPoint);
         this.getWorkbaskets();
       });
   }
@@ -184,6 +185,29 @@ export class TaskProcessingComponent implements OnInit, OnDestroy {
     if (this.routeSubscription) {
       this.routeSubscription.unsubscribe();
     }
+  }
+
+  private resetApplication() {
+    this.link.set(undefined);
+    this.noApplicationConfigured.set(false);
+  }
+
+  private showApplication(applicationEntryPoint: string | null | undefined) {
+    const url = this.resolveApplicationUrl(applicationEntryPoint);
+    this.link.set(url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : undefined);
+    this.noApplicationConfigured.set(!url);
+  }
+
+  /**
+   * Resolves the application entry point of a Classification to the URL that is shown in the iframe.
+   * Returns undefined if there is none (null, undefined, blank or resolving to blank), so that nothing is loaded.
+   */
+  private resolveApplicationUrl(applicationEntryPoint: string | null | undefined): string | undefined {
+    const entryPoint = applicationEntryPoint?.trim();
+    if (!entryPoint) {
+      return undefined;
+    }
+    return this.extractUrl(entryPoint).trim() || undefined;
   }
 
   private extractUrl(url: string): string {
