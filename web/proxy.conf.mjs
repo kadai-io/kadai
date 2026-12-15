@@ -22,6 +22,8 @@
 // development server. The proxy logs in as the example user `admin`, which means that no login is needed during
 // development. The credentials live in this file and are added by the development server to the proxied requests;
 // they are never part of an application bundle. Use it only against a local backend started in dev mode.
+// Everybody who can reach the dev server works as `admin` on that backend, so do not expose the dev server to other
+// machines (`ng serve --host ...`).
 const DEV_USER = 'admin';
 const DEV_PASSWORD = 'admin';
 
