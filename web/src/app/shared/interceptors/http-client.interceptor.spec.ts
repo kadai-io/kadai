@@ -16,6 +16,7 @@
  *
  */
 
+import { DOCUMENT } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
   HttpClient,
@@ -164,6 +165,8 @@ describe('httpClientInterceptor', () => {
         ['a runtime configuration file', 'environments/data-sources/environment-information.json'],
         ['an absolute URL on the origin of the UI', `${new URL(document.baseURI).origin}/kadai/api/v1/tasks`]
       ])('should add the XSRF token to %s', (_, requestUrl) => {
+        // Angular's own XSRF interceptor skips GET, so only a GET shows that this interceptor adds the token.
+        expect(sendTo(requestUrl, 'GET')).toBe('token-123');
         expect(sendTo(requestUrl)).toBe('token-123');
       });
 
@@ -171,6 +174,7 @@ describe('httpClientInterceptor', () => {
         runtimeConfigService.kadaiRestUrl = '/kadai/api';
         runtimeConfigService.kadaiLogoutUrl = '/kadai/logout';
 
+        expect(sendTo('/kadai/api/v1/tasks', 'GET')).toBe('token-123');
         expect(sendTo('/kadai/api/v1/tasks')).toBe('token-123');
         expect(sendTo('/kadai/logout')).toBe('token-123');
       });
@@ -221,6 +225,28 @@ describe('httpClientInterceptor', () => {
 
         expect(sendTo('https://cdn.example.com/icons/external.svg')).toBeNull();
         expect(sendTo('/kadai/api/v1/tasks')).toBe('token-123');
+      });
+
+      it('should not add the XSRF token to URLs with an opaque origin, not even when the page has one', () => {
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+          providers: [
+            provideHttpClient(withInterceptors([httpClientInterceptor])),
+            provideHttpClientTesting(),
+            { provide: DOCUMENT, useValue: { baseURI: 'about:blank' } },
+            { provide: HttpXsrfTokenExtractor, useValue: { getToken: () => xsrfToken } },
+            { provide: RuntimeConfigService, useValue: runtimeConfigService },
+            { provide: NotificationService, useValue: notificationService },
+            { provide: RequestInProgressService, useValue: requestInProgressService }
+          ]
+        });
+        http = TestBed.inject(HttpClient);
+        httpMock = TestBed.inject(HttpTestingController);
+
+        // GET: Angular's own XSRF interceptor, which does not know about the opaque page, skips it.
+        expect(sendTo('data:image/svg+xml,%3Csvg%2F%3E', 'GET')).toBeNull();
+        expect(sendTo('/kadai/api/v1/tasks', 'GET')).toBeNull();
+        expect(sendTo(url, 'GET')).toBe('token-123');
       });
 
       it('should ignore a configured URL that cannot be parsed', () => {

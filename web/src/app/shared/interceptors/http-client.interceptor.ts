@@ -16,8 +16,7 @@
  *
  */
 
-import { DOCUMENT } from '@angular/common';
-import { inject } from '@angular/core';
+import { DOCUMENT, inject } from '@angular/core';
 import {
   HttpErrorResponse,
   HttpHandlerFn,
@@ -90,15 +89,16 @@ export const httpClientInterceptor: HttpInterceptorFn = (request: HttpRequest<un
 };
 
 // The XSRF token is a secret of the user's session and must not be handed to anyone but KADAI. Angular's own
-// XSRF handling skips absolute URLs, which does not cover the development setup, where the UI and the REST API
-// are on different ports of the same host (they share the cookie) and the REST API is configured as an absolute
-// URL. So the token is sent to requests
+// XSRF handling skips GET/HEAD and every request to another origin. The latter does not cover the development
+// setup, where the UI and the REST API are on different ports of the same host (they share the cookie) and the
+// REST API is configured as an absolute URL. So the token is sent to requests
 //  - to the origin that serves the UI (this includes all relative URLs), and
 //  - to the configured KADAI endpoints, e.g. the REST API, which are compared by origin and path.
 // Everything else, including anything that cannot be parsed, is treated as foreign.
 function isKadaiRequest(requestUrl: string, baseUri: string, kadaiUrls: string[]): boolean {
   const target = parseUrl(requestUrl, baseUri);
-  if (target === null) {
+  // URLs with an opaque origin (data:, blob:, ...) are never KADAI, not even if the page itself has one.
+  if (target === null || target.origin === 'null') {
     return false;
   }
   if (target.origin === new URL(baseUri).origin) {
