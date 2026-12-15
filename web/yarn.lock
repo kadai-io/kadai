@@ -977,6 +977,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@fontsource/roboto@npm:5.3.1":
+  version: 5.3.1
+  resolution: "@fontsource/roboto@npm:5.3.1"
+  checksum: 10c0/f16d810cf234b42fe5de8663bb81bb4629b7714d6dd9fdb6ce1e363645b2a419eb52ae3a18e526248f979845a11e306610dc575a0e4e04b8bc6eabac91954d46
+  languageName: node
+  linkType: hard
+
 "@harperfast/extended-iterable@npm:^1.0.3":
   version: 1.0.5
   resolution: "@harperfast/extended-iterable@npm:1.0.5"
@@ -5503,6 +5510,7 @@ __metadata:
     "@angular/platform-browser": "npm:22.3.3"
     "@angular/platform-browser-dynamic": "npm:22.3.3"
     "@angular/router": "npm:22.3.3"
+    "@fontsource/roboto": "npm:5.3.1"
     "@ngneat/hot-toast": "npm:7.0.0"
     "@ngneat/overview": "npm:8.1.0"
     "@ngxs/devtools-plugin": "npm:22.0.0"
@@ -5521,6 +5529,7 @@ __metadata:
     eslint-plugin-prettier: "npm:5.5.7"
     globals: "npm:17.15.0"
     jsdom: "npm:31.2.0"
+    material-icons: "npm:1.13.14"
     ng2-charts: "npm:11.0.0"
     prettier: "npm:3.10.2"
     rxjs: "npm:7.8.2"
@@ -5836,6 +5845,13 @@ __metadata:
     "@babel/types": "npm:^7.29.7"
     source-map-js: "npm:^1.2.1"
   checksum: 10c0/d27e94cd1e85f1736f97ab0c6e542170a818c7e573261722d056b3ec4a520e16d836ce4c6b0cd3dd215b1171d83592d48a3736f3da5997a55629a0de05f66e7d
+  languageName: node
+  linkType: hard
+
+"material-icons@npm:1.13.14":
+  version: 1.13.14
+  resolution: "material-icons@npm:1.13.14"
+  checksum: 10c0/4c0f9a8ff02545ce7747c621b5ffa1738212628189c9419f4cd2e75f7f8cf9e98ed5f946724a2d7e169cfebc439875df0ba9f79ba94a574e16cbb0c5ce26e55a
   languageName: node
   linkType: hard
 
