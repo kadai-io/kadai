@@ -40,7 +40,9 @@ describe('SvgIconComponent', () => {
     // whenStable() would wait for the pending request itself, so just run the first render.
     TestBed.tick();
 
-    TestBed.inject(HttpTestingController).expectOne('icon.svg').flush('<svg viewBox="0 0 1 1"><path /></svg>');
+    TestBed.inject(HttpTestingController)
+      .expectOne('icon.svg')
+      .flush('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path /></svg>');
     await fixture.whenStable();
 
     const [first, second] = fixture.nativeElement.querySelectorAll('svg-icon');
