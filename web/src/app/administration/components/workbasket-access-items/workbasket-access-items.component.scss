@@ -20,9 +20,14 @@
 
 .workbasket-access-items {
   height: calc(100vh - 213px);
-  overflow-y: auto;
-  overflow-x: auto;
-  display: inline-block;
+  display: flex;
+  flex-direction: column;
+
+  &__form {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
 
   &__typeahead {
     text-align: left;
