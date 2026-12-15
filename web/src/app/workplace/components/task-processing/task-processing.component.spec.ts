@@ -20,7 +20,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { By, DomSanitizer } from '@angular/platform-browser';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MatMenuTrigger } from '@angular/material/menu';
 import { TaskProcessingComponent } from './task-processing.component';
@@ -541,12 +541,36 @@ describe('TaskProcessingComponent', () => {
       expect(emptyState()).toBeTruthy();
     });
 
-    it('should not send the Task name to a third party when there is no application entry point', async () => {
+    it('should not load any URL when there is no application entry point', async () => {
+      const trustUrlSpy = vi.spyOn(TestBed.inject(DomSanitizer), 'bypassSecurityTrustResourceUrl');
+
       await openTask('task-a', '', { name: 'Confidential Task name' });
 
+      expect(trustUrlSpy).not.toHaveBeenCalled();
       expect(component.link()).toBeUndefined();
-      expect(fixture.nativeElement.innerHTML).not.toContain('bing.com');
-      expect(fixture.nativeElement.innerHTML).not.toContain('?q=');
+      expect(iframe()).toBeNull();
+    });
+
+    it('should show neither an iframe nor the empty state when the Classification cannot be loaded', async () => {
+      await openTask('task-a', 'https://app-a.example.com');
+      mockClassificationsService.getClassification.mockReturnValue(throwError(() => new Error('not found')));
+
+      paramsSubject.next({ id: 'task-b' });
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(iframe()).toBeNull();
+      expect(emptyState()).toBeNull();
+    });
+
+    it('should still open the next Task after the Classification of a previous Task could not be loaded', async () => {
+      mockClassificationsService.getClassification.mockReturnValue(throwError(() => new Error('not found')));
+      paramsSubject.next({ id: 'task-a' });
+      await fixture.whenStable();
+
+      await openTask('task-b', 'https://app-b.example.com');
+
+      expect(iframeSrc()).toBe('https://app-b.example.com');
     });
 
     it('should not show the empty state or an iframe while the Classification is still loading', async () => {

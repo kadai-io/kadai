@@ -70,13 +70,13 @@
     align-items: center;
     text-align: center;
     padding: 16px;
+    color: colors.$grey;
   }
 
   &__no-application-icon {
     width: 100px;
     height: 100px;
     font-size: 100px;
-    color: colors.$grey;
   }
 }
 
