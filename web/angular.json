@@ -34,6 +34,7 @@
             "scripts": [],
             "browser": "src/main.ts"
           },
+          "defaultConfiguration": "production",
           "configurations": {
             "production": {
               "budgets": [
@@ -55,17 +56,28 @@
                   "with": "src/environments/environment.prod.ts"
                 }
               ]
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "namedChunks": true
             }
           }
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "defaultConfiguration": "development",
           "options": {
             "buildTarget": "kadai-web:build"
           },
           "configurations": {
             "production": {
               "buildTarget": "kadai-web:build:production"
+            },
+            "development": {
+              "buildTarget": "kadai-web:build:development",
+              "proxyConfig": "proxy.conf.mjs"
             }
           }
         },
@@ -78,7 +90,7 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
-            "buildTarget": "kadai-web:build",
+            "buildTarget": "kadai-web:build:development",
             "coverage": true,
             "coverageReporters": ["text-summary", "lcov"],
             "coverageThresholds": {
