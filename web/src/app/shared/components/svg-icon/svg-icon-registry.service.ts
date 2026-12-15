@@ -24,7 +24,7 @@ import { parseSvg } from './svg-sanitizer';
 
 /**
  * Loads SVG files by URL and caches the parsed element (replaces angular-svg-icon's registry).
- * The files are parsed in an inert document and sanitized, so an icon cannot run script in the application.
+ * The files are parsed in an inert document and sanitized (see {@link parseSvg}), so markup in an icon does not run.
  */
 @Injectable({ providedIn: 'root' })
 export class SvgIconRegistryService {

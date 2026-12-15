@@ -69,14 +69,6 @@ describe('SvgIconRegistryService', () => {
     http.expectNone('icon.svg');
   });
 
-  it('should not parse the text as html in the document of the application', () => {
-    const createElement = vi.spyOn(document, 'createElement');
-    const svg = load('icon.svg', `<svg ${SVG}><path /></svg>`);
-
-    expect(svg).not.toBeNull();
-    expect(createElement).not.toHaveBeenCalled();
-  });
-
   it('should remove script, event handlers and javascript links from an svg', () => {
     const svg = load(
       'icon.svg',

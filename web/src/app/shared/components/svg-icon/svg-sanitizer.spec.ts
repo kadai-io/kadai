@@ -62,6 +62,12 @@ describe('parseSvg', () => {
     });
   });
 
+  it('should accept whitespace around the document', () => {
+    const icon = parseSvg(`\n  <?xml version="1.0" encoding="UTF-8"?>\n${svg('<path />')}\n`);
+
+    expect(icon?.localName).toBe('svg');
+  });
+
   describe('elements', () => {
     it.each([
       ['script', `<script>${run('script')}</script>`],
@@ -149,6 +155,20 @@ describe('parseSvg', () => {
       });
     });
 
+    it('should remove ping and xml:base, which can send or resolve a local reference elsewhere', () => {
+      const icon = parseSvg(
+        svg(
+          '<a href="#p" ping="https://example.com/ping" xml:base="https://example.com/" xml:lang="en"><path /></a>',
+          'xml:space="preserve"'
+        )
+      );
+
+      expect(attributesOf(icon!)).toContain('a@href=#p');
+      expect(attributesOf(icon!)).toContain('a@xml:lang=en');
+      expect(attributesOf(icon!)).toContain('svg@xml:space=preserve');
+      expect(attributesOf(icon!).filter((a) => /ping|base/.test(a))).toEqual([]);
+    });
+
     it('should remove an href with an unknown prefix', () => {
       const icon = parseSvg(
         svg(`<a x:href="javascript:${run('link')}" xmlns:x="http://www.w3.org/1999/xlink"><path /></a>`)
@@ -173,13 +193,15 @@ describe('parseSvg', () => {
       const data = 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=';
       const icon = parseSvg(
         svg(
-          `<image xlink:href="${data}" /><image href="DATA:IMAGE/png;base64,AA==" /><use href="${data}" /><a href="${data}" />`
+          `<image xlink:href="${data}" /><image href="DATA:IMAGE/png;base64,AA==" /><feImage href="${data}" />` +
+            `<use href="${data}" /><a href="${data}" />`
         )
       );
 
       expect(attributesOf(icon!).filter((a) => a.includes('href'))).toEqual([
         `image@xlink:href=${data}`,
-        'image@href=DATA:IMAGE/png;base64,AA=='
+        'image@href=DATA:IMAGE/png;base64,AA==',
+        `feImage@href=${data}`
       ]);
     });
   });
@@ -207,7 +229,8 @@ describe('parseSvg', () => {
       expect(document.title).toContain('click,');
     });
 
-    it('should not run anything from the sanitized markup', () => {
+    // jsdom only runs inline event handlers; scripts, links, animations and iframes are covered by what is left.
+    it('should leave nothing that runs in the sanitized markup', () => {
       insertAndClickEverything(parseSvg(hostile)!);
 
       expect(document.title).toBe('');
@@ -240,6 +263,15 @@ describe('parseSvg', () => {
       expect(icon.querySelector('a')?.hasAttribute('xlink:href')).toBe(false);
       expect(icon.querySelector('image')?.getAttribute('xlink:href')).toMatch(/^data:image\/svg\+xml;base64,/);
       expect(icon.querySelector('switch > text')?.textContent?.trim()).toBe('KADAI');
+    });
+
+    it('should show the logo label in the size of the foreignObject it replaces', () => {
+      // The label of the logo is a <foreignObject> with a <text> fallback, which is all that is left after sanitizing.
+      // A re-export from diagrams.net brings back a smaller fallback, so keep its size and position in sync (logo.svg).
+      const label = parseSvg(readFileSync(`${iconsDirectory}/logo.svg`, 'utf8'))!.querySelector('switch > text')!;
+
+      expect(label.getAttribute('font-size')).toBe('47px');
+      expect(label.getAttribute('y')).toBe('49');
     });
   });
 });

@@ -17,6 +17,7 @@
  */
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+const XML_NAMESPACE = 'http://www.w3.org/XML/1998/namespace';
 
 /** SVG elements that run script or embed foreign (HTML) content. */
 const FORBIDDEN_ELEMENTS = new Set(['script', 'foreignobject']);
@@ -32,12 +33,17 @@ const IMAGE_ELEMENTS = new Set(['image', 'feimage']);
  * script once the element is part of the page. Returns null if the markup is not a well-formed SVG document.
  *
  * Removed: all elements outside the SVG namespace, `<script>`, `<foreignObject>`, animations that target `href` or an
- * event handler, all `on*` attributes and every `href` / `xlink:href` that is neither a local reference (`#...`) nor,
- * on an image element, a `data:image/` URL.
+ * event handler, all `on*` attributes, `ping`, `xml:base` (it changes what a local reference resolves against) and every
+ * `href` / `xlink:href` that is neither a local reference (`#...`) nor, on an image element, a `data:image/` URL.
+ *
+ * Not removed: styles. A `<style>` or `style` attribute cannot run script, but it can load external resources and
+ * affect the whole page, so icons should only be loaded from trusted hosts.
  */
 export function parseSvg(markup: string): SVGElement | null {
-  const root: Element = new DOMParser().parseFromString(markup, 'image/svg+xml').documentElement;
-  // A parse error yields a <parsererror> as root (Firefox) or inside the root (Chrome); markup around the <svg> is rejected.
+  // The XML declaration must be the first thing in the text, but icon files often start with a blank line.
+  const root: Element = new DOMParser().parseFromString(markup.trim(), 'image/svg+xml').documentElement;
+  // Engines report a parse error as a <parsererror> element: as the root (Firefox, jsdom), inside a replacement
+  // <html> root (Chrome) or inside the partially parsed root. Markup around the <svg> makes the document malformed.
   if (root.namespaceURI !== SVG_NAMESPACE || root.localName !== 'svg' || root.querySelector('parsererror')) {
     return null;
   }
@@ -70,7 +76,12 @@ function isUnsafeAnimationTarget(attributeName: string | null): boolean {
 
 function isForbiddenAttribute(element: Element, attribute: Attr): boolean {
   const name = attribute.localName.toLowerCase();
-  return name.startsWith('on') || (name === 'href' && !isSafeHref(element, attribute.value));
+  return (
+    name.startsWith('on') ||
+    name === 'ping' ||
+    (name === 'base' && attribute.namespaceURI === XML_NAMESPACE) ||
+    (name === 'href' && !isSafeHref(element, attribute.value))
+  );
 }
 
 function isSafeHref(element: Element, value: string): boolean {
