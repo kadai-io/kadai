@@ -36,6 +36,7 @@ import io.kadai.user.api.models.User;
 import io.kadai.user.internal.UserMapper;
 import io.kadai.workbasket.api.exceptions.NotAuthorizedOnWorkbasketException;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -137,7 +138,8 @@ class TaskCommentServiceImpl {
 
       taskCommentMapper.insert(taskCommentImplToCreate);
 
-      taskMapper.incrementNumberOfComments(taskCommentImplToCreate.getTaskId(), Instant.now());
+      taskMapper.incrementNumberOfComments(
+          taskCommentImplToCreate.getTaskId(), Instant.now().truncatedTo(ChronoUnit.MILLIS));
 
     } finally {
       kadaiEngine.returnConnection();
@@ -159,7 +161,7 @@ class TaskCommentServiceImpl {
     try {
       kadaiEngine.openConnection();
       BulkOperationResults<String, KadaiException> errors = new BulkOperationResults<>();
-      Instant now = Instant.now();
+      Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
 
       Set<String> existingTaskIds =
           taskMapper.findExistingTasks(taskIds, null).stream()
@@ -211,7 +213,8 @@ class TaskCommentServiceImpl {
           || kadaiEngine.getEngine().isUserInRole(KadaiRole.TASK_ADMIN)) {
 
         taskCommentMapper.delete(taskCommentId);
-        taskMapper.decrementNumberOfComments(taskCommentToDelete.getTaskId(), Instant.now());
+        taskMapper.decrementNumberOfComments(
+            taskCommentToDelete.getTaskId(), Instant.now().truncatedTo(ChronoUnit.MILLIS));
 
         if (LOGGER.isDebugEnabled()) {
           LOGGER.debug("taskComment {} deleted", taskCommentToDelete.getId());
