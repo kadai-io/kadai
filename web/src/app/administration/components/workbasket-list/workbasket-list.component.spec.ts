@@ -204,6 +204,24 @@ describe('WorkbasketListComponent', () => {
     expect(markedEl).toBeTruthy();
   });
 
+  it('should show name, key and domain of a workbasket', () => {
+    const mockWorkbaskets = [
+      { workbasketId: 'WBI:001', key: 'WB1', name: 'Workbasket 1', domain: 'DOMAIN_A', type: 'PERSONAL' as any }
+    ];
+    store.reset({
+      ...store.snapshot(),
+      workbasket: {
+        ...store.snapshot().workbasket,
+        paginatedWorkbasketsSummary: { workbaskets: mockWorkbaskets, _links: {} }
+      }
+    });
+    fixture.detectChanges();
+    const info = fixture.nativeElement.querySelector('.workbasket-list__list-item--info');
+    expect(info.textContent).toContain('Workbasket 1');
+    expect(info.textContent).toContain('WB1');
+    expect(info.textContent).toContain('DOMAIN_A');
+  });
+
   it('should show full name as title when name is truncated', () => {
     const mockWorkbaskets = [
       { workbasketId: 'WBI:001', key: 'WB1', name: 'Workbasket 1', type: 'PERSONAL' as any, markedForDeletion: false }

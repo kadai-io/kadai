@@ -51,6 +51,16 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    padding-right: 2px;
+  }
+
+  &__list-item--details {
+    display: flex;
+    gap: 2px;
+  }
+
+  &__list-item--domain {
+    flex: none;
   }
 
   &__list-item--marked {
