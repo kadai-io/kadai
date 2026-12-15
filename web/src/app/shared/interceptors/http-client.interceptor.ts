@@ -16,6 +16,7 @@
  *
  */
 
+import { DOCUMENT } from '@angular/common';
 import { inject } from '@angular/core';
 import {
   HttpErrorResponse,
@@ -29,6 +30,7 @@ import { tap } from 'rxjs/operators';
 import { environment } from 'environments/environment';
 import { NotificationService } from 'app/shared/services/notifications/notification.service';
 import { RequestInProgressService } from 'app/shared/services/request-in-progress/request-in-progress.service';
+import { RuntimeConfigService } from 'app/shared/services/runtime-config/runtime-config.service';
 
 interface ErrorNotification {
   key: string;
@@ -49,17 +51,23 @@ export const httpClientInterceptor: HttpInterceptorFn = (request: HttpRequest<un
   const tokenExtractor = inject(HttpXsrfTokenExtractor);
   const notificationService = inject(NotificationService);
   const requestInProgressService = inject(RequestInProgressService);
+  const runtimeConfigService = inject(RuntimeConfigService);
+  const baseUri = inject(DOCUMENT).baseURI;
 
-  let req = request.clone();
+  let req = request;
   if (req.headers.get('Content-Type') === 'multipart/form-data') {
-    const headers = new HttpHeaders();
-    req = req.clone({ headers });
-  } else {
+    req = req.clone({ headers: new HttpHeaders() });
+  } else if (req.body !== null) {
+    // A content type describes the body. Without one it is pointless and, for requests to other origins
+    // (e.g. icons), it would turn a simple request into one that needs a CORS preflight.
     req = req.clone({ setHeaders: { 'Content-Type': 'application/hal+json' } });
   }
-  let token = tokenExtractor.getToken();
-  if (token !== null) {
-    req = req.clone({ setHeaders: { 'X-XSRF-TOKEN': token } });
+  const kadaiUrls = [runtimeConfigService.kadaiRestUrl, runtimeConfigService.kadaiLogoutUrl];
+  if (isKadaiRequest(req.url, baseUri, kadaiUrls)) {
+    const token = tokenExtractor.getToken();
+    if (token !== null) {
+      req = req.clone({ setHeaders: { 'X-XSRF-TOKEN': token } });
+    }
   }
   if (!environment.production) {
     req = req.clone({ headers: req.headers.set('Authorization', 'Basic YWRtaW46YWRtaW4=') });
@@ -80,6 +88,45 @@ export const httpClientInterceptor: HttpInterceptorFn = (request: HttpRequest<un
     })
   );
 };
+
+// The XSRF token is a secret of the user's session and must not be handed to anyone but KADAI. Angular's own
+// XSRF handling skips absolute URLs, which does not cover the development setup, where the UI and the REST API
+// are on different ports of the same host (they share the cookie) and the REST API is configured as an absolute
+// URL. So the token is sent to requests
+//  - to the origin that serves the UI (this includes all relative URLs), and
+//  - to the configured KADAI endpoints, e.g. the REST API, which are compared by origin and path.
+// Everything else, including anything that cannot be parsed, is treated as foreign.
+function isKadaiRequest(requestUrl: string, baseUri: string, kadaiUrls: string[]): boolean {
+  const target = parseUrl(requestUrl, baseUri);
+  if (target === null) {
+    return false;
+  }
+  if (target.origin === new URL(baseUri).origin) {
+    return true;
+  }
+  return kadaiUrls.some((kadaiUrl) => {
+    const endpoint = parseUrl(kadaiUrl, baseUri);
+    return endpoint !== null && isEndpointOrBelow(target, endpoint);
+  });
+}
+
+// Compares parsed URLs instead of strings: a plain `startsWith` would also match `http://host.example.com` for
+// `http://host`, `http://host@example.com` or `http://host/kadai/api-foo` for `http://host/kadai/api`.
+function isEndpointOrBelow(target: URL, endpoint: URL): boolean {
+  if (target.origin !== endpoint.origin) {
+    return false;
+  }
+  const endpointPath = endpoint.pathname.replace(/\/+$/, '');
+  return target.pathname === endpointPath || target.pathname.startsWith(`${endpointPath}/`);
+}
+
+function parseUrl(url: string, base: string): URL | null {
+  try {
+    return new URL(url, base);
+  } catch {
+    return null;
+  }
+}
 
 // The error body is not guaranteed to be a KADAI error object: it can be empty (e.g. a 401 without body),
 // plain text or HTML. Reading it must never throw, otherwise the original HTTP error is replaced.
