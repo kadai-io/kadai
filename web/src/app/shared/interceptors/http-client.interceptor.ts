@@ -116,7 +116,7 @@ function isEndpointOrBelow(target: URL, endpoint: URL): boolean {
   if (target.origin !== endpoint.origin) {
     return false;
   }
-  const endpointPath = endpoint.pathname.replace(/\/+$/, '');
+  const endpointPath = endpoint.pathname.replace(/\/$/, '');
   return target.pathname === endpointPath || target.pathname.startsWith(`${endpointPath}/`);
 }
 
