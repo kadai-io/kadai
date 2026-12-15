@@ -210,6 +210,25 @@ describe('WorkbasketAccessItemsComponent', () => {
     expect(emitSpy).toHaveBeenLastCalledWith(false);
   });
 
+  it('should report the access items as valid when their access ids are validated successfully', () => {
+    const validation = new Subject<boolean>();
+    vi.spyOn(TestBed.inject(AccessIdsService), 'validateAccessId').mockReturnValue(validation.asObservable());
+    const emitSpy = vi.spyOn(component.accessItemsValidityChanged, 'emit');
+
+    store.reset({
+      ...store.snapshot(),
+      workbasket: { workbasketAccessItems: { ...workbasketAccessItemsMock } }
+    });
+    fixture.detectChanges();
+    expect(component.accessItemsGroups.pending).toBe(true);
+
+    validation.next(true);
+    validation.complete();
+    expect(component.accessItemsGroups.valid).toBe(true);
+    expect(emitSpy).not.toHaveBeenCalledWith(false);
+    expect(emitSpy).toHaveBeenLastCalledWith(true);
+  });
+
   it('should set the accessName of the given row when accessItemSelected is called', () => {
     fixture.detectChanges();
     const accessIdBefore = component.accessItemsGroups.controls[0].get('accessId')!.value;
