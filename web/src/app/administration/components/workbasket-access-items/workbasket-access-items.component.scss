@@ -73,6 +73,14 @@
       overflow: hidden;
     }
 
+    & thead {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: white;
+      box-shadow: 0 2px 0 #dddddd;
+    }
+
     & td {
       min-width: 40px;
       border: 1px solid #dee2e6;
