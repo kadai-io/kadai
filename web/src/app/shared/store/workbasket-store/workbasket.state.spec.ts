@@ -281,6 +281,19 @@ describe('WorkbasketState', () => {
       expect(store.snapshot().workbasket.action).toBe(ACTION.READ);
     });
 
+    it('should deselect a new workbasket of the master domain when switching the domain', () => {
+      store.dispatch(new SelectDomain(''));
+      store.reset({
+        ...store.snapshot(),
+        workbasket: { ...store.snapshot().workbasket, selectedWorkbasket: { domain: '' }, action: ACTION.CREATE }
+      });
+
+      store.dispatch(new SelectDomain('A'));
+
+      expect(store.snapshot().workbasket.selectedWorkbasket).toBeUndefined();
+      expect(store.snapshot().workbasket.action).toBe(ACTION.READ);
+    });
+
     it('should keep the workbasket when switching to the domain it belongs to', () => {
       store.dispatch(new SelectDomain('A'));
       store.reset({

@@ -123,7 +123,7 @@ export class WorkbasketState implements NgxsAfterBootstrap {
     this.previousDomain = domain;
 
     const workbasketDomain = ctx.getState().selectedWorkbasket?.domain;
-    if (domainSwitched && workbasketDomain && workbasketDomain !== domain) {
+    if (domainSwitched && workbasketDomain !== undefined && workbasketDomain !== domain) {
       return ctx.dispatch(new DeselectWorkbasket());
     }
     return of(null);
