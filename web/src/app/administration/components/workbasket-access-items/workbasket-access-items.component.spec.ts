@@ -176,6 +176,7 @@ describe('WorkbasketAccessItemsComponent', () => {
   });
 
   it('should emit accessItemsValidityChanged when accessItemsGroups status changes', async () => {
+    vi.spyOn(TestBed.inject(AccessIdsService), 'validateAccessId').mockReturnValue(of(true));
     const emitSpy = vi.spyOn(component.accessItemsValidityChanged, 'emit');
 
     component.ngOnInit();
@@ -189,6 +190,43 @@ describe('WorkbasketAccessItemsComponent', () => {
     control?.updateValueAndValidity();
 
     expect(emitSpy).toHaveBeenCalledWith(false);
+  });
+
+  it('should not report the access items as invalid while their access ids are still validated', () => {
+    const validation = new Subject<boolean>();
+    vi.spyOn(TestBed.inject(AccessIdsService), 'validateAccessId').mockReturnValue(validation.asObservable());
+    const emitSpy = vi.spyOn(component.accessItemsValidityChanged, 'emit');
+
+    store.reset({
+      ...store.snapshot(),
+      workbasket: { workbasketAccessItems: { ...workbasketAccessItemsMock } }
+    });
+    fixture.detectChanges();
+    expect(component.accessItemsGroups.pending).toBe(true);
+    expect(emitSpy).not.toHaveBeenCalledWith(false);
+
+    validation.next(false);
+    validation.complete();
+    expect(emitSpy).toHaveBeenLastCalledWith(false);
+  });
+
+  it('should report the access items as valid when their access ids are validated successfully', () => {
+    const validation = new Subject<boolean>();
+    vi.spyOn(TestBed.inject(AccessIdsService), 'validateAccessId').mockReturnValue(validation.asObservable());
+    const emitSpy = vi.spyOn(component.accessItemsValidityChanged, 'emit');
+
+    store.reset({
+      ...store.snapshot(),
+      workbasket: { workbasketAccessItems: { ...workbasketAccessItemsMock } }
+    });
+    fixture.detectChanges();
+    expect(component.accessItemsGroups.pending).toBe(true);
+
+    validation.next(true);
+    validation.complete();
+    expect(component.accessItemsGroups.valid).toBe(true);
+    expect(emitSpy).not.toHaveBeenCalledWith(false);
+    expect(emitSpy).toHaveBeenLastCalledWith(true);
   });
 
   it('should set the accessName of the given row when accessItemSelected is called', () => {
