@@ -36,6 +36,7 @@ export const messageByErrorCode = {
       'The service level has to be a positive ISO-8601 duration format and only whole days are supported. ' +
       "The format must be 'PnD'.",
     INVALID_ARGUMENT: 'A method was called with an invalid argument.',
+    LOGICAL_DUPLICATE_IN_PAYLOAD: 'Cannot be saved because {duplicate} occurs more than once',
     EMPTY_FIELDS: 'There are empty fields which are required',
     OWNER_NOT_VALID: 'The {owner} entered is invalid and has not been saved',
 
@@ -122,7 +123,8 @@ export const messageByErrorCode = {
   },
 
   [messageTypes.INFORMATION]: {
-    EMPTY_WORKBASKET: 'Selected Workbasket is empty'
+    EMPTY_WORKBASKET: 'Selected Workbasket is empty',
+    WORKBASKET_ACCESS_ITEMS_ALREADY_ADDED: 'Skipped {accessIds}, because they are already added'
   },
 
   [messageTypes.WARNING]: {
