@@ -194,36 +194,39 @@ export class TaskProcessingComponent implements OnInit, OnDestroy {
   }
 
   private showApplication(applicationEntryPoint: string | null | undefined) {
-    const url = this.resolveApplicationUrl(applicationEntryPoint);
+    const entryPoint = applicationEntryPoint?.trim();
+    const url = entryPoint ? this.resolveApplicationUrl(entryPoint) : undefined;
     this.link.set(url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : undefined);
     if (url) {
       this.noApplication.set(undefined);
     } else {
-      this.noApplication.set(applicationEntryPoint?.trim() ? 'UNRESOLVABLE' : 'NOT_CONFIGURED');
+      this.noApplication.set(entryPoint ? 'UNRESOLVABLE' : 'NOT_CONFIGURED');
     }
   }
 
   /**
    * Resolves the application entry point of a Classification to the URL that is shown in the iframe.
-   * Returns undefined if there is nothing to show, so that nothing is loaded: there is no entry point
-   * (null, undefined or blank), or it cannot be resolved for the opened Task.
+   * Returns undefined if it cannot be resolved for the opened Task, so that nothing is loaded.
+   * Only the entry point (configured by an administrator) is logged, never any data of the Task.
    */
-  private resolveApplicationUrl(applicationEntryPoint: string | null | undefined): string | undefined {
-    const entryPoint = applicationEntryPoint?.trim();
-    if (!entryPoint) {
-      return undefined;
-    }
+  private resolveApplicationUrl(entryPoint: string): string | undefined {
+    let url: string;
     try {
-      return this.extractUrl(entryPoint).trim() || undefined;
+      url = this.extractUrl(entryPoint).trim();
     } catch (error) {
-      console.error('The application entry point of the Classification could not be resolved:', error);
+      console.error(`The application entry point "${entryPoint}" of the Classification could not be resolved:`, error);
       return undefined;
     }
+    if (!url) {
+      console.error(`The application entry point "${entryPoint}" of the Classification resolves to an empty URL.`);
+    }
+    return url || undefined;
   }
 
   /**
    * Replaces every placeholder like ${task.taskId} of the URL with the value of the referenced property.
-   * Each value is URL-encoded, so that it can neither change the structure of the URL nor be interpreted again.
+   * Each value is URL-encoded, so that it cannot add URL delimiters (like '&', '#', '?' or '/') and is not interpreted
+   * again. Consequently, a placeholder cannot supply the scheme, host or path separators of the URL.
    * Throws if a placeholder references a property of something that does not exist, e.g. ${task.primaryObjRef.value}
    * of a Task without primary object reference.
    */

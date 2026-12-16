@@ -535,10 +535,14 @@ describe('TaskProcessingComponent', () => {
     });
 
     it('should show the unresolvable state when the application entry point only resolves to an empty string', async () => {
+      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
       await openTask('task-a', '${task.name}', { name: '' });
 
       expect(iframe()).toBeNull();
       expect(emptyState()?.textContent).toContain('The application of this Classification could not be opened');
+      expect(consoleErrorSpy).toHaveBeenCalledWith(expect.stringContaining('${task.name}'));
+      consoleErrorSpy.mockRestore();
     });
 
     it('should URL-encode the values of placeholders in the application entry point', async () => {
@@ -576,10 +580,14 @@ describe('TaskProcessingComponent', () => {
         expect(component.link()).toBeUndefined();
       });
 
-      it('should report the problem on the console', async () => {
-        await openTask('task-a', unresolvableEntryPoint, { primaryObjRef: undefined });
+      it('should report the entry point on the console without any data of the Task', async () => {
+        await openTask('task-a', unresolvableEntryPoint, { primaryObjRef: undefined, name: 'Confidential Task name' });
 
         expect(consoleErrorSpy).toHaveBeenCalledTimes(1);
+        const [message, error] = consoleErrorSpy.mock.calls[0];
+        expect(message).toContain(unresolvableEntryPoint);
+        expect(error).toBeInstanceOf(TypeError);
+        expect(JSON.stringify([message, String(error)])).not.toContain('Confidential Task name');
       });
 
       it('should still load the Workbaskets for the Transfer menu', async () => {
@@ -709,7 +717,7 @@ describe('TaskProcessingComponent', () => {
       expect(result).toBe('');
     });
 
-    it('should URL-encode the substituted values so they cannot change the structure of the URL', async () => {
+    it('should URL-encode the substituted values so they cannot add query or path delimiters', async () => {
       await selectTask(makeTask({ name: 'A&B #1?/x=y' }));
 
       const result = (component as any).extractUrl('https://example.com/app?name=${task.name}&other=1');
@@ -726,11 +734,26 @@ describe('TaskProcessingComponent', () => {
     });
 
     it('should substitute a value that is null or undefined with an empty string', async () => {
-      await selectTask(makeTask({ owner: undefined }));
+      await selectTask(makeTask({ owner: null as any, state: undefined }));
 
       const result = (component as any).extractUrl('https://example.com/?owner=${task.owner}&state=${task.state}');
 
       expect(result).toBe('https://example.com/?owner=&state=');
+    });
+
+    it('should substitute numbers and booleans with their text', async () => {
+      await selectTask(makeTask({ priority: 7, read: false }));
+
+      const result = (component as any).extractUrl('https://example.com/?priority=${task.priority}&read=${task.read}');
+
+      expect(result).toBe('https://example.com/?priority=7&read=false');
+    });
+
+    it('should resolve the same URL again on every call', async () => {
+      await selectTask(makeTask());
+      const url = 'https://example.com/${task.taskId}/${task.name}';
+
+      expect((component as any).extractUrl(url)).toBe((component as any).extractUrl(url));
     });
 
     it('should throw if a placeholder references a property of something that does not exist', async () => {
