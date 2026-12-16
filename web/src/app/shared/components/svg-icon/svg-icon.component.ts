@@ -50,8 +50,12 @@ export class SvgIconComponent {
     afterRenderEffect({
       write: () => {
         const icon = this.icon();
-        if (!icon) return;
         const host = this.element.nativeElement;
+        if (!icon) {
+          // The previous icon stays while the next one loads, but not if there is none to show (no src, rejected or failed).
+          if (this.svg.status() !== 'loading') host.replaceChildren();
+          return;
+        }
         if (icon.parentNode !== host) this.insert(host, icon);
         // shortcut: styles removed from svgStyle are not cleared; all current callers use fixed keys
         for (const [key, value] of Object.entries(this.svgStyle() ?? {})) {
