@@ -23,7 +23,8 @@ import {
   HttpErrorResponse,
   HttpXsrfTokenExtractor,
   provideHttpClient,
-  withInterceptors
+  withInterceptors,
+  withNoXsrfProtection
 } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -51,7 +52,9 @@ describe('httpClientInterceptor', () => {
 
     TestBed.configureTestingModule({
       providers: [
-        provideHttpClient(withInterceptors([tokenInterceptor, httpClientInterceptor])),
+        // Angular's own XSRF interceptor adds the token to same-origin requests by itself, which would mask what
+        // this interceptor does.
+        provideHttpClient(withNoXsrfProtection(), withInterceptors([tokenInterceptor, httpClientInterceptor])),
         provideHttpClientTesting(),
         { provide: HttpXsrfTokenExtractor, useValue: { getToken: () => xsrfToken } },
         { provide: RuntimeConfigService, useValue: runtimeConfigService },
@@ -130,8 +133,9 @@ describe('httpClientInterceptor', () => {
         xsrfToken = 'token-123';
       });
 
-      const sendTo = (requestUrl: string, method: 'GET' | 'POST' = 'POST'): string | null => {
-        http.request(method, requestUrl, method === 'POST' ? { body: {} } : {}).subscribe();
+      const sendTo = (requestUrl: string, method = 'POST'): string | null => {
+        const hasBody = ['POST', 'PUT', 'PATCH'].includes(method);
+        http.request(method, requestUrl, hasBody ? { body: {} } : {}).subscribe();
         const req = httpMock.expectOne(requestUrl);
         const sent = req.request.headers.get('X-XSRF-TOKEN');
         req.flush({});
@@ -155,18 +159,29 @@ describe('httpClientInterceptor', () => {
         expect(sendTo(requestUrl)).toBe('token-123');
       });
 
-      it('should add the XSRF token to GET requests to the REST API', () => {
-        expect(sendTo(url, 'GET')).toBe('token-123');
+      it.each(['POST', 'PUT', 'PATCH', 'DELETE'])(
+        'should add the XSRF token to %s requests to the REST API',
+        (method) => {
+          expect(sendTo(url, method)).toBe('token-123');
+        }
+      );
+
+      it.each([
+        ['the REST API', url],
+        ['the logout URL', 'http://host/kadai/logout'],
+        ['a root relative URL', '/kadai/api/v1/tasks'],
+        ['an absolute URL on the origin of the UI', `${new URL(document.baseURI).origin}/kadai/api/v1/tasks`]
+      ])('should not add the XSRF token to GET and HEAD requests to %s', (_, requestUrl) => {
+        expect(sendTo(requestUrl, 'GET')).toBeNull();
+        expect(sendTo(requestUrl, 'HEAD')).toBeNull();
       });
 
       it.each([
         ['a root relative URL', '/kadai/api/v1/tasks'],
         ['a document relative URL', 'kadai/api/v1/tasks'],
-        ['a runtime configuration file', 'environments/data-sources/environment-information.json'],
+        ['a relative URL outside of the REST API', 'environments/data-sources/some-file.json'],
         ['an absolute URL on the origin of the UI', `${new URL(document.baseURI).origin}/kadai/api/v1/tasks`]
       ])('should add the XSRF token to %s', (_, requestUrl) => {
-        // Angular's own XSRF interceptor skips GET, so only a GET shows that this interceptor adds the token.
-        expect(sendTo(requestUrl, 'GET')).toBe('token-123');
         expect(sendTo(requestUrl)).toBe('token-123');
       });
 
@@ -174,7 +189,6 @@ describe('httpClientInterceptor', () => {
         runtimeConfigService.kadaiRestUrl = '/kadai/api';
         runtimeConfigService.kadaiLogoutUrl = '/kadai/logout';
 
-        expect(sendTo('/kadai/api/v1/tasks', 'GET')).toBe('token-123');
         expect(sendTo('/kadai/api/v1/tasks')).toBe('token-123');
         expect(sendTo('/kadai/logout')).toBe('token-123');
       });
@@ -216,7 +230,6 @@ describe('httpClientInterceptor', () => {
         ['a data URL', 'data:image/svg+xml,%3Csvg%2F%3E']
       ])('should not add the XSRF token to %s', (_, requestUrl) => {
         expect(sendTo(requestUrl)).toBeNull();
-        expect(sendTo(requestUrl, 'GET')).toBeNull();
       });
 
       it('should not add the XSRF token to other origins when no REST API URL is configured', () => {
@@ -231,7 +244,7 @@ describe('httpClientInterceptor', () => {
         TestBed.resetTestingModule();
         TestBed.configureTestingModule({
           providers: [
-            provideHttpClient(withInterceptors([httpClientInterceptor])),
+            provideHttpClient(withNoXsrfProtection(), withInterceptors([httpClientInterceptor])),
             provideHttpClientTesting(),
             { provide: DOCUMENT, useValue: { baseURI: 'about:blank' } },
             { provide: HttpXsrfTokenExtractor, useValue: { getToken: () => xsrfToken } },
@@ -243,10 +256,9 @@ describe('httpClientInterceptor', () => {
         http = TestBed.inject(HttpClient);
         httpMock = TestBed.inject(HttpTestingController);
 
-        // GET: Angular's own XSRF interceptor, which does not know about the opaque page, skips it.
-        expect(sendTo('data:image/svg+xml,%3Csvg%2F%3E', 'GET')).toBeNull();
-        expect(sendTo('/kadai/api/v1/tasks', 'GET')).toBeNull();
-        expect(sendTo(url, 'GET')).toBe('token-123');
+        expect(sendTo('data:image/svg+xml,%3Csvg%2F%3E')).toBeNull();
+        expect(sendTo('/kadai/api/v1/tasks')).toBeNull();
+        expect(sendTo(url)).toBe('token-123');
       });
 
       it('should ignore a configured URL that cannot be parsed', () => {

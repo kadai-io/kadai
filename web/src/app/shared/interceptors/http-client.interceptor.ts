@@ -38,6 +38,9 @@ interface ErrorNotification {
 
 const FALLBACK_NOTIFICATION: ErrorNotification = { key: 'FALLBACK', messageVariables: {} };
 
+// Requests that must not change anything on the server. Like Angular's own XSRF handling, they never carry the token.
+const SAFE_METHODS: ReadonlyArray<string> = ['GET', 'HEAD'];
+
 export const tokenInterceptor: HttpInterceptorFn = (req: HttpRequest<unknown>, next: HttpHandlerFn) => {
   let request = req;
   if (!environment.production) {
@@ -62,7 +65,7 @@ export const httpClientInterceptor: HttpInterceptorFn = (request: HttpRequest<un
     req = req.clone({ setHeaders: { 'Content-Type': 'application/hal+json' } });
   }
   const kadaiUrls = [runtimeConfigService.kadaiRestUrl, runtimeConfigService.kadaiLogoutUrl];
-  if (isKadaiRequest(req.url, baseUri, kadaiUrls)) {
+  if (!SAFE_METHODS.includes(req.method) && isKadaiRequest(req.url, baseUri, kadaiUrls)) {
     const token = tokenExtractor.getToken();
     if (token !== null) {
       req = req.clone({ setHeaders: { 'X-XSRF-TOKEN': token } });
@@ -89,9 +92,9 @@ export const httpClientInterceptor: HttpInterceptorFn = (request: HttpRequest<un
 };
 
 // The XSRF token is a secret of the user's session and must not be handed to anyone but KADAI. Angular's own
-// XSRF handling skips GET/HEAD and every request to another origin. The latter does not cover the development
-// setup, where the UI and the REST API are on different ports of the same host (they share the cookie) and the
-// REST API is configured as an absolute URL. So the token is sent to requests
+// XSRF handling skips every request to another origin. That does not cover the development setup, where the UI and
+// the REST API are on different ports of the same host (they share the cookie) and the REST API is configured as an
+// absolute URL. So the token is sent to (non-safe) requests
 //  - to the origin that serves the UI (this includes all relative URLs), and
 //  - to the configured KADAI endpoints, e.g. the REST API, which are compared by origin and path.
 // Everything else, including anything that cannot be parsed, is treated as foreign.
