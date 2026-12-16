@@ -5,15 +5,15 @@ __metadata:
   version: 10
   cacheKey: 10c0
 
-"@ali-hm/angular-tree-component@npm:22.0.7":
-  version: 22.0.7
-  resolution: "@ali-hm/angular-tree-component@npm:22.0.7"
+"@ali-hm/angular-tree-component@npm:22.3.1":
+  version: 22.3.1
+  resolution: "@ali-hm/angular-tree-component@npm:22.3.1"
   dependencies:
     tslib: "npm:^2.8.0"
   peerDependencies:
-    "@angular/common": ">=22.0"
-    "@angular/core": ">=22.0"
-  checksum: 10c0/a519e36976a6b1e6a8dd608f5c5e2d735b060463507e985d17c3b040cb01f4e94c3fb4a157ff5f1b0ebd5e0faeea5c06b8983e652a4eb9e590b159680deb8333
+    "@angular/common": ">=22.0.0 <23.0.0"
+    "@angular/core": ">=22.0.0 <23.0.0"
+  checksum: 10c0/19223606c674ec73e4f9576591d18f4f8f10cb8fa93a30ecce9f2ddd6343d9e073bc30daa9066ba1de5f88c41469b59db8a76fce4f87a0de32f0affd23f08dfb
   languageName: node
   linkType: hard
 
@@ -5489,7 +5489,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "kadai@workspace:."
   dependencies:
-    "@ali-hm/angular-tree-component": "npm:22.0.7"
+    "@ali-hm/angular-tree-component": "npm:22.3.1"
     "@angular/animations": "npm:22.3.3"
     "@angular/build": "npm:22.3.1"
     "@angular/cdk": "npm:22.3.3"
