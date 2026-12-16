@@ -232,14 +232,11 @@ export class TaskProcessingComponent implements OnInit, OnDestroy {
    */
   private extractUrl(url: string): string {
     return url.replace(this.regex, (_expression, parameter: string) => {
-      let objectValue: any = this;
-      parameter.split('.').forEach((property) => {
-        objectValue = this.getReflectiveProperty(objectValue, property);
-        if (isSignal(objectValue)) {
-          objectValue = objectValue();
-        }
-      });
-      return objectValue == null ? '' : encodeURIComponent(String(objectValue));
+      const value = parameter.split('.').reduce<any>((scope, property) => {
+        const propertyValue = this.getReflectiveProperty(scope, property);
+        return isSignal(propertyValue) ? propertyValue() : propertyValue;
+      }, this);
+      return value == null ? '' : encodeURIComponent(String(value));
     });
   }
 
