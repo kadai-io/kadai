@@ -18,7 +18,7 @@
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { By, DomSanitizer } from '@angular/platform-browser';
 import { of, Subject, throwError } from 'rxjs';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -534,11 +534,69 @@ describe('TaskProcessingComponent', () => {
       expect(emptyState()?.textContent).toContain('No application is configured for this Classification');
     });
 
-    it('should show an empty state when the application entry point only resolves to an empty string', async () => {
+    it('should show the unresolvable state when the application entry point only resolves to an empty string', async () => {
       await openTask('task-a', '${task.name}', { name: '' });
 
       expect(iframe()).toBeNull();
-      expect(emptyState()).toBeTruthy();
+      expect(emptyState()?.textContent).toContain('The application of this Classification could not be opened');
+    });
+
+    it('should URL-encode the values of placeholders in the application entry point', async () => {
+      await openTask('task-a', 'https://app.example.com/search?name=${task.name}', { name: 'A & B #1' });
+
+      expect(iframeSrc()).toBe('https://app.example.com/search?name=A%20%26%20B%20%231');
+    });
+
+    describe('with a placeholder that cannot be resolved', () => {
+      const unresolvableEntryPoint = 'https://app.example.com/${task.primaryObjRef.value}';
+      let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
+
+      beforeEach(() => {
+        consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      });
+
+      afterEach(() => {
+        consoleErrorSpy.mockRestore();
+      });
+
+      it('should show a dedicated message instead of a blank pane or the not-configured message', async () => {
+        await openTask('task-a', unresolvableEntryPoint, { primaryObjRef: undefined });
+
+        expect(iframe()).toBeNull();
+        expect(emptyState()?.textContent).toContain('The application of this Classification could not be opened');
+        expect(emptyState()?.textContent).not.toContain('No application is configured');
+      });
+
+      it('should not load any URL', async () => {
+        const trustUrlSpy = vi.spyOn(TestBed.inject(DomSanitizer), 'bypassSecurityTrustResourceUrl');
+
+        await openTask('task-a', unresolvableEntryPoint, { primaryObjRef: undefined });
+
+        expect(trustUrlSpy).not.toHaveBeenCalled();
+        expect(component.link()).toBeUndefined();
+      });
+
+      it('should report the problem on the console', async () => {
+        await openTask('task-a', unresolvableEntryPoint, { primaryObjRef: undefined });
+
+        expect(consoleErrorSpy).toHaveBeenCalledTimes(1);
+      });
+
+      it('should still load the Workbaskets for the Transfer menu', async () => {
+        await openTask('task-a', unresolvableEntryPoint, { primaryObjRef: undefined });
+
+        expect(mockWorkbasketService.getAllWorkBaskets).toHaveBeenCalled();
+        expect(component.workbaskets().length).toBeGreaterThan(0);
+      });
+
+      it('should still open the next Task with a resolvable application entry point', async () => {
+        await openTask('task-a', unresolvableEntryPoint, { primaryObjRef: undefined });
+
+        await openTask('task-b', 'https://app-b.example.com');
+
+        expect(iframeSrc()).toBe('https://app-b.example.com');
+        expect(emptyState()).toBeNull();
+      });
     });
 
     it('should not load any URL when there is no application entry point', async () => {
@@ -642,13 +700,43 @@ describe('TaskProcessingComponent', () => {
 
       const result = (component as any).extractUrl(url);
 
-      expect(result).toBe('https://example.com/task-id-1/name/My Task?taskName=My Task');
+      expect(result).toBe('https://example.com/task-id-1/name/My%20Task?taskName=My%20Task');
     });
 
     it('should return the URL unchanged when it is an empty string', () => {
       const result = (component as any).extractUrl('');
 
       expect(result).toBe('');
+    });
+
+    it('should URL-encode the substituted values so they cannot change the structure of the URL', async () => {
+      await selectTask(makeTask({ name: 'A&B #1?/x=y' }));
+
+      const result = (component as any).extractUrl('https://example.com/app?name=${task.name}&other=1');
+
+      expect(result).toBe('https://example.com/app?name=A%26B%20%231%3F%2Fx%3Dy&other=1');
+    });
+
+    it('should neither interpret "$" patterns nor placeholders contained in a substituted value', async () => {
+      await selectTask(makeTask({ name: '$& $1 ${task.taskId}' }));
+
+      const result = (component as any).extractUrl('https://example.com/${task.name}');
+
+      expect(result).toBe('https://example.com/%24%26%20%241%20%24%7Btask.taskId%7D');
+    });
+
+    it('should substitute a value that is null or undefined with an empty string', async () => {
+      await selectTask(makeTask({ owner: undefined }));
+
+      const result = (component as any).extractUrl('https://example.com/?owner=${task.owner}&state=${task.state}');
+
+      expect(result).toBe('https://example.com/?owner=&state=');
+    });
+
+    it('should throw if a placeholder references a property of something that does not exist', async () => {
+      await selectTask(makeTask({ primaryObjRef: undefined }));
+
+      expect(() => (component as any).extractUrl('https://example.com/${task.primaryObjRef.value}')).toThrow();
     });
   });
 

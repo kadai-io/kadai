@@ -75,11 +75,16 @@
   <!-- CONTENT -->
   @if (link(); as link) {
     <iframe [src]="link"></iframe>
-  } @else if (noApplicationConfigured()) {
+  } @else if (noApplication(); as reason) {
     <div class="task-processing__no-application">
       <mat-icon class="task-processing__no-application-icon">web_asset</mat-icon>
-      <h3>No application is configured for this Classification</h3>
-      <p>An administrator can set an application entry point for the Classification.</p>
+      @if (reason === 'NOT_CONFIGURED') {
+        <h3>No application is configured for this Classification</h3>
+        <p>An administrator can set an application entry point for the Classification.</p>
+      } @else {
+        <h3>The application of this Classification could not be opened</h3>
+        <p>The application entry point of the Classification cannot be resolved for this Task.</p>
+      }
     </div>
   }
 

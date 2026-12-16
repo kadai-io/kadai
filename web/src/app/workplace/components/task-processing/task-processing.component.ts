@@ -68,7 +68,8 @@ export class TaskProcessingComponent implements OnInit, OnDestroy {
   routeSubscription!: Subscription;
   regex = /\${(.*?)}/g;
   link = signal<SafeResourceUrl | undefined>(undefined);
-  noApplicationConfigured = signal(false);
+  /** Why no application is shown for the opened Task. Undefined while loading and while an application is shown. */
+  noApplication = signal<'NOT_CONFIGURED' | 'UNRESOLVABLE' | undefined>(undefined);
   workbaskets = signal<Workbasket[]>([]);
   private workbasketService = inject(WorkbasketService);
   private classificationService = inject(ClassificationsService);
@@ -189,46 +190,54 @@ export class TaskProcessingComponent implements OnInit, OnDestroy {
 
   private resetApplication() {
     this.link.set(undefined);
-    this.noApplicationConfigured.set(false);
+    this.noApplication.set(undefined);
   }
 
   private showApplication(applicationEntryPoint: string | null | undefined) {
     const url = this.resolveApplicationUrl(applicationEntryPoint);
     this.link.set(url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : undefined);
-    this.noApplicationConfigured.set(!url);
+    if (url) {
+      this.noApplication.set(undefined);
+    } else {
+      this.noApplication.set(applicationEntryPoint?.trim() ? 'UNRESOLVABLE' : 'NOT_CONFIGURED');
+    }
   }
 
   /**
    * Resolves the application entry point of a Classification to the URL that is shown in the iframe.
-   * Returns undefined if there is none (null, undefined, blank or resolving to blank), so that nothing is loaded.
+   * Returns undefined if there is nothing to show, so that nothing is loaded: there is no entry point
+   * (null, undefined or blank), or it cannot be resolved for the opened Task.
    */
   private resolveApplicationUrl(applicationEntryPoint: string | null | undefined): string | undefined {
     const entryPoint = applicationEntryPoint?.trim();
     if (!entryPoint) {
       return undefined;
     }
-    return this.extractUrl(entryPoint).trim() || undefined;
+    try {
+      return this.extractUrl(entryPoint).trim() || undefined;
+    } catch (error) {
+      console.error('The application entry point of the Classification could not be resolved:', error);
+      return undefined;
+    }
   }
 
+  /**
+   * Replaces every placeholder like ${task.taskId} of the URL with the value of the referenced property.
+   * Each value is URL-encoded, so that it can neither change the structure of the URL nor be interpreted again.
+   * Throws if a placeholder references a property of something that does not exist, e.g. ${task.primaryObjRef.value}
+   * of a Task without primary object reference.
+   */
   private extractUrl(url: string): string {
-    const me = this;
-    const extractedExpressions = url.match(this.regex);
-    if (!extractedExpressions) {
-      return url;
-    }
-    let extractedUrl = url;
-    extractedExpressions.forEach((expression) => {
-      const parameter = expression.substring(2, expression.length - 1);
-      let objectValue: any = me;
+    return url.replace(this.regex, (_expression, parameter: string) => {
+      let objectValue: any = this;
       parameter.split('.').forEach((property) => {
         objectValue = this.getReflectiveProperty(objectValue, property);
         if (isSignal(objectValue)) {
           objectValue = objectValue();
         }
       });
-      extractedUrl = extractedUrl.replace(expression, objectValue);
+      return objectValue == null ? '' : encodeURIComponent(String(objectValue));
     });
-    return extractedUrl;
   }
 
   private getReflectiveProperty(scope: any, property: string) {
