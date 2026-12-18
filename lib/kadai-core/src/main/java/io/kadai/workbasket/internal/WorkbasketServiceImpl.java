@@ -1128,6 +1128,10 @@ public class WorkbasketServiceImpl implements WorkbasketService {
     if (workbasket.getDomain() == null) {
       throw new InvalidArgumentException("Domain must not be null for " + workbasket);
     }
+    if (MASTER_DOMAIN.equals(workbasket.getDomain())) {
+      throw new InvalidArgumentException(
+          "Workbaskets can't be created in the master domain: " + workbasket);
+    }
     if (!kadaiEngine.domainExists(workbasket.getDomain())) {
       throw new DomainNotFoundException(workbasket.getDomain());
     }
