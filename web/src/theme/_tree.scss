@@ -21,7 +21,7 @@
 @use 'site';
 
 tree-viewport {
-  // TODO: the constant number is fragile, should be removed and replaced by the dynamic height of the tree viewport  
+  // TODO: the constant number is fragile, should be removed and replaced by the dynamic height of the tree viewport
   height: calc(100vh - 247px);
 
   & > div {
@@ -29,14 +29,19 @@ tree-viewport {
   }
 }
 
-tree-node-expander {
+// the selectors start with .angular-tree-component to win against the css of angular-tree-component
+.angular-tree-component tree-node-expander {
   & .toggle-children {
     &:before {
       @extend .material-icons;
       content: 'add';
     }
 
+    position: relative;
     top: 2px;
+    width: 9px;
+    height: 8px;
+    border: none;
     @extend .blue;
     background: white none;
     color: colors.$blue-green;
@@ -44,12 +49,25 @@ tree-node-expander {
   }
 }
 
-.toggle-children-wrapper {
+.angular-tree-component .toggle-children-wrapper {
+  display: inline;
+  min-width: 0;
+  min-height: 0;
   padding: 0;
   font-size: 16px;
 }
 
-tree-node-expander .toggle-children-wrapper-expanded {
+.angular-tree-component .toggle-children-placeholder {
+  position: relative;
+  top: 1px;
+  min-width: 0;
+  min-height: 0;
+  width: 10px;
+  height: 10px;
+  padding-right: 3px;
+}
+
+.angular-tree-component tree-node-expander .toggle-children-wrapper-expanded {
   & .toggle-children {
     &:before {
       @extend .material-icons;
@@ -68,11 +86,12 @@ tree-node-expander .toggle-children-wrapper-expanded {
   min-width: 0;
 }
 
-.node-wrapper {
+.angular-tree-component .node-wrapper {
+  align-items: flex-start;
   padding: 4px 0;
 }
 
-.node-drop-slot {
+.angular-tree-component .node-drop-slot {
   height: 0;
 }
 
@@ -87,9 +106,13 @@ tree-node-expander .toggle-children-wrapper-expanded {
   position: absolute;
 }
 
-.node-content-wrapper-active,
-.node-content-wrapper.node-content-wrapper-active:hover,
-.node-content-wrapper-active.node-content-wrapper-focused {
+.angular-tree-component .node-content-wrapper-focused {
+  outline: none;
+}
+
+.angular-tree-component .node-content-wrapper-active,
+.angular-tree-component .node-content-wrapper.node-content-wrapper-active:hover,
+.angular-tree-component .node-content-wrapper-active.node-content-wrapper-focused {
   background-color: colors.$blue;
 
   & > tree-node-content {
