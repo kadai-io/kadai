@@ -309,6 +309,22 @@ describe('WorkbasketListComponent', () => {
     expect(performRequestSpy).toHaveBeenCalled();
   });
 
+  it.each([0, -3])('should request at least one workbasket per page when %i cards fit on the screen', (cards) => {
+    const orientationService = TestBed.inject(OrientationService);
+    vi.spyOn(orientationService, 'calculateNumberItemsList').mockReturnValue(cards);
+    vi.spyOn(component, 'performRequest').mockImplementation(() => {});
+    component.refreshWorkbasketList();
+    expect(component.pageParameter['page-size']).toBe(1);
+  });
+
+  it('should use the calculated number of cards as page size when at least one card fits', () => {
+    const orientationService = TestBed.inject(OrientationService);
+    vi.spyOn(orientationService, 'calculateNumberItemsList').mockReturnValue(7);
+    vi.spyOn(component, 'performRequest').mockImplementation(() => {});
+    component.refreshWorkbasketList();
+    expect(component.pageParameter['page-size']).toBe(7);
+  });
+
   it('should call performRequest when changePage is called', () => {
     const performRequestSpy = vi.spyOn(component, 'performRequest').mockImplementation(() => {});
     component.changePage(3);
