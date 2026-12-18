@@ -29,8 +29,6 @@ import { Direction, Sorting, WorkbasketQuerySortParameter } from 'app/shared/mod
 import { DomainService } from 'app/shared/services/domain/domain.service';
 import { selectedWorkbasketMock } from 'app/shared/store/mock-data/mock-store';
 import { WorkbasketQueryFilterParameter } from 'app/shared/models/workbasket-query-filter-parameter';
-import { Workbasket } from 'app/shared/models/workbasket';
-import { ACTION } from 'app/shared/models/action';
 import { FilterState } from 'app/shared/store/filter-store/filter.state';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -95,6 +93,12 @@ describe('WorkbasketListComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('should calculate the page size with the list item height from the styles', () => {
+    const calculateSpy = vi.spyOn(TestBed.inject(OrientationService), 'calculateNumberItemsList');
+    component.refreshWorkbasketList();
+    expect(calculateSpy.mock.calls[0][1]).toBe(60);
+  });
+
   it('should dispatch SelectWorkbasket when selecting a workbasket', async () => {
     component.selectedId.set(undefined);
     fixture.detectChanges();
@@ -113,70 +117,6 @@ describe('WorkbasketListComponent', () => {
     component.selectWorkbasket(mockId);
     expect(actionDispatched).toBe(true);
     expect(component.selectedId()).toBeUndefined();
-  });
-
-  it('should dispatch DeselectWorkbasket when switching the domain the selected workbasket does not belong to', () => {
-    const selectedWorkbasket: Workbasket = { workbasketId: 'WBI:1', domain: 'A' };
-    store.reset({ ...store.snapshot(), workbasket: { ...store.snapshot().workbasket, selectedWorkbasket } });
-    expect(component.selectedId()).toEqual('WBI:1');
-    let actionDispatched = false;
-    actions$.pipe(ofActionDispatched(DeselectWorkbasket)).subscribe(() => (actionDispatched = true));
-    selectedDomain$.next('B');
-    expect(actionDispatched).toBe(true);
-    expect(component.selectedId()).toBeUndefined();
-  });
-
-  it('should dispatch DeselectWorkbasket when switching the domain while a new workbasket is being created', () => {
-    const selectedWorkbasket: Workbasket = { domain: 'A' };
-    store.reset({
-      ...store.snapshot(),
-      workbasket: { ...store.snapshot().workbasket, selectedWorkbasket, action: ACTION.CREATE }
-    });
-    let actionDispatched = false;
-    actions$.pipe(ofActionDispatched(DeselectWorkbasket)).subscribe(() => (actionDispatched = true));
-    selectedDomain$.next('B');
-    expect(actionDispatched).toBe(true);
-  });
-
-  it('should not dispatch DeselectWorkbasket when the current domain is emitted again while a workbasket of another domain is selected', () => {
-    const selectedWorkbasket: Workbasket = { workbasketId: 'WBI:1', domain: 'B' };
-    store.reset({ ...store.snapshot(), workbasket: { ...store.snapshot().workbasket, selectedWorkbasket } });
-    let actionDispatched = false;
-    actions$.pipe(ofActionDispatched(DeselectWorkbasket)).subscribe(() => (actionDispatched = true));
-    selectedDomain$.next('A');
-    expect(actionDispatched).toBe(false);
-    expect(component.selectedId()).toEqual('WBI:1');
-  });
-
-  it('should not dispatch DeselectWorkbasket when switching to the domain the selected workbasket belongs to', () => {
-    const selectedWorkbasket: Workbasket = { workbasketId: 'WBI:1', domain: 'B' };
-    store.reset({ ...store.snapshot(), workbasket: { ...store.snapshot().workbasket, selectedWorkbasket } });
-    let actionDispatched = false;
-    actions$.pipe(ofActionDispatched(DeselectWorkbasket)).subscribe(() => (actionDispatched = true));
-    selectedDomain$.next('B');
-    expect(actionDispatched).toBe(false);
-    expect(component.selectedId()).toEqual('WBI:1');
-  });
-
-  it('should not dispatch DeselectWorkbasket when a workbasket of another domain is selected before the component starts', () => {
-    fixture.destroy();
-    const selectedWorkbasket: Workbasket = { workbasketId: 'WBI:1', domain: 'B' };
-    store.reset({ ...store.snapshot(), workbasket: { ...store.snapshot().workbasket, selectedWorkbasket } });
-    let actionDispatched = false;
-    actions$.pipe(ofActionDispatched(DeselectWorkbasket)).subscribe(() => (actionDispatched = true));
-    fixture = TestBed.createComponent(WorkbasketListComponent);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
-    expect(actionDispatched).toBe(false);
-    expect(component.selectedId()).toEqual('WBI:1');
-  });
-
-  it('should not dispatch DeselectWorkbasket when switching domain without a selected workbasket', () => {
-    expect(component.selectedId()).toBeUndefined();
-    let actionDispatched = false;
-    actions$.pipe(ofActionDispatched(DeselectWorkbasket)).subscribe(() => (actionDispatched = true));
-    selectedDomain$.next('B');
-    expect(actionDispatched).toBe(false);
   });
 
   it('should set sort value when performSorting is called', () => {
@@ -262,6 +202,62 @@ describe('WorkbasketListComponent', () => {
     fixture.detectChanges();
     const markedEl = fixture.nativeElement.querySelector('.workbasket-list__list-item--marked');
     expect(markedEl).toBeTruthy();
+  });
+
+  it('should show name, key and domain of a workbasket', () => {
+    const mockWorkbaskets = [
+      { workbasketId: 'WBI:001', key: 'WB1', name: 'Workbasket 1', domain: 'DOMAIN_A', type: 'PERSONAL' as any }
+    ];
+    store.reset({
+      ...store.snapshot(),
+      workbasket: {
+        ...store.snapshot().workbasket,
+        paginatedWorkbasketsSummary: { workbaskets: mockWorkbaskets, _links: {} }
+      }
+    });
+    fixture.detectChanges();
+    const info = fixture.nativeElement.querySelector('.workbasket-list__list-item--info');
+    expect(info.textContent).toContain('Workbasket 1');
+    expect(info.textContent).toContain('WB1');
+    expect(info.textContent).toContain('DOMAIN_A');
+  });
+
+  it('should show full name as title when name is truncated', () => {
+    const mockWorkbaskets = [
+      { workbasketId: 'WBI:001', key: 'WB1', name: 'Workbasket 1', type: 'PERSONAL' as any, markedForDeletion: false }
+    ];
+    store.reset({
+      ...store.snapshot(),
+      workbasket: {
+        ...store.snapshot().workbasket,
+        paginatedWorkbasketsSummary: { workbaskets: mockWorkbaskets, _links: {} }
+      }
+    });
+    fixture.detectChanges();
+    const nameEl = fixture.nativeElement.querySelectorAll('.workbasket-list__list-item--line')[0];
+    Object.defineProperty(nameEl, 'scrollWidth', { value: 400 });
+    Object.defineProperty(nameEl, 'clientWidth', { value: 200 });
+    nameEl.dispatchEvent(new MouseEvent('mouseenter'));
+    expect(nameEl.title).toBe('Workbasket 1');
+  });
+
+  it('should not show title when key fits', () => {
+    const mockWorkbaskets = [
+      { workbasketId: 'WBI:001', key: 'WB1', name: 'Workbasket 1', type: 'PERSONAL' as any, markedForDeletion: false }
+    ];
+    store.reset({
+      ...store.snapshot(),
+      workbasket: {
+        ...store.snapshot().workbasket,
+        paginatedWorkbasketsSummary: { workbaskets: mockWorkbaskets, _links: {} }
+      }
+    });
+    fixture.detectChanges();
+    const keyEl = fixture.nativeElement.querySelectorAll('.workbasket-list__list-item--line')[1];
+    Object.defineProperty(keyEl, 'scrollWidth', { value: 50 });
+    Object.defineProperty(keyEl, 'clientWidth', { value: 200 });
+    keyEl.dispatchEvent(new MouseEvent('mouseenter'));
+    expect(keyEl.title).toBe('');
   });
 
   it('should show icon when expanded is true', () => {

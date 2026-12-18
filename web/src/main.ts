@@ -25,7 +25,7 @@ import {
 } from '@angular/core';
 import { environment } from 'environments/environment';
 import { StartupService } from 'app/shared/services/startup/startup.service';
-import { httpClientInterceptor, tokenInterceptor } from 'app/shared/interceptors/http-client.interceptor';
+import { httpClientInterceptor } from 'app/shared/interceptors/http-client.interceptor';
 import { provideHttpClient, withInterceptors, withXhr, withXsrfConfiguration } from '@angular/common/http';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { appRoutes } from './app/app.routes';
@@ -82,7 +82,7 @@ bootstrapApplication(AppComponent, {
     provideRouter(appRoutes, withHashLocation()),
     provideHttpClient(
       withXhr(),
-      withInterceptors([tokenInterceptor, httpClientInterceptor]),
+      withInterceptors([httpClientInterceptor]),
       withXsrfConfiguration({
         cookieName: 'XSRF-TOKEN',
         headerName: 'X-XSRF-TOKEN'

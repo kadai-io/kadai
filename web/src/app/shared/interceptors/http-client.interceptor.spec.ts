@@ -26,7 +26,7 @@ import {
 } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { httpClientInterceptor, tokenInterceptor } from './http-client.interceptor';
+import { httpClientInterceptor } from './http-client.interceptor';
 import { NotificationService } from 'app/shared/services/notifications/notification.service';
 import { RequestInProgressService } from 'app/shared/services/request-in-progress/request-in-progress.service';
 
@@ -46,7 +46,7 @@ describe('httpClientInterceptor', () => {
 
     TestBed.configureTestingModule({
       providers: [
-        provideHttpClient(withInterceptors([tokenInterceptor, httpClientInterceptor])),
+        provideHttpClient(withInterceptors([httpClientInterceptor])),
         provideHttpClientTesting(),
         { provide: HttpXsrfTokenExtractor, useValue: { getToken: () => xsrfToken } },
         { provide: NotificationService, useValue: notificationService },
@@ -69,12 +69,27 @@ describe('httpClientInterceptor', () => {
   };
 
   describe('request headers', () => {
-    it('should add the hal+json content type and the development authorization', () => {
+    it('should add the hal+json content type', () => {
       http.get(url).subscribe();
 
       const req = httpMock.expectOne(url);
       expect(req.request.headers.get('Content-Type')).toBe('application/hal+json');
-      expect(req.request.headers.get('Authorization')).toBe('Basic YWRtaW46YWRtaW4=');
+      req.flush({});
+    });
+
+    it('should never add credentials', () => {
+      http.get(url).subscribe();
+
+      const req = httpMock.expectOne(url);
+      expect(req.request.headers.has('Authorization')).toBe(false);
+      req.flush({});
+    });
+
+    it('should keep an Authorization header that the caller set explicitly', () => {
+      http.get(url, { headers: { Authorization: 'Bearer caller-token' } }).subscribe();
+
+      const req = httpMock.expectOne(url);
+      expect(req.request.headers.get('Authorization')).toBe('Bearer caller-token');
       req.flush({});
     });
 

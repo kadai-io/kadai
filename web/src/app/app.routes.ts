@@ -59,7 +59,6 @@ export const appRoutes: Routes = [
         loadChildren: () => import('./settings/settings.routes').then((settings) => settings.routes)
       },
       {
-        canActivate: [businessAdminGuard],
         path: '**',
         redirectTo: 'administration/workbaskets'
       }
@@ -70,7 +69,6 @@ export const appRoutes: Routes = [
     loadComponent: () => import('./shared/components/no-access/no-access.component').then((m) => m.NoAccessComponent)
   },
   {
-    canActivate: [businessAdminGuard],
     path: '**',
     redirectTo: 'kadai/administration/workbaskets'
   }

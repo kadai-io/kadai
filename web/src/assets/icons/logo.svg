@@ -29,8 +29,10 @@
             </div>
           </div>
         </foreignObject>
-        <text fill="#FFFFFF" font-family="Helvetica" font-size="36px" text-anchor="middle" x="131"
-              y="43">KADAI
+        <!-- This <text> is what the app shows: SvgIconRegistryService removes <foreignObject>.
+             Its size and position match the label above (47px), so keep them in sync. -->
+        <text fill="#FFFFFF" font-family="Helvetica" font-size="47px" text-anchor="middle" x="131"
+              y="49">KADAI
         </text>
       </switch>
     </g>

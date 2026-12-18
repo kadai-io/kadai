@@ -33,6 +33,7 @@ import io.kadai.common.rest.util.QueryParamsValidator;
 import io.kadai.task.api.TaskPatch;
 import io.kadai.task.api.TaskQuery;
 import io.kadai.task.api.TaskService;
+import io.kadai.task.api.TaskState;
 import io.kadai.task.api.exceptions.AttachmentPersistenceException;
 import io.kadai.task.api.exceptions.InvalidCallbackStateException;
 import io.kadai.task.api.exceptions.InvalidOwnerException;
@@ -125,6 +126,8 @@ public class TaskController implements TaskApi {
           ObjectReferencePersistenceException,
           NotAuthorizedOnWorkbasketException {
 
+    validateCreationMetadata(taskRepresentationModel);
+
     if (!taskRepresentationModel.getAttachments().stream()
         .filter(att -> Objects.nonNull(att.getTaskId()))
         .filter(att -> !att.getTaskId().equals(taskRepresentationModel.getTaskId()))
@@ -151,6 +154,7 @@ public class TaskController implements TaskApi {
       @ParameterObject TaskQueryFilterParameter filterParameter,
       @ParameterObject TaskQueryFilterCustomFields filterCustomFields,
       @ParameterObject TaskQueryFilterCustomIntFields filterCustomIntFields,
+      @ParameterObject TaskQueryFilterClassificationCustomFields filterClassificationCustomFields,
       @ParameterObject TaskQueryGroupByParameter groupByParameter,
       @ParameterObject TaskQuerySortParameter sortParameter,
       @ParameterObject QueryPagingParameter<TaskSummary, TaskQuery> pagingParameter) {
@@ -159,6 +163,7 @@ public class TaskController implements TaskApi {
         TaskQueryFilterParameter.class,
         TaskQueryFilterCustomFields.class,
         TaskQueryFilterCustomIntFields.class,
+        TaskQueryFilterClassificationCustomFields.class,
         TaskQueryGroupByParameter.class,
         QuerySortParameter.class,
         QueryPagingParameter.class);
@@ -168,6 +173,7 @@ public class TaskController implements TaskApi {
     filterParameter.apply(query);
     filterCustomFields.apply(query);
     filterCustomIntFields.apply(query);
+    filterClassificationCustomFields.apply(query);
     groupByParameter.apply(query);
     sortParameter.apply(query);
 
@@ -185,6 +191,7 @@ public class TaskController implements TaskApi {
       @ParameterObject TaskQueryFilterParameter filterParameter,
       @ParameterObject TaskQueryFilterCustomFields filterCustomFields,
       @ParameterObject TaskQueryFilterCustomIntFields filterCustomIntFields,
+      @ParameterObject TaskQueryFilterClassificationCustomFields filterClassificationCustomFields,
       @ParameterObject TaskQuerySortParameter sortParameter,
       @ParameterObject QueryPagingParameter<TaskSummary, TaskQuery> pagingParameter) {
     QueryParamsValidator.validateParams(
@@ -192,6 +199,7 @@ public class TaskController implements TaskApi {
         TaskQueryFilterParameter.class,
         TaskQueryFilterCustomFields.class,
         TaskQueryFilterCustomIntFields.class,
+        TaskQueryFilterClassificationCustomFields.class,
         QuerySortParameter.class,
         QueryPagingParameter.class);
 
@@ -200,6 +208,7 @@ public class TaskController implements TaskApi {
     filterParameter.apply(query);
     filterCustomFields.apply(query);
     filterCustomIntFields.apply(query);
+    filterClassificationCustomFields.apply(query);
     sortParameter.apply(query);
 
     List<TaskSummary> taskSummaries = pagingParameter.apply(query);
@@ -251,6 +260,7 @@ public class TaskController implements TaskApi {
       @ParameterObject TaskQueryFilterParameter filterParameter,
       @ParameterObject TaskQueryFilterCustomFields filterCustomFields,
       @ParameterObject TaskQueryFilterCustomIntFields filterCustomIntFields,
+      @ParameterObject TaskQueryFilterClassificationCustomFields filterClassificationCustomFields,
       @ParameterObject TaskQuerySortParameter sortParameter)
       throws InvalidOwnerException, NotAuthorizedOnWorkbasketException {
     TaskQuery query = taskService.createTaskQuery();
@@ -258,6 +268,7 @@ public class TaskController implements TaskApi {
     filterParameter.apply(query);
     filterCustomFields.apply(query);
     filterCustomIntFields.apply(query);
+    filterClassificationCustomFields.apply(query);
     sortParameter.apply(query);
 
     Optional<Task> selectedAndClaimedTask = taskService.selectAndClaim(query);
@@ -739,8 +750,22 @@ public class TaskController implements TaskApi {
     }
 
     Task task = taskRepresentationModelAssembler.toEntityModel(taskRepresentationModel);
-    task = taskService.updateTask(task);
-    return ResponseEntity.ok(taskRepresentationModelAssembler.toModel(task));
+    Task updatedTask = taskService.updateTask(task);
+    return ResponseEntity.ok(taskRepresentationModelAssembler.toModel(updatedTask));
+  }
+
+  private void validateCreationMetadata(TaskRepresentationModel representationModel) {
+    if (representationModel.getClaimed() != null
+        || representationModel.getCompleted() != null
+        || representationModel.getNumberOfComments() != 0
+        || (representationModel.getState() != null
+            && representationModel.getState() != TaskState.READY)
+        || representationModel.isRead()
+        || representationModel.isTransferred()
+        || representationModel.isReopened()) {
+      throw new InvalidArgumentException(
+          "Server-owned task metadata cannot be set when creating a task");
+    }
   }
 
   @PatchMapping(path = RestEndpoints.URL_TASKS_BULK_UPDATE)
@@ -817,12 +842,14 @@ public class TaskController implements TaskApi {
   public ResponseEntity<TaskSummaryCollectionRepresentationModel> deleteTasks(
       @ParameterObject TaskQueryFilterParameter filterParameter,
       @ParameterObject TaskQueryFilterCustomFields filterCustomFields,
-      @ParameterObject TaskQueryFilterCustomIntFields filterCustomIntFields)
+      @ParameterObject TaskQueryFilterCustomIntFields filterCustomIntFields,
+      @ParameterObject TaskQueryFilterClassificationCustomFields filterClassificationCustomFields)
       throws NotAuthorizedException {
     TaskQuery query = taskService.createTaskQuery();
     filterParameter.apply(query);
     filterCustomFields.apply(query);
     filterCustomIntFields.apply(query);
+    filterClassificationCustomFields.apply(query);
 
     List<TaskSummary> taskSummaries = query.list();
 
