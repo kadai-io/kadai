@@ -157,6 +157,12 @@ Every change starts from a **GitHub issue** in `kadai-io/kadai`. These rules are
 checks out a branch with another name (e.g. `claude/…`, `copilot/…`, `codex/…`), rename it before
 the first push.
 
+### Issue status
+
+Issues use GitHub's built-in issue status (`Todo`, `In progress`, `In review`, `Done`), not a
+project board. Set it to `In progress` when you start working on an issue and to `In review` when
+its PR leaves draft, e.g. `gh api -X PATCH repos/kadai-io/kadai/issues/<issue> -f status="In review"`.
+
 ### Branches
 
 Branch off `master`:
@@ -202,7 +208,7 @@ only.
   See [#2569](https://github.com/kadai-io/kadai/pull/2569) for an example.
 
 - **Definition of Done:** tick only what is true:
-  - the issue is linked and in state _In Review_,
+  - the issue is linked and its status is `In review`,
   - the SonarCloud quality gate passes,
   - the link to the docs PR (see below), or why none is needed,
   - **release notes**, indented below the last checkbox, for anything users or operators must know:
