@@ -17,9 +17,10 @@
  */
 
 // The file contents for the current environment will overwrite these during build.
-// The build system defaults to the dev environment which uses `environment.ts`, but if you do
-// `ng build --configuration=production` then `environment.prod.ts` will be used instead.
-// The list of which env maps to which file can be found in `.angular-cli.json`.
+// This is the development environment. `ng build` and `yarn build` use the production configuration by default,
+// which replaces this file with `environment.prod.ts`. Only `ng serve`, `ng test` and
+// `ng build --configuration development` use this file.
+// The list of which env maps to which file can be found in the `fileReplacements` of `angular.json`.
 
 import { BuildEnvironment } from './build-environment';
 

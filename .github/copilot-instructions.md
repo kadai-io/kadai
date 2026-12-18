@@ -93,11 +93,14 @@ cd web
 # Install dependencies
 yarn install
 
-# Development build
+# Start the dev server (needs a backend in dev mode on localhost:8080; see web/README.md)
+yarn start
+
+# Build (production configuration by default)
 yarn build
 
-# Production build
-yarn build:prod
+# Unoptimized development build
+yarn build --configuration development
 
 # Run unit tests
 yarn test
