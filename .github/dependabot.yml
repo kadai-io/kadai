@@ -31,6 +31,10 @@ updates:
       time: "06:00"
       timezone: Europe/Berlin
     open-pull-requests-limit: 99
+    # Same minimum release age as npmMinimalAgeGate in web/.yarnrc.yml: Yarn refuses to resolve younger
+    # versions, so Dependabot must not propose them. Does not apply to security updates.
+    cooldown:
+      default-days: 3
     ignore:
       - dependency-name: "@angular*"
         update-types: ["version-update:semver-major"]

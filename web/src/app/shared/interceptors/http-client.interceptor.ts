@@ -26,7 +26,6 @@ import {
   HttpXsrfTokenExtractor
 } from '@angular/common/http';
 import { tap } from 'rxjs/operators';
-import { environment } from 'environments/environment';
 import { NotificationService } from 'app/shared/services/notifications/notification.service';
 import { RequestInProgressService } from 'app/shared/services/request-in-progress/request-in-progress.service';
 import { RuntimeConfigService } from 'app/shared/services/runtime-config/runtime-config.service';
@@ -40,14 +39,6 @@ const FALLBACK_NOTIFICATION: ErrorNotification = { key: 'FALLBACK', messageVaria
 
 // Requests that must not change anything on the server. Like Angular's own XSRF handling, they never carry the token.
 const SAFE_METHODS: ReadonlyArray<string> = ['GET', 'HEAD'];
-
-export const tokenInterceptor: HttpInterceptorFn = (req: HttpRequest<unknown>, next: HttpHandlerFn) => {
-  let request = req;
-  if (!environment.production) {
-    request = req.clone({ headers: req.headers.set('Authorization', 'Basic YWRtaW46YWRtaW4=') });
-  }
-  return next(request);
-};
 
 export const httpClientInterceptor: HttpInterceptorFn = (request: HttpRequest<unknown>, next: HttpHandlerFn) => {
   const tokenExtractor = inject(HttpXsrfTokenExtractor);
@@ -70,9 +61,6 @@ export const httpClientInterceptor: HttpInterceptorFn = (request: HttpRequest<un
     if (token !== null) {
       req = req.clone({ setHeaders: { 'X-XSRF-TOKEN': token } });
     }
-  }
-  if (!environment.production) {
-    req = req.clone({ headers: req.headers.set('Authorization', 'Basic YWRtaW46YWRtaW4=') });
   }
   return next(req).pipe(
     tap({

@@ -28,7 +28,7 @@ import {
 } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { httpClientInterceptor, tokenInterceptor } from './http-client.interceptor';
+import { httpClientInterceptor } from './http-client.interceptor';
 import { NotificationService } from 'app/shared/services/notifications/notification.service';
 import { RequestInProgressService } from 'app/shared/services/request-in-progress/request-in-progress.service';
 import { RuntimeConfigService } from 'app/shared/services/runtime-config/runtime-config.service';
@@ -54,7 +54,7 @@ describe('httpClientInterceptor', () => {
       providers: [
         // Angular's own XSRF interceptor adds the token to same-origin requests by itself, which would mask what
         // this interceptor does.
-        provideHttpClient(withNoXsrfProtection(), withInterceptors([tokenInterceptor, httpClientInterceptor])),
+        provideHttpClient(withNoXsrfProtection(), withInterceptors([httpClientInterceptor])),
         provideHttpClientTesting(),
         { provide: HttpXsrfTokenExtractor, useValue: { getToken: () => xsrfToken } },
         { provide: RuntimeConfigService, useValue: runtimeConfigService },
@@ -78,11 +78,19 @@ describe('httpClientInterceptor', () => {
   };
 
   describe('request headers', () => {
-    it('should add the development authorization', () => {
+    it('should never add credentials', () => {
       http.get(url).subscribe();
 
       const req = httpMock.expectOne(url);
-      expect(req.request.headers.get('Authorization')).toBe('Basic YWRtaW46YWRtaW4=');
+      expect(req.request.headers.has('Authorization')).toBe(false);
+      req.flush({});
+    });
+
+    it('should keep an Authorization header that the caller set explicitly', () => {
+      http.get(url, { headers: { Authorization: 'Bearer caller-token' } }).subscribe();
+
+      const req = httpMock.expectOne(url);
+      expect(req.request.headers.get('Authorization')).toBe('Bearer caller-token');
       req.flush({});
     });
 

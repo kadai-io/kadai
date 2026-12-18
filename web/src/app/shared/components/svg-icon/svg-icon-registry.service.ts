@@ -20,8 +20,12 @@ import { DOCUMENT, inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map, shareReplay } from 'rxjs/operators';
+import { parseSvg } from './svg-sanitizer';
 
-/** Loads SVG files by URL and caches the parsed element (replaces angular-svg-icon's registry). */
+/**
+ * Loads SVG files by URL and caches the parsed element (replaces angular-svg-icon's registry).
+ * The files are parsed in an inert document and sanitized (see {@link parseSvg}), so markup in an icon does not run.
+ */
 @Injectable({ providedIn: 'root' })
 export class SvgIconRegistryService {
   private readonly http = inject(HttpClient);
@@ -33,9 +37,9 @@ export class SvgIconRegistryService {
     if (!icon) {
       icon = this.http.get(url, { responseType: 'text' }).pipe(
         map((text) => {
-          const div = this.document.createElement('div');
-          div.innerHTML = text;
-          return div.querySelector('svg');
+          const svg = parseSvg(text);
+          if (!svg) console.warn(`Icon ${url} is not a well-formed SVG document and is not shown.`);
+          return svg ? this.document.importNode(svg, true) : null;
         }),
         shareReplay(1)
       );

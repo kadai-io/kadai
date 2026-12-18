@@ -16,19 +16,11 @@
  *
  */
 
-@font-face {
-  font-family: 'Material Icons';
-  font-style: normal;
-  font-weight: 400;
-  src: url(../assets/icons-fonts/MaterialIcons-Regular.eot); /* For IE6-8 */
-  src:
-    local('Material Icons'),
-    local('MaterialIcons-Regular'),
-    url(../assets/icons-fonts/MaterialIcons-Regular.woff2) format('woff2'),
-    url(../assets/icons-fonts/MaterialIcons-Regular.woff) format('woff'),
-    url(../assets/icons-fonts/MaterialIcons-Regular.ttf) format('truetype');
-}
-
+/*
+ * The 'Material Icons' @font-face is not declared here: it comes from the self-hosted `material-icons` npm
+ * package, which is part of the global "styles" in angular.json (like Roboto). They are listed there instead of
+ * being imported from SCSS because only then does the build list their licenses in 3rdpartylicenses.txt.
+ */
 .material-icons {
   font-family: 'Material Icons';
   font-weight: normal;
