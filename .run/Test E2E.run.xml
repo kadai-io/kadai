@@ -15,7 +15,7 @@
     <option name="workingDirectory" value="$PROJECT_DIR$/web"/>
     <option name="textRange"/>
     <option name="allNames"/>
-    <option name="specsDir" value="$PROJECT_DIR$/web/cypress/integration"/>
+    <option name="specsDir" value="$PROJECT_DIR$/web/cypress/e2e"/>
     <option name="specFile"/>
     <option name="testName"/>
     <option name="workingDirectory" value="file://$PROJECT_DIR$/web"/>
