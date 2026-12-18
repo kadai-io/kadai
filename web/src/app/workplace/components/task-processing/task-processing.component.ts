@@ -67,8 +67,9 @@ import { Classification } from 'app/shared/models/classification';
 export class TaskProcessingComponent implements OnInit, OnDestroy {
   routeSubscription!: Subscription;
   regex = /\${(.*?)}/g;
-  address = 'https://bing.com';
   link = signal<SafeResourceUrl | undefined>(undefined);
+  /** Why no application is shown for the opened Task. Undefined while loading and while an application is shown. */
+  noApplication = signal<'NOT_CONFIGURED' | 'UNRESOLVABLE' | undefined>(undefined);
   workbaskets = signal<Workbasket[]>([]);
   private workbasketService = inject(WorkbasketService);
   private classificationService = inject(ClassificationsService);
@@ -98,6 +99,8 @@ export class TaskProcessingComponent implements OnInit, OnDestroy {
           if (!id) {
             return EMPTY;
           }
+          // Nothing of the previously opened Task (iframe or empty state) may linger while the next one is loading.
+          this.resetApplication();
           return this.loadAndClaimTask(id).pipe(
             catchError((error) => {
               return EMPTY;
@@ -106,9 +109,8 @@ export class TaskProcessingComponent implements OnInit, OnDestroy {
         }),
         takeUntil(this.destroy$)
       )
-      .subscribe(({ task, classification }) => {
-        this.address = this.extractUrl(classification.applicationEntryPoint!) || `${this.address}?q=${task.name}`;
-        this.link.set(this.sanitizer.bypassSecurityTrustResourceUrl(this.address));
+      .subscribe(({ classification }) => {
+        this.showApplication(classification.applicationEntryPoint);
         this.getWorkbaskets();
       });
   }
@@ -186,25 +188,56 @@ export class TaskProcessingComponent implements OnInit, OnDestroy {
     }
   }
 
-  private extractUrl(url: string): string {
-    const me = this;
-    const extractedExpressions = url.match(this.regex);
-    if (!extractedExpressions) {
-      return url;
+  private resetApplication() {
+    this.link.set(undefined);
+    this.noApplication.set(undefined);
+  }
+
+  private showApplication(applicationEntryPoint: string | null | undefined) {
+    const entryPoint = applicationEntryPoint?.trim();
+    const url = entryPoint ? this.resolveApplicationUrl(entryPoint) : undefined;
+    this.link.set(url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : undefined);
+    if (url) {
+      this.noApplication.set(undefined);
+    } else {
+      this.noApplication.set(entryPoint ? 'UNRESOLVABLE' : 'NOT_CONFIGURED');
     }
-    let extractedUrl = url;
-    extractedExpressions.forEach((expression) => {
-      const parameter = expression.substring(2, expression.length - 1);
-      let objectValue: any = me;
-      parameter.split('.').forEach((property) => {
-        objectValue = this.getReflectiveProperty(objectValue, property);
-        if (isSignal(objectValue)) {
-          objectValue = objectValue();
-        }
-      });
-      extractedUrl = extractedUrl.replace(expression, objectValue);
+  }
+
+  /**
+   * Resolves the application entry point of a Classification to the URL that is shown in the iframe.
+   * Returns undefined if it cannot be resolved for the opened Task, so that nothing is loaded.
+   * Only the entry point (configured by an administrator) is logged, never any data of the Task.
+   */
+  private resolveApplicationUrl(entryPoint: string): string | undefined {
+    let url: string;
+    try {
+      url = this.extractUrl(entryPoint).trim();
+    } catch (error) {
+      console.error(`The application entry point "${entryPoint}" of the Classification could not be resolved:`, error);
+      return undefined;
+    }
+    if (!url) {
+      console.error(`The application entry point "${entryPoint}" of the Classification resolves to an empty URL.`);
+    }
+    return url || undefined;
+  }
+
+  /**
+   * Replaces every placeholder like ${task.taskId} of the URL with the value of the referenced property.
+   * Each value is URL-encoded, so that it cannot add URL delimiters (like '&', '#', '?' or '/') and is not interpreted
+   * again. Consequently, a placeholder cannot supply the scheme, host or path separators of the URL.
+   * Throws if a placeholder references a property of something that does not exist, e.g. ${task.primaryObjRef.value}
+   * of a Task without primary object reference.
+   */
+  private extractUrl(url: string): string {
+    return url.replace(this.regex, (_expression, parameter: string) => {
+      const value = parameter.split('.').reduce<any>((scope, property) => {
+        const propertyValue = this.getReflectiveProperty(scope, property);
+        return isSignal(propertyValue) ? propertyValue() : propertyValue;
+      }, this);
+      return value == null ? '' : encodeURIComponent(String(value));
     });
-    return extractedUrl;
   }
 
   private getReflectiveProperty(scope: any, property: string) {
