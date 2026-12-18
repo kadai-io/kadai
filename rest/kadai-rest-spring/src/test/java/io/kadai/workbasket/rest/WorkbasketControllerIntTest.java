@@ -65,8 +65,7 @@ class WorkbasketControllerIntTest {
   private String createdWorkbasketId;
 
   @Autowired
-  WorkbasketControllerIntTest(
-      RestHelper restHelper, RestClient restClient, JsonMapper jsonMapper) {
+  WorkbasketControllerIntTest(RestHelper restHelper, RestClient restClient, JsonMapper jsonMapper) {
     this.restHelper = restHelper;
     this.restClient = restClient;
     this.jsonMapper = jsonMapper;
@@ -78,8 +77,7 @@ class WorkbasketControllerIntTest {
       restClient
           .delete()
           .uri(restHelper.toUrl(RestEndpoints.URL_WORKBASKET_ID, createdWorkbasketId))
-          .headers(
-              headers -> headers.addAll(RestHelper.generateHeadersForUser("businessadmin")))
+          .headers(headers -> headers.addAll(RestHelper.generateHeadersForUser("businessadmin")))
           .retrieve()
           .toBodilessEntity();
     }
@@ -288,6 +286,32 @@ class WorkbasketControllerIntTest {
   }
 
   @Test
+  void should_ReturnBadRequest_When_CreatingWorkbasketInMasterDomain() {
+    HttpHeaders headers = RestHelper.generateHeadersForUser("businessadmin");
+    WorkbasketRepresentationModel request =
+        newWorkbasketRepresentation("master-" + UUID.randomUUID());
+    request.setDomain("");
+
+    ThrowingCallable httpCall =
+        () ->
+            restClient
+                .post()
+                .uri(restHelper.toUrl(RestEndpoints.URL_WORKBASKET))
+                .headers(httpHeaders -> httpHeaders.addAll(headers))
+                .body(request)
+                .retrieve()
+                .toEntity(WorkbasketRepresentationModel.class);
+
+    assertThatThrownBy(httpCall)
+        .isInstanceOf(HttpStatusCodeException.class)
+        .hasMessageContaining("INVALID_ARGUMENT")
+        .hasMessageContaining("master domain")
+        .extracting(HttpStatusCodeException.class::cast)
+        .extracting(HttpStatusCodeException::getStatusCode)
+        .isEqualTo(HttpStatus.BAD_REQUEST);
+  }
+
+  @Test
   void should_GenerateWorkbasketIdWhenOmitted() {
     HttpHeaders headers = RestHelper.generateHeadersForUser("businessadmin");
     WorkbasketRepresentationModel request =
@@ -315,8 +339,7 @@ class WorkbasketControllerIntTest {
   }
 
   @Test
-  void should_PreserveCreatedWhenOmittedAndRejectChangedCreated()
-      throws Exception {
+  void should_PreserveCreatedWhenOmittedAndRejectChangedCreated() throws Exception {
     HttpHeaders headers = RestHelper.generateHeadersForUser("businessadmin");
     WorkbasketRepresentationModel createRequest =
         newWorkbasketRepresentation("created-time-" + UUID.randomUUID());
@@ -418,8 +441,7 @@ class WorkbasketControllerIntTest {
     String accessItemsUrl =
         restHelper.toUrl(RestEndpoints.URL_WORKBASKET_ID_ACCESS_ITEMS, workbasketId);
 
-    WorkbasketAccessItemRepresentationModel newItem =
-        new WorkbasketAccessItemRepresentationModel();
+    WorkbasketAccessItemRepresentationModel newItem = new WorkbasketAccessItemRepresentationModel();
     newItem.setAccessId("rest-" + UUID.randomUUID());
     newItem.setWorkbasketKey("caller-supplied-key");
     WorkbasketAccessItemCollectionRepresentationModel firstResponse =

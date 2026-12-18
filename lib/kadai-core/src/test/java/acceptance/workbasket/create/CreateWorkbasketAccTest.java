@@ -18,6 +18,7 @@
 
 package acceptance.workbasket.create;
 
+import static io.kadai.common.api.SharedConstants.MASTER_DOMAIN;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -157,6 +158,23 @@ class CreateWorkbasketAccTest extends AbstractAccTest {
     workbasket.setOrgLevel1("company");
     ThrowingCallable call = () -> workbasketService.createWorkbasket(workbasket);
     assertThatThrownBy(call).isInstanceOf(DomainNotFoundException.class);
+  }
+
+  @WithAccessId(user = "businessadmin")
+  @Test
+  void should_ThrowException_When_WorkbasketIsCreatedInMasterDomain() {
+    WorkbasketService workbasketService = kadaiEngine.getWorkbasketService();
+
+    Workbasket workbasket = workbasketService.newWorkbasket("MASTER_DOMAIN_KEY", MASTER_DOMAIN);
+    workbasket.setName("Megabasket");
+    workbasket.setType(WorkbasketType.GROUP);
+    workbasket.setOrgLevel1("company");
+
+    assertThatThrownBy(() -> workbasketService.createWorkbasket(workbasket))
+        .isInstanceOf(InvalidArgumentException.class)
+        .hasMessageContaining("master domain");
+    assertThat(workbasketService.createWorkbasketQuery().keyIn("MASTER_DOMAIN_KEY").count())
+        .isZero();
   }
 
   @WithAccessId(user = "businessadmin")
