@@ -66,7 +66,8 @@ public interface WorkbasketService {
    * @param workbasket The {@linkplain Workbasket} to create
    * @return the created and inserted {@linkplain Workbasket}
    * @throws InvalidArgumentException If a required property of the {@linkplain Workbasket} is not
-   *     set.
+   *     set or its {@linkplain Workbasket#getDomain() domain} is the {@linkplain
+   *     io.kadai.common.api.SharedConstants#MASTER_DOMAIN master domain}.
    * @throws NotAuthorizedException if the current user is not member of role {@linkplain
    *     io.kadai.common.api.KadaiRole#ADMIN admin} or {@linkplain
    *     io.kadai.common.api.KadaiRole#BUSINESS_ADMIN business-admin}
