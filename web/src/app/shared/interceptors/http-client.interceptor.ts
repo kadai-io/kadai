@@ -38,7 +38,7 @@ interface ErrorNotification {
 const FALLBACK_NOTIFICATION: ErrorNotification = { key: 'FALLBACK', messageVariables: {} };
 
 // Requests that must not change anything on the server. Like Angular's own XSRF handling, they never carry the token.
-const SAFE_METHODS: ReadonlyArray<string> = ['GET', 'HEAD'];
+const SAFE_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD']);
 
 export const httpClientInterceptor: HttpInterceptorFn = (request: HttpRequest<unknown>, next: HttpHandlerFn) => {
   const tokenExtractor = inject(HttpXsrfTokenExtractor);
@@ -56,7 +56,7 @@ export const httpClientInterceptor: HttpInterceptorFn = (request: HttpRequest<un
     req = req.clone({ setHeaders: { 'Content-Type': 'application/hal+json' } });
   }
   const kadaiUrls = [runtimeConfigService.kadaiRestUrl, runtimeConfigService.kadaiLogoutUrl];
-  if (!SAFE_METHODS.includes(req.method) && isKadaiRequest(req.url, baseUri, kadaiUrls)) {
+  if (!SAFE_METHODS.has(req.method) && isKadaiRequest(req.url, baseUri, kadaiUrls)) {
     const token = tokenExtractor.getToken();
     if (token !== null) {
       req = req.clone({ setHeaders: { 'X-XSRF-TOKEN': token } });
@@ -79,21 +79,16 @@ export const httpClientInterceptor: HttpInterceptorFn = (request: HttpRequest<un
   );
 };
 
-// The XSRF token is a secret of the user's session and must not be handed to anyone but KADAI. Angular's own
-// XSRF handling skips every request to another origin. That does not cover the development setup, where the UI and
-// the REST API are on different ports of the same host (they share the cookie) and the REST API is configured as an
-// absolute URL. So the token is sent to (non-safe) requests
-//  - to the origin that serves the UI (this includes all relative URLs), and
-//  - to the configured KADAI endpoints, e.g. the REST API, which are compared by origin and path.
-// Everything else, including anything that cannot be parsed, is treated as foreign.
+// The XSRF token is a secret of the user's session and must not be handed to anyone but KADAI. Angular's own XSRF
+// handling already adds it to every same-origin request, which covers the REST API and the logout URL in a default
+// setup (both are relative URLs, also during development, where the dev server proxies them), and skips every other
+// origin. That also skips a REST API that is configured as an absolute URL on another origin, so the configured KADAI
+// endpoints get the token here, compared by origin and path. Everything else, including anything that cannot be
+// parsed, is treated as foreign.
 function isKadaiRequest(requestUrl: string, baseUri: string, kadaiUrls: string[]): boolean {
   const target = parseUrl(requestUrl, baseUri);
-  // URLs with an opaque origin (data:, blob:, ...) are never KADAI, not even if the page itself has one.
-  if (target === null || target.origin === 'null') {
+  if (target === null) {
     return false;
-  }
-  if (target.origin === new URL(baseUri).origin) {
-    return true;
   }
   return kadaiUrls.some((kadaiUrl) => {
     const endpoint = parseUrl(kadaiUrl, baseUri);
