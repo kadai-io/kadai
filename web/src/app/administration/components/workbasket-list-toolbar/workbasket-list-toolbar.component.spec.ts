@@ -23,6 +23,8 @@ import { Actions, ofActionDispatched, provideStore, Store } from '@ngxs/store';
 import { Observable, of } from 'rxjs';
 import { WorkbasketState } from 'app/shared/store/workbasket-store/workbasket.state';
 import { DomainService } from 'app/shared/services/domain/domain.service';
+import { DomainState } from 'app/shared/store/domain-store/domain.state';
+import { SelectDomain } from 'app/shared/store/domain-store/domain.actions';
 import { CreateWorkbasket } from 'app/shared/store/workbasket-store/workbasket.actions';
 import { Direction, Sorting, WorkbasketQuerySortParameter } from 'app/shared/models/sorting';
 import { ACTION } from 'app/shared/models/action';
@@ -32,8 +34,7 @@ import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const domainServiceMock: Partial<DomainService> = {
-  getDomains: vi.fn().mockResolvedValue(''),
-  getSelectedDomain: vi.fn().mockReturnValue(of('A'))
+  getDomains: vi.fn().mockReturnValue(of(['A']))
 };
 
 describe('WorkbasketListToolbarComponent', () => {
@@ -48,7 +49,7 @@ describe('WorkbasketListToolbarComponent', () => {
       imports: [WorkbasketListToolbarComponent],
       providers: [
         provideRouter([]),
-        provideStore([WorkbasketState, FilterState]),
+        provideStore([WorkbasketState, FilterState, DomainState]),
         {
           provide: DomainService,
           useValue: domainServiceMock
@@ -62,6 +63,7 @@ describe('WorkbasketListToolbarComponent', () => {
     debugElement = fixture.debugElement;
     component = fixture.debugElement.componentInstance;
     store = TestBed.inject(Store);
+    store.dispatch(new SelectDomain('A'));
     actions$ = TestBed.inject(Actions);
     store.reset({ ...store.snapshot(), workbasket: { ...store.snapshot().workbasket, action: ACTION.COPY } });
     fixture.detectChanges();

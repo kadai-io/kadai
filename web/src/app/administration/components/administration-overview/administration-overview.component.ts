@@ -17,9 +17,11 @@
  */
 
 import { Component, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterOutlet } from '@angular/router';
+import { PRIMARY_OUTLET, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Subject } from 'rxjs';
-import { DomainService } from 'app/shared/services/domain/domain.service';
+import { Store } from '@ngxs/store';
+import { DomainSelectors } from 'app/shared/store/domain-store/domain.selectors';
+import { SelectDomain } from 'app/shared/store/domain-store/domain.actions';
 import { takeUntil } from 'rxjs/operators';
 import { KadaiEngineService } from 'app/shared/services/kadai-engine/kadai-engine.service';
 import { MatTabLink, MatTabNav, MatTabNavPanel } from '@angular/material/tabs';
@@ -45,25 +47,20 @@ import { MatOption } from '@angular/material/core';
   ]
 })
 export class AdministrationOverviewComponent {
+  private store = inject(Store);
   selectedTab = signal('');
-  domains = signal<string[]>([]);
-  selectedDomain = signal('');
+  domains = this.store.selectSignal(DomainSelectors.domains);
+  selectedDomain = this.store.selectSignal(DomainSelectors.selectedDomain);
   destroy$ = new Subject<void>();
   routingAccess = signal(false);
   private router = inject(Router);
-  private domainService = inject(DomainService);
   private kadaiEngineService = inject(KadaiEngineService);
 
   constructor() {
     const router = this.router;
 
-    router.events.pipe(takeUntil(this.destroy$)).subscribe((e) => {
-      const urlPaths = this.router.url.split('/');
-      if (this.router.url.includes('detail')) {
-        this.selectedTab.set(urlPaths[urlPaths.length - 2]);
-      } else {
-        this.selectedTab.set(urlPaths[urlPaths.length - 1]);
-      }
+    router.events.pipe(takeUntil(this.destroy$)).subscribe(() => {
+      this.selectedTab.set(this.tabOf(this.router.url));
     });
 
     this.kadaiEngineService
@@ -72,23 +69,16 @@ export class AdministrationOverviewComponent {
       .subscribe((value) => {
         this.routingAccess.set(value);
       });
-
-    this.domainService
-      .getDomains()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((domains) => {
-        this.domains.set(domains);
-      });
-
-    this.domainService
-      .getSelectedDomain()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((domain) => {
-        this.selectedDomain.set(domain);
-      });
   }
 
   switchDomain(domain: string) {
-    this.domainService.switchDomain(domain);
+    this.store.dispatch(new SelectDomain(domain));
+  }
+
+  // the path segment after administration, so query params, detail outlets and ids don't matter
+  private tabOf(url: string): string {
+    const segments = this.router.parseUrl(url).root.children[PRIMARY_OUTLET]?.segments ?? [];
+    const index = segments.findIndex((segment) => segment.path === 'administration');
+    return index === -1 ? '' : (segments[index + 1]?.path ?? '');
   }
 }

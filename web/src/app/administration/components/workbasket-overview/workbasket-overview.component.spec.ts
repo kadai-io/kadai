@@ -20,25 +20,22 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { WorkbasketOverviewComponent } from './workbasket-overview.component';
 import { DebugElement } from '@angular/core';
 import { Actions, ofActionCompleted, ofActionDispatched, provideStore, Store } from '@ngxs/store';
-import { Observable, of } from 'rxjs';
+import { DomainState } from 'app/shared/store/domain-store/domain.state';
+import { firstValueFrom, Observable, of } from 'rxjs';
 import { WorkbasketState } from 'app/shared/store/workbasket-store/workbasket.state';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { CreateWorkbasket, SelectWorkbasket } from 'app/shared/store/workbasket-store/workbasket.actions';
-import { take } from 'rxjs/operators';
 import { FilterState } from 'app/shared/store/filter-store/filter.state';
 import { EngineConfigurationState } from 'app/shared/store/engine-configuration-store/engine-configuration.state';
-import { engineConfigurationMock } from 'app/shared/store/mock-data/mock-store';
+import { engineConfigurationMock, workbasketReadStateMock } from 'app/shared/store/mock-data/mock-store';
+import { ACTION } from 'app/shared/models/action';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mockActivatedRoute = {
+const mockActivatedRoute: { url: unknown; children: unknown[] } = {
   url: of([{ path: 'foobar' }]),
-  firstChild: {
-    params: of({
-      id: 'new-workbasket'
-    })
-  }
+  children: [{ outlet: 'detail', snapshot: { params: { id: 'new-workbasket' } } }]
 };
 
 describe('WorkbasketOverviewComponent', () => {
@@ -52,7 +49,7 @@ describe('WorkbasketOverviewComponent', () => {
     await TestBed.configureTestingModule({
       imports: [WorkbasketOverviewComponent],
       providers: [
-        provideStore([WorkbasketState, FilterState, EngineConfigurationState]),
+        provideStore([WorkbasketState, FilterState, EngineConfigurationState, DomainState]),
         provideNoopAnimations(),
         {
           provide: ActivatedRoute,
@@ -69,7 +66,8 @@ describe('WorkbasketOverviewComponent', () => {
     store = TestBed.inject(Store);
     store.reset({
       ...store.snapshot(),
-      engineConfiguration: engineConfigurationMock
+      engineConfiguration: engineConfigurationMock,
+      domain: { domains: ['A'], selectedDomain: 'A' }
     });
     actions$ = TestBed.inject(Actions);
     fixture.detectChanges();
@@ -84,12 +82,39 @@ describe('WorkbasketOverviewComponent', () => {
   });
 
   it('should display details when params id exists', async () => {
-    actions$.pipe(ofActionCompleted(CreateWorkbasket), take(1)).subscribe(() => {
-      expect(component.routerParams.id).toMatch('new-workbasket');
-      expect(component.showDetail).toBeTruthy();
-      expect(debugElement.nativeElement.querySelector('kadai-administration-workbasket-details')).toBeTruthy();
-    });
+    store.reset({ ...store.snapshot(), workbasket: workbasketReadStateMock });
+    const created = firstValueFrom(actions$.pipe(ofActionCompleted(CreateWorkbasket)));
     component.ngOnInit();
+    await created;
+    fixture.detectChanges();
+
+    expect(component.routerParams.id).toMatch('new-workbasket');
+    expect(component.showDetail()).toBe(true);
+    expect(debugElement.nativeElement.querySelector('kadai-administration-workbasket-details')).toBeTruthy();
+  });
+
+  it('should show an unsaved new workbasket in the url again when coming back to the workbaskets', () => {
+    const navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    store.reset({
+      ...store.snapshot(),
+      workbasket: { ...workbasketReadStateMock, selectedWorkbasket: {}, action: ACTION.CREATE }
+    });
+    const url = mockActivatedRoute.url;
+    mockActivatedRoute.url = of([{ path: 'workbaskets' }]);
+    component.ngOnInit();
+    mockActivatedRoute.url = url;
+    expect(navigateSpy).toHaveBeenCalledWith(
+      ['/kadai/administration/workbaskets', { outlets: { detail: ['new-workbasket'] } }],
+      { queryParamsHandling: 'merge' }
+    );
+  });
+
+  it('should not create a new workbasket over one that is being copied', () => {
+    store.reset({ ...store.snapshot(), workbasket: { ...workbasketReadStateMock, action: ACTION.COPY } });
+    let actionDispatched = false;
+    actions$.pipe(ofActionDispatched(CreateWorkbasket)).subscribe(() => (actionDispatched = true));
+    component.ngOnInit();
+    expect(actionDispatched).toBe(false);
   });
 
   it('should not display workbasket-details', () => {
@@ -199,9 +224,7 @@ describe('WorkbasketOverviewComponent', () => {
 
 const mockActivatedRouteAlternativeId = {
   url: of([{ path: 'foobar' }]),
-  firstChild: {
-    params: of({ id: '101' })
-  }
+  children: [{ outlet: 'detail', snapshot: { params: { id: '101' } } }]
 };
 
 describe('WorkbasketOverviewComponent Alternative Params ID', () => {
@@ -214,7 +237,7 @@ describe('WorkbasketOverviewComponent Alternative Params ID', () => {
     await TestBed.configureTestingModule({
       imports: [WorkbasketOverviewComponent],
       providers: [
-        provideStore([WorkbasketState, FilterState]),
+        provideStore([WorkbasketState, FilterState, DomainState]),
         { provide: ActivatedRoute, useValue: mockActivatedRouteAlternativeId },
 
         provideHttpClientTesting()
@@ -223,6 +246,7 @@ describe('WorkbasketOverviewComponent Alternative Params ID', () => {
     fixture = TestBed.createComponent(WorkbasketOverviewComponent);
     component = fixture.debugElement.componentInstance;
     store = TestBed.inject(Store);
+    store.reset({ ...store.snapshot(), domain: { domains: ['A'], selectedDomain: 'A' } });
     actions$ = TestBed.inject(Actions);
     fixture.detectChanges();
   });
@@ -233,5 +257,16 @@ describe('WorkbasketOverviewComponent Alternative Params ID', () => {
     actions$.pipe(ofActionDispatched(SelectWorkbasket)).subscribe(() => (actionDispatched = true));
     component.ngOnInit();
     expect(actionDispatched).toBe(true);
+  });
+
+  it('should not select the workbasket again when the state navigated to the one it selected', () => {
+    store.reset({
+      ...store.snapshot(),
+      workbasket: { ...workbasketReadStateMock, selectedWorkbasket: { workbasketId: '101' } }
+    });
+    let actionDispatched = false;
+    actions$.pipe(ofActionDispatched(SelectWorkbasket)).subscribe(() => (actionDispatched = true));
+    component.ngOnInit();
+    expect(actionDispatched).toBe(false);
   });
 });

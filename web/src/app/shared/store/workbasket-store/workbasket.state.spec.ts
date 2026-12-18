@@ -49,6 +49,8 @@ import { WorkbasketService } from 'app/shared/services/workbasket/workbasket.ser
 import { NotificationService } from 'app/shared/services/notifications/notification.service';
 import { RequestInProgressService } from 'app/shared/services/request-in-progress/request-in-progress.service';
 import { DomainService } from 'app/shared/services/domain/domain.service';
+import { DomainState } from 'app/shared/store/domain-store/domain.state';
+import { SelectDomain } from 'app/shared/store/domain-store/domain.actions';
 import { ACTION } from 'app/shared/models/action';
 import { WorkbasketComponent } from 'app/administration/models/workbasket-component';
 import { Side } from 'app/administration/models/workbasket-distribution-enums';
@@ -57,7 +59,7 @@ import { WorkbasketQueryFilterParameter } from 'app/shared/models/workbasket-que
 import { Direction, WorkbasketQuerySortParameter } from 'app/shared/models/sorting';
 import { QueryPagingParameter } from 'app/shared/models/query-paging-parameter';
 import { selectedWorkbasketMock, workbasketAccessItemsMock } from 'app/shared/store/mock-data/mock-store';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, DefaultUrlSerializer, NavigationEnd, Router, UrlTree } from '@angular/router';
 
 const mockWorkbasket = selectedWorkbasketMock;
 
@@ -100,7 +102,21 @@ describe('WorkbasketState', () => {
   let notificationServiceMock: Partial<NotificationService>;
   let requestInProgressServiceMock: Partial<RequestInProgressService>;
   let domainServiceMock: Partial<DomainService>;
-  let locationMock: Partial<Location>;
+  let routerMock: {
+    url: string;
+    navigate: ReturnType<typeof vi.fn>;
+    currentNavigation: ReturnType<typeof vi.fn>;
+    parseUrl: (url: string) => UrlTree;
+    events: Subject<unknown>;
+  };
+
+  const createRouterMock = (url: string) => ({
+    url,
+    navigate: vi.fn().mockResolvedValue(true),
+    currentNavigation: vi.fn().mockReturnValue(null),
+    parseUrl: (value: string) => new DefaultUrlSerializer().parse(value),
+    events: new Subject<unknown>()
+  });
 
   beforeEach(async () => {
     workbasketServiceMock = {
@@ -126,24 +142,20 @@ describe('WorkbasketState', () => {
     };
 
     domainServiceMock = {
-      getSelectedDomain: vi.fn().mockReturnValue(of('DOMAIN_A')),
-      getSelectedDomainValue: vi.fn().mockReturnValue('DOMAIN_A'),
-      domainChangedComplete: vi.fn()
+      getDomains: vi.fn().mockReturnValue(of(['DOMAIN_A']))
     };
 
-    locationMock = {
-      path: vi.fn().mockReturnValue('/workbaskets/(detail:WBI:001)?tab=information'),
-      go: vi.fn()
-    };
+    routerMock = createRouterMock('/kadai/administration/workbaskets/(detail:WBI:001)?tab=information');
 
     await TestBed.configureTestingModule({
-      imports: [NgxsModule.forRoot([WorkbasketState, FilterState])],
+      imports: [NgxsModule.forRoot([WorkbasketState, FilterState, DomainState])],
       providers: [
         { provide: WorkbasketService, useValue: workbasketServiceMock },
         { provide: NotificationService, useValue: notificationServiceMock },
         { provide: RequestInProgressService, useValue: requestInProgressServiceMock },
         { provide: DomainService, useValue: domainServiceMock },
-        { provide: Location, useValue: locationMock },
+        { provide: Router, useValue: routerMock },
+        { provide: Location, useValue: { path: () => '' } },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -157,6 +169,7 @@ describe('WorkbasketState', () => {
 
     store.reset({
       ...store.snapshot(),
+      domain: { domains: ['DOMAIN_A'], selectedDomain: 'DOMAIN_A' },
       workbasket: { ...initialWorkbasketState }
     });
   });
@@ -210,73 +223,97 @@ describe('WorkbasketState', () => {
       const state = store.snapshot().workbasket;
       expect(state.selectedWorkbasket).toBeUndefined();
       expect(state.action).toBe(ACTION.READ);
-      expect(locationMock.go).toHaveBeenCalled();
+      expect(routerMock.navigate).toHaveBeenCalledWith(['/kadai/administration/workbaskets'], {
+        queryParams: { tab: null },
+        queryParamsHandling: 'merge'
+      });
     });
 
     it('should not change the url outside the workbaskets', async () => {
-      (locationMock.path as ReturnType<typeof vi.fn>).mockReturnValue('/kadai/administration/classifications');
+      routerMock.url = '/kadai/administration/classifications';
 
       await store.dispatch(new DeselectWorkbasket()).toPromise();
 
       expect(store.snapshot().workbasket.selectedWorkbasket).toBeUndefined();
-      expect(locationMock.go).not.toHaveBeenCalled();
+      expect(routerMock.navigate).not.toHaveBeenCalled();
+    });
+
+    it('should wait for a running navigation before navigating', async () => {
+      routerMock.currentNavigation.mockReturnValue({});
+
+      await store.dispatch(new DeselectWorkbasket()).toPromise();
+      expect(routerMock.navigate).not.toHaveBeenCalled();
+
+      routerMock.currentNavigation.mockReturnValue(null);
+      routerMock.events.next(
+        new NavigationEnd(1, '/kadai/administration/workbaskets', '/kadai/administration/workbaskets')
+      );
+      expect(routerMock.navigate).toHaveBeenCalledWith(['/kadai/administration/workbaskets'], {
+        queryParams: { tab: null },
+        queryParamsHandling: 'merge'
+      });
     });
   });
 
   describe('domain switch', () => {
-    let selectedDomain$: Subject<string>;
-
-    beforeEach(async () => {
-      selectedDomain$ = new Subject<string>();
-      (domainServiceMock.getSelectedDomain as ReturnType<typeof vi.fn>).mockReturnValue(selectedDomain$);
-      await store.dispatch({ type: '[Workbasket] Initializing state' }).toPromise();
-    });
-
     it('should deselect the workbasket when switching to a domain it does not belong to', () => {
-      selectedDomain$.next('A');
+      store.dispatch(new SelectDomain('A'));
       store.reset({
         ...store.snapshot(),
         workbasket: { ...store.snapshot().workbasket, selectedWorkbasket: { workbasketId: 'WBI:1', domain: 'A' } }
       });
 
-      selectedDomain$.next('B');
+      store.dispatch(new SelectDomain('B'));
 
       expect(store.snapshot().workbasket.selectedWorkbasket).toBeUndefined();
     });
 
     it('should deselect a new workbasket being created when switching the domain', () => {
-      selectedDomain$.next('A');
+      store.dispatch(new SelectDomain('A'));
       store.reset({
         ...store.snapshot(),
         workbasket: { ...store.snapshot().workbasket, selectedWorkbasket: { domain: 'A' }, action: ACTION.CREATE }
       });
 
-      selectedDomain$.next('B');
+      store.dispatch(new SelectDomain('B'));
+
+      expect(store.snapshot().workbasket.selectedWorkbasket).toBeUndefined();
+      expect(store.snapshot().workbasket.action).toBe(ACTION.READ);
+    });
+
+    it('should deselect a new workbasket of the master domain when switching the domain', () => {
+      store.dispatch(new SelectDomain(''));
+      store.reset({
+        ...store.snapshot(),
+        workbasket: { ...store.snapshot().workbasket, selectedWorkbasket: { domain: '' }, action: ACTION.CREATE }
+      });
+
+      store.dispatch(new SelectDomain('A'));
 
       expect(store.snapshot().workbasket.selectedWorkbasket).toBeUndefined();
       expect(store.snapshot().workbasket.action).toBe(ACTION.READ);
     });
 
     it('should keep the workbasket when switching to the domain it belongs to', () => {
-      selectedDomain$.next('A');
+      store.dispatch(new SelectDomain('A'));
       store.reset({
         ...store.snapshot(),
         workbasket: { ...store.snapshot().workbasket, selectedWorkbasket: { workbasketId: 'WBI:1', domain: 'B' } }
       });
 
-      selectedDomain$.next('B');
+      store.dispatch(new SelectDomain('B'));
 
       expect(store.snapshot().workbasket.selectedWorkbasket.workbasketId).toBe('WBI:1');
     });
 
     it('should keep the workbasket when the current domain is emitted again', () => {
-      selectedDomain$.next('A');
+      store.dispatch(new SelectDomain('A'));
       store.reset({
         ...store.snapshot(),
         workbasket: { ...store.snapshot().workbasket, selectedWorkbasket: { workbasketId: 'WBI:1', domain: 'B' } }
       });
 
-      selectedDomain$.next('A');
+      store.dispatch(new SelectDomain('A'));
 
       expect(store.snapshot().workbasket.selectedWorkbasket.workbasketId).toBe('WBI:1');
     });
@@ -287,7 +324,7 @@ describe('WorkbasketState', () => {
         workbasket: { ...store.snapshot().workbasket, selectedWorkbasket: { workbasketId: 'WBI:1', domain: 'B' } }
       });
 
-      selectedDomain$.next('A');
+      store.dispatch(new SelectDomain('A'));
 
       expect(store.snapshot().workbasket.selectedWorkbasket.workbasketId).toBe('WBI:1');
     });
@@ -296,13 +333,13 @@ describe('WorkbasketState', () => {
       const actions$ = TestBed.inject(Actions);
       let actionDispatched = false;
       actions$.pipe(ofActionDispatched(DeselectWorkbasket)).subscribe(() => (actionDispatched = true));
-      selectedDomain$.next('A');
+      store.dispatch(new SelectDomain('A'));
       store.reset({
         ...store.snapshot(),
         workbasket: { ...store.snapshot().workbasket, selectedWorkbasket: undefined }
       });
 
-      selectedDomain$.next('B');
+      store.dispatch(new SelectDomain('B'));
 
       expect(actionDispatched).toBe(false);
     });
@@ -360,10 +397,21 @@ describe('WorkbasketState', () => {
       expect(state.selectedComponent).toBe(WorkbasketComponent.DISTRIBUTION_TARGETS);
     });
 
-    it('should update location when selecting INFORMATION component', async () => {
+    it('should update the tab in the url when selecting INFORMATION component', async () => {
       await store.dispatch(new SelectComponent(WorkbasketComponent.INFORMATION)).toPromise();
 
-      expect(locationMock.go).toHaveBeenCalled();
+      expect(routerMock.navigate).toHaveBeenCalledWith([], {
+        queryParams: { tab: 'information' },
+        queryParamsHandling: 'merge'
+      });
+    });
+
+    it('should not add a tab to a url without one', async () => {
+      routerMock.url = '/kadai/administration/workbaskets';
+
+      await store.dispatch(new SelectComponent(WorkbasketComponent.ACCESS_ITEMS)).toPromise();
+
+      expect(routerMock.navigate).not.toHaveBeenCalled();
     });
   });
 
@@ -505,6 +553,22 @@ describe('WorkbasketState', () => {
       expect(workbasketServiceMock.getWorkBasketsSummary).toHaveBeenCalled();
       const state = store.snapshot().workbasket;
       expect(state.paginatedWorkbasketsSummary).toEqual(mockAvailableDistributionTargets);
+    });
+
+    it('should not let an outdated response overwrite a newer one', () => {
+      const getSummary = workbasketServiceMock.getWorkBasketsSummary as ReturnType<typeof vi.fn>;
+      const outdatedResponse$ = new Subject<any>();
+      const newerResponse = { workbaskets: [{ workbasketId: 'WBI:NEW' }], _links: {} };
+      getSummary.mockReturnValueOnce(outdatedResponse$).mockReturnValueOnce(of(newerResponse));
+
+      const sortParam = { 'sort-by': WorkbasketQuerySortParameter.NAME, order: Direction.ASC };
+      const pageParam: QueryPagingParameter = { page: 1, 'page-size': 10 };
+
+      store.dispatch(new GetWorkbasketsSummary(true, {}, sortParam, pageParam));
+      store.dispatch(new GetWorkbasketsSummary(true, { domain: ['DOMAIN_A'] }, sortParam, pageParam));
+      outdatedResponse$.next({ workbaskets: [{ workbasketId: 'WBI:OLD' }], _links: {} });
+
+      expect(store.snapshot().workbasket.paginatedWorkbasketsSummary).toEqual(newerResponse);
     });
 
     it('should set paginatedWorkbasketsSummary to undefined before fetching', async () => {
@@ -830,21 +894,20 @@ describe('WorkbasketState', () => {
       notificationServiceMock = { showSuccess: vi.fn(), showError: vi.fn() };
       requestInProgressServiceMock = { setRequestInProgress: vi.fn() };
       domainServiceMock = {
-        getSelectedDomain: vi.fn().mockReturnValue(of('DOMAIN_A')),
-        getSelectedDomainValue: vi.fn().mockReturnValue('DOMAIN_A'),
-        domainChangedComplete: vi.fn()
+        getDomains: vi.fn().mockReturnValue(of(['DOMAIN_A']))
       };
-      locationMock = { path: vi.fn().mockReturnValue('/foo'), go: vi.fn() };
+      routerMock = createRouterMock('/foo');
 
       TestBed.resetTestingModule();
       await TestBed.configureTestingModule({
-        imports: [NgxsModule.forRoot([WorkbasketState, FilterState])],
+        imports: [NgxsModule.forRoot([WorkbasketState, FilterState, DomainState])],
         providers: [
           { provide: WorkbasketService, useValue: workbasketServiceMock },
           { provide: NotificationService, useValue: notificationServiceMock },
           { provide: RequestInProgressService, useValue: requestInProgressServiceMock },
           { provide: DomainService, useValue: domainServiceMock },
-          { provide: Location, useValue: locationMock },
+          { provide: Router, useValue: routerMock },
+          { provide: Location, useValue: { path: () => '' } },
           {
             provide: ActivatedRoute,
             useValue: { queryParams: paramsSubject.asObservable() }
@@ -926,7 +989,10 @@ describe('WorkbasketState', () => {
 
       await store.dispatch(new SelectWorkbasket('WBI:AI')).toPromise();
 
-      expect(locationMock.go).toHaveBeenCalled();
+      expect(routerMock.navigate).toHaveBeenCalledWith(
+        ['/kadai/administration/workbaskets', { outlets: { detail: ['WBI:AI'] } }],
+        { queryParams: { tab: 'access-items' }, queryParamsHandling: 'merge' }
+      );
     });
 
     it('should set path to distribution-targets when state.selectedComponent is DISTRIBUTION_TARGETS', async () => {
@@ -939,7 +1005,10 @@ describe('WorkbasketState', () => {
 
       await store.dispatch(new SelectWorkbasket('WBI:DT')).toPromise();
 
-      expect(locationMock.go).toHaveBeenCalled();
+      expect(routerMock.navigate).toHaveBeenCalledWith(
+        ['/kadai/administration/workbaskets', { outlets: { detail: ['WBI:DT'] } }],
+        { queryParams: { tab: 'distribution-targets' }, queryParamsHandling: 'merge' }
+      );
     });
   });
 

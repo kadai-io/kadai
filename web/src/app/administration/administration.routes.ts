@@ -17,16 +17,44 @@
  */
 
 import { inject } from '@angular/core';
-import { Routes } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Params, Router, Routes } from '@angular/router';
 
-import { catchError, map } from 'rxjs/operators';
-import { of } from 'rxjs';
-import { DomainService } from 'app/shared/services/domain/domain.service';
+import { catchError, distinctUntilChanged, filter, map, startWith, take } from 'rxjs/operators';
+import { Observable, of } from 'rxjs';
+import { Store } from '@ngxs/store';
+import { FetchDomains } from 'app/shared/store/domain-store/domain.actions';
+
+export const WORKBASKETS_URL = '/kadai/administration/workbaskets';
+export const CLASSIFICATIONS_URL = '/kadai/administration/classifications';
+
+// the detail outlet comes and goes with the navigations, so its params are read from the route tree after each one
+export function detailOutletParams(route: ActivatedRoute, router: Router): Observable<Params> {
+  return router.events.pipe(
+    filter((event) => event instanceof NavigationEnd),
+    startWith(undefined),
+    map(() => route.children.find((child) => child.outlet === 'detail')?.snapshot.params ?? {}),
+    distinctUntilChanged((previous, current) => previous['id'] === current['id'])
+  );
+}
+
+// a navigation started while another one runs would cancel it, so it waits until the running one ended
+export function whenNoNavigationRuns(router: Router, navigate: () => void): void {
+  if (!router.currentNavigation()) {
+    navigate();
+    return;
+  }
+  router.events
+    .pipe(
+      filter((event) => event instanceof NavigationEnd),
+      take(1)
+    )
+    .subscribe(() => navigate());
+}
 
 const domainGuard = () => {
-  const domainService = inject(DomainService);
+  const store = inject(Store);
 
-  return domainService.getDomains().pipe(
+  return store.dispatch(new FetchDomains()).pipe(
     map(() => true),
     catchError(() => {
       return of(false);

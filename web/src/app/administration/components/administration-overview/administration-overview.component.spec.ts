@@ -21,14 +21,16 @@ import { AdministrationOverviewComponent } from './administration-overview.compo
 import { DomainService } from 'app/shared/services/domain/domain.service';
 import { KadaiEngineService } from 'app/shared/services/kadai-engine/kadai-engine.service';
 import { of } from 'rxjs';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { NgxsModule, Store } from '@ngxs/store';
+import { By } from '@angular/platform-browser';
+import { MatSelect } from '@angular/material/select';
+import { DomainState } from 'app/shared/store/domain-store/domain.state';
 
 const domainServiceSpy: Partial<DomainService> = {
-  getDomains: vi.fn().mockReturnValue(of(['domain a', 'domain b'])),
-  getSelectedDomain: vi.fn().mockReturnValue(of('domain a')),
-  switchDomain: vi.fn()
+  getDomains: vi.fn().mockReturnValue(of(['domain a', 'domain b']))
 };
 
 const kadaiEngineServiceSpy = {
@@ -38,11 +40,16 @@ const kadaiEngineServiceSpy = {
 describe('AdministrationOverviewComponent', () => {
   let component: AdministrationOverviewComponent;
   let fixture: ComponentFixture<AdministrationOverviewComponent>;
+  let store: Store;
+
+  const setDomains = (domains: string[], selectedDomain = domains[0]) => {
+    store.reset({ ...store.snapshot(), domain: { domains, selectedDomain } });
+  };
 
   beforeEach(async () => {
     vi.clearAllMocks();
     await TestBed.configureTestingModule({
-      imports: [AdministrationOverviewComponent],
+      imports: [AdministrationOverviewComponent, NgxsModule.forRoot([DomainState])],
       providers: [
         { provide: DomainService, useValue: domainServiceSpy },
         { provide: KadaiEngineService, useValue: kadaiEngineServiceSpy },
@@ -53,6 +60,8 @@ describe('AdministrationOverviewComponent', () => {
   });
 
   beforeEach(() => {
+    store = TestBed.inject(Store);
+    setDomains(['domain a', 'domain b']);
     fixture = TestBed.createComponent(AdministrationOverviewComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -75,13 +84,11 @@ describe('AdministrationOverviewComponent', () => {
     expect(domainElem.textContent).toMatch('domain a');
   });
 
-  it('should call getDomains on init and populate domains', () => {
-    expect(domainServiceSpy.getDomains).toHaveBeenCalled();
+  it('should show the domains from the store', () => {
     expect(component.domains()).toEqual(['domain a', 'domain b']);
   });
 
-  it('should call getSelectedDomain on init and set selectedDomain', () => {
-    expect(domainServiceSpy.getSelectedDomain).toHaveBeenCalled();
+  it('should show the selected domain from the store', () => {
     expect(component.selectedDomain()).toBe('domain a');
   });
 
@@ -90,9 +97,9 @@ describe('AdministrationOverviewComponent', () => {
     expect(component.routingAccess()).toBe(false);
   });
 
-  it('should call switchDomain when switchDomain is invoked', () => {
+  it('should select the domain in the store when switchDomain is invoked', () => {
     component.switchDomain('domain b');
-    expect(domainServiceSpy.switchDomain).toHaveBeenCalledWith('domain b');
+    expect(component.selectedDomain()).toBe('domain b');
   });
 
   it('should set routingAccess to true when routing rules enabled', async () => {
@@ -118,17 +125,39 @@ describe('AdministrationOverviewComponent', () => {
   });
 
   it('should show MASTER DOMAIN when domain is empty string', () => {
-    component.domains.set(['']);
+    setDomains(['']);
     fixture.detectChanges();
     expect(component.domains()).toContain('');
     expect(component.domains()[0] ? component.domains()[0] : 'MASTER DOMAIN').toBe('MASTER DOMAIN');
   });
 
   it('should show domain name when domain is non-empty', () => {
-    component.domains.set(['DOMAIN_A']);
+    setDomains(['DOMAIN_A']);
     fixture.detectChanges();
     expect(component.domains()).toContain('DOMAIN_A');
     expect(component.domains()[0] ? component.domains()[0] : 'MASTER DOMAIN').toBe('DOMAIN_A');
+  });
+
+  it('should pick the tab from the url without its query params', async () => {
+    await TestBed.inject(Router).navigateByUrl('/kadai/administration/workbaskets?domain=DOMAIN_A');
+    expect(component.selectedTab()).toBe('workbaskets');
+  });
+
+  it('should pick the tab from the url of a selected classification', async () => {
+    await TestBed.inject(Router).navigateByUrl('/kadai/administration/classifications/CLI:1?domain=');
+    expect(component.selectedTab()).toBe('classifications');
+  });
+
+  it('should pick the tab from the url of a workbasket opened in the detail outlet', async () => {
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'url', 'get').mockReturnValue('/kadai/administration/workbaskets/(detail:WBI:1)?domain=DOMAIN_A');
+    await router.navigateByUrl('/kadai/administration/workbaskets');
+    expect(component.selectedTab()).toBe('workbaskets');
+  });
+
+  it('should not pick a tab outside administration', async () => {
+    await TestBed.inject(Router).navigateByUrl('/kadai/workplace');
+    expect(component.selectedTab()).toBe('');
   });
 
   it('should set selectedTab to "workbaskets" when Workbaskets link is clicked', () => {
@@ -170,10 +199,8 @@ describe('AdministrationOverviewComponent', () => {
     expect(component.selectedTab()).toBe('task-routing');
   });
 
-  it('should call switchDomain when a mat-option is clicked', () => {
-    component.domains.set(['domain a', 'domain b']);
-    fixture.detectChanges();
-    component.switchDomain('domain b');
-    expect(domainServiceSpy.switchDomain).toHaveBeenCalledWith('domain b');
+  it('should select the domain in the store on every selection change, also one made with the keyboard', () => {
+    fixture.debugElement.query(By.directive(MatSelect)).triggerEventHandler('selectionChange', { value: 'domain b' });
+    expect(store.snapshot().domain.selectedDomain).toBe('domain b');
   });
 });

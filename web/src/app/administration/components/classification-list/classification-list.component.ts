@@ -18,7 +18,7 @@
 
 import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
-import { map, takeUntil } from 'rxjs/operators';
+import { filter, map, takeUntil } from 'rxjs/operators';
 import { Actions, ofActionCompleted, ofActionDispatched, Store } from '@ngxs/store';
 
 import { ImportExportService } from 'app/administration/services/import-export.service';
@@ -26,11 +26,13 @@ import { ImportExportService } from 'app/administration/services/import-export.s
 import { KadaiType } from 'app/shared/models/kadai-type';
 import { EngineConfigurationSelectors } from 'app/shared/store/engine-configuration-store/engine-configuration.selectors';
 import { ClassificationSelectors } from 'app/shared/store/classification-store/classification.selectors';
-import { AsyncPipe, Location } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
+import { Router } from '@angular/router';
+import { CLASSIFICATIONS_URL } from 'app/administration/administration.routes';
 import { ClassificationCategoryImages } from 'app/shared/models/customisation';
 
 import { CreateClassification, GetClassifications } from 'app/shared/store/classification-store/classification.actions';
-import { DomainService } from 'app/shared/services/domain/domain.service';
+import { DomainSelectors } from 'app/shared/store/domain-store/domain.selectors';
 import { ClassificationSummary } from 'app/shared/models/classification-summary';
 import { RequestInProgressService } from 'app/shared/services/request-in-progress/request-in-progress.service';
 import { Pair } from 'app/shared/models/pair';
@@ -83,9 +85,8 @@ export class ClassificationListComponent implements OnInit, OnDestroy {
   );
   destroy$ = new Subject<void>();
   classifications = signal<ClassificationSummary[]>([]);
-  private location = inject(Location);
+  private router = inject(Router);
   private importExportService = inject(ImportExportService);
-  private domainService = inject(DomainService);
   private requestInProgressService = inject(RequestInProgressService);
   private store = inject(Store);
   private ngxsActions$ = inject(Actions);
@@ -123,18 +124,22 @@ export class ClassificationListComponent implements OnInit, OnDestroy {
         this.store.dispatch(new GetClassifications());
       });
 
-    // needed, so that the list updates, when domain gets changed (could be placed anywhere and should be removed, when domain is in store)
-    this.domainService
-      .getSelectedDomain()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((domain) => {
-        this.store.dispatch(GetClassifications);
+    this.store
+      .select(DomainSelectors.selectedDomain)
+      .pipe(
+        filter((domain): domain is string => domain !== undefined),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(() => {
+        this.store.dispatch(new GetClassifications());
       });
   }
 
   addClassification() {
     this.store.dispatch(new CreateClassification());
-    this.location.go(this.location.path().replace(/(classifications).*/g, 'classifications/new-classification'));
+    this.router.navigate([CLASSIFICATIONS_URL, { outlets: { detail: ['new-classification'] } }], {
+      queryParamsHandling: 'merge'
+    });
   }
 
   getCategoryIcon(category: string): Observable<Pair<string, string>> {
