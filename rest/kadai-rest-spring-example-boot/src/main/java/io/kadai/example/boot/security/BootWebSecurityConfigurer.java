@@ -21,6 +21,7 @@ package io.kadai.example.boot.security;
 import static io.kadai.common.rest.ldap.LdapConfiguration.KADAI_LDAP_CONTEXT_SOURCE;
 
 import io.kadai.common.rest.SpringSecurityToJaasFilter;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -48,12 +49,44 @@ import org.springframework.security.ldap.userdetails.DefaultLdapAuthoritiesPopul
 import org.springframework.security.ldap.userdetails.LdapAuthoritiesPopulator;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.header.writers.ContentSecurityPolicyHeaderWriter;
+import org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter;
 import org.springframework.security.web.jaasapi.JaasApiIntegrationFilter;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 
 /** Default basic configuration for kadai web example. */
 @Configuration
 public class BootWebSecurityConfigurer {
+
+  /**
+   * The Content-Security-Policy that is sent when the property {@code contentSecurityPolicy} is not
+   * set. Add the origins of the applications configured as Classification application entry points
+   * to {@code frame-src}, and the origin of the REST API to {@code connect-src} if the UI calls it
+   * on another origin.
+   */
+  public static final String DEFAULT_CONTENT_SECURITY_POLICY =
+      "default-src 'self'; "
+          + "script-src 'self'; "
+          + "style-src 'self' 'unsafe-inline'; "
+          + "img-src 'self' data:; "
+          + "font-src 'self'; "
+          + "connect-src 'self'; "
+          + "frame-src 'self'; "
+          + "object-src 'none'; "
+          + "base-uri 'self'; "
+          + "form-action 'self'; "
+          + "frame-ancestors 'none'";
+
+  /**
+   * Pages that bring their own inline scripts and therefore get no Content-Security-Policy: the
+   * Javadoc and the H2 console.
+   */
+  private static final String[] PATHS_WITHOUT_CONTENT_SECURITY_POLICY = {
+    "/docs/**", "/h2-console/**"
+  };
 
   private final String ldapServerUrl;
   private final String ldapBaseDn;
@@ -65,6 +98,7 @@ public class BootWebSecurityConfigurer {
 
   private final boolean devMode;
   private final boolean enableCsrf;
+  private final String contentSecurityPolicy;
 
   public BootWebSecurityConfigurer(
       @Value("${kadai.ldap.serverUrl:ldap://localhost:10389}") String ldapServerUrl,
@@ -76,7 +110,9 @@ public class BootWebSecurityConfigurer {
       @Value("${kadai.ldap.permissionSearchFilter:uniqueMember={0}}")
           String ldapPermissionSearchFilter,
       @Value("${enableCsrf:false}") boolean enableCsrf,
-      @Value("${devMode:false}") boolean devMode) {
+      @Value("${devMode:false}") boolean devMode,
+      @Value("${contentSecurityPolicy:" + DEFAULT_CONTENT_SECURITY_POLICY + "}")
+          String contentSecurityPolicy) {
     this.enableCsrf = enableCsrf;
     this.ldapServerUrl = ldapServerUrl;
     this.ldapBaseDn = ldapBaseDn;
@@ -86,6 +122,7 @@ public class BootWebSecurityConfigurer {
     this.ldapPermissionSearchFilter = ldapPermissionSearchFilter;
     this.ldapUserDnPatterns = ldapUserDnPatterns;
     this.devMode = devMode;
+    this.contentSecurityPolicy = contentSecurityPolicy;
   }
 
   @Bean
@@ -102,6 +139,10 @@ public class BootWebSecurityConfigurer {
         .cors(Customizer.withDefaults())
         .addFilter(jaasApiIntegrationFilter())
         .addFilterAfter(new SpringSecurityToJaasFilter(), JaasApiIntegrationFilter.class);
+
+    if (!contentSecurityPolicy.isBlank()) {
+      http.headers(headers -> headers.addHeaderWriter(contentSecurityPolicyHeaderWriter()));
+    }
 
     if (enableCsrf) {
       CookieCsrfTokenRepository csrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
@@ -175,6 +216,16 @@ public class BootWebSecurityConfigurer {
                 .logoutSuccessUrl("/login?logout")
                 .deleteCookies("JSESSIONID")
                 .permitAll());
+  }
+
+  protected DelegatingRequestMatcherHeaderWriter contentSecurityPolicyHeaderWriter() {
+    RequestMatcher[] excludedPaths =
+        Arrays.stream(PATHS_WITHOUT_CONTENT_SECURITY_POLICY)
+            .map(PathPatternRequestMatcher.withDefaults()::matcher)
+            .toArray(RequestMatcher[]::new);
+    return new DelegatingRequestMatcherHeaderWriter(
+        new NegatedRequestMatcher(new OrRequestMatcher(excludedPaths)),
+        new ContentSecurityPolicyHeaderWriter(contentSecurityPolicy));
   }
 
   protected JaasApiIntegrationFilter jaasApiIntegrationFilter() {
