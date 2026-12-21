@@ -103,7 +103,7 @@ describe('ClassificationDefinitionService', () => {
   ])('exportClassifications(%j) should encode the domain in the query', (domain, encoded) => {
     service.exportClassifications(domain);
     const reqs = httpTesting.match(`${BASE_URL}?domain=${encoded}`);
-    expect(reqs.length).toBe(1);
+    expect(reqs).toHaveLength(1);
     expect(reqs[0].request.method).toBe('GET');
     reqs[0].flush([]);
   });
