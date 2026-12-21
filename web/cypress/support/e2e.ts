@@ -39,22 +39,15 @@ import './commands';
 
 // Fail every test in which the application violates its Content Security Policy. Cypress keeps the
 // policy of the application only because `experimentalCspAllowList` is set in cypress.config.ts.
-let cspViolations: string[] = [];
-
+// The error is thrown when the violation happens, so Cypress fails the test (or hook) that caused it.
+// As with any failure in a hook, a violation in a `beforeEach` skips the rest of that suite.
 Cypress.on('window:before:load', (win) => {
   win.document.addEventListener('securitypolicyviolation', (event) => {
-    cspViolations.push(
-      `${event.effectiveDirective} blocked ${event.blockedURI || 'inline code'} on ${event.documentURI}`
-    );
-  });
-});
-
-beforeEach(() => {
-  cspViolations = [];
-});
-
-afterEach(() => {
-  cy.then(() => {
-    expect(cspViolations, `Content Security Policy violations:\n${cspViolations.join('\n')}\n`).to.be.empty;
+    if (event.disposition === 'enforce') {
+      throw new Error(
+        `Content Security Policy violation: ${event.effectiveDirective} blocked ` +
+          `${event.blockedURI || 'inline code'} on ${event.documentURI}`
+      );
+    }
   });
 });
