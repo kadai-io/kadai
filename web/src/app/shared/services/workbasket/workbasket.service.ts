@@ -32,6 +32,7 @@ import { WorkbasketRepresentation } from 'app/shared/models/workbasket-represent
 import { WorkbasketQueryFilterParameter } from 'app/shared/models/workbasket-query-filter-parameter';
 import { QueryPagingParameter } from 'app/shared/models/query-paging-parameter';
 import { asUrlQueryString } from 'app/shared/util/query-parameters-v2';
+import { encodePathSegment } from 'app/shared/util/url-encoding';
 import { RuntimeConfigService } from 'app/shared/services/runtime-config/runtime-config.service';
 
 @Injectable({
@@ -77,7 +78,9 @@ export class WorkbasketService {
 
   // GET
   getWorkBasket(id: string): Observable<Workbasket> {
-    return this.httpClient.get<Workbasket>(`${this.runtimeConfigService.kadaiRestUrl}/v1/workbaskets/${id}`);
+    return this.httpClient.get<Workbasket>(
+      `${this.runtimeConfigService.kadaiRestUrl}/v1/workbaskets/${encodePathSegment(id)}`
+    );
   }
 
   // GET

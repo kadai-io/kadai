@@ -21,6 +21,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { WorkbasketDefinition } from 'app/shared/models/workbasket-definition';
 import { KadaiDate } from 'app/shared/util/kadai.date';
 import { BlobGenerator } from 'app/shared/util/blob-generator';
+import { asUrlQueryString } from 'app/shared/util/query-parameters-v2';
 import { take } from 'rxjs/operators';
 import { Observable } from 'rxjs';
 import { RuntimeConfigService } from 'app/shared/services/runtime-config/runtime-config.service';
@@ -38,8 +39,9 @@ export class WorkbasketDefinitionService {
 
   // GET
   exportWorkbaskets(domain: string): Observable<WorkbasketDefinition[]> {
-    const domainRequest = domain === '' ? domain : `?domain=${domain}`;
-    const workbasketDefObservable = this.httpClient.get<WorkbasketDefinition[]>(this.url + domainRequest).pipe(take(1));
+    const workbasketDefObservable = this.httpClient
+      .get<WorkbasketDefinition[]>(this.url + asUrlQueryString({ domain }))
+      .pipe(take(1));
     workbasketDefObservable.subscribe((workbasketDefinitions) =>
       BlobGenerator.saveFile(workbasketDefinitions, `Workbaskets_${KadaiDate.getDate()}.json`)
     );

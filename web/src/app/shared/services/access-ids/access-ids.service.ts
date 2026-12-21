@@ -42,30 +42,28 @@ export class AccessIdsService {
     if (!accessId || accessId.length < 3) {
       return of([]);
     }
-    return this.httpClient.get<AccessId[]>(`${this.url}?search-for=${accessId}`);
+    return this.httpClient.get<AccessId[]>(`${this.url}${asUrlQueryString({ 'search-for': accessId })}`);
   }
 
   validateAccessId(accessId: string): Observable<boolean> {
     if (!accessId) {
       return of(false);
     }
-    return this.httpClient.get<boolean>(`${this.url}/validation`, {
-      params: { 'access-id': accessId }
-    });
+    return this.httpClient.get<boolean>(`${this.url}/validation${asUrlQueryString({ 'access-id': accessId })}`);
   }
 
   getGroupsByAccessId(accessId: string): Observable<AccessId[]> {
     if (!accessId || accessId.length < 3) {
       return of([]);
     }
-    return this.httpClient.get<AccessId[]>(`${this.url}/groups?access-id=${accessId}`);
+    return this.httpClient.get<AccessId[]>(`${this.url}/groups${asUrlQueryString({ 'access-id': accessId })}`);
   }
 
   getPermissionsByAccessId(accessId: string): Observable<AccessId[]> {
     if (!accessId || accessId.length < 3) {
       return of([]);
     }
-    return this.httpClient.get<AccessId[]>(`${this.url}/permissions?access-id=${accessId}`);
+    return this.httpClient.get<AccessId[]>(`${this.url}/permissions${asUrlQueryString({ 'access-id': accessId })}`);
   }
 
   getAccessItems(
@@ -74,19 +72,17 @@ export class AccessIdsService {
     pagingParameter?: QueryPagingParameter
   ): Observable<WorkbasketAccessItemsRepresentation> {
     return this.httpClient.get<WorkbasketAccessItemsRepresentation>(
-      encodeURI(
-        `${this.runtimeConfigService.kadaiRestUrl}/v1/workbasket-access-items${asUrlQueryString({
-          ...filterParameter,
-          ...sortParameter,
-          ...pagingParameter
-        })}`
-      )
+      `${this.runtimeConfigService.kadaiRestUrl}/v1/workbasket-access-items${asUrlQueryString({
+        ...filterParameter,
+        ...sortParameter,
+        ...pagingParameter
+      })}`
     );
   }
 
   removeAccessItemsPermissions(accessId: string) {
     return this.httpClient.delete<WorkbasketAccessItemsRepresentation>(
-      `${this.runtimeConfigService.kadaiRestUrl}/v1/workbasket-access-items?access-id=${accessId}`
+      `${this.runtimeConfigService.kadaiRestUrl}/v1/workbasket-access-items?access-id=${encodeURIComponent(accessId)}`
     );
   }
 }
