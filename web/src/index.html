@@ -21,6 +21,13 @@
 
 <head>
   <meta charset="utf-8">
+  <!--
+    Baseline Content Security Policy that ships with the UI. It holds only the directives that are
+    the same in every deployment. Browsers enforce every policy of a page, so a Content-Security-Policy
+    header of the hosting application can add further restrictions (connect-src, frame-src,
+    frame-ancestors, ...) but cannot loosen this one.
+  -->
+  <meta content="script-src 'self'; object-src 'none'; base-uri 'self'" http-equiv="Content-Security-Policy">
   <title>Kadai</title>
   <base href="./">
   <meta content="width=device-width, initial-scale=1" name="viewport">
