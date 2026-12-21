@@ -198,6 +198,7 @@ final class TaskTransferrer {
           NotAuthorizedOnWorkbasketException,
           InvalidTaskStateException,
           TransferCheckException {
+    validateOwner(owner);
     try {
       kadaiEngine.openConnection();
       TaskImpl task = (TaskImpl) taskService.getTask(taskId);
@@ -215,6 +216,8 @@ final class TaskTransferrer {
       }
 
       applyTransferValuesForTask(task, destinationWorkbasket, owner, setTransferFlag);
+      // the BeforeTransferTask SPI may have changed the task
+      TaskFieldLimits.validateTaskRow(kadaiEngine.getFieldLengthValidator(), task);
       taskMapper.update(task);
 
       eventPublisher.publishing(() -> {
@@ -241,6 +244,7 @@ final class TaskTransferrer {
     if (taskToBeTransferred == null || taskToBeTransferred.isEmpty()) {
       throw new InvalidArgumentException("TaskIds must not be null or empty.");
     }
+    validateOwner(owner);
     BulkOperationResults<String, KadaiException> bulkLog = new BulkOperationResults<>();
     List<String> taskIds = new ArrayList<>(taskToBeTransferred);
 
@@ -465,5 +469,11 @@ final class TaskTransferrer {
       relevantSummaries.add(taskSummary);
     }
     return result;
+  }
+
+  private void validateOwner(String owner) {
+    kadaiEngine
+        .getFieldLengthValidator()
+        .validateValue(TaskFieldLimits.TASK_ENTITY, TaskFieldLimits.OWNER, owner);
   }
 }

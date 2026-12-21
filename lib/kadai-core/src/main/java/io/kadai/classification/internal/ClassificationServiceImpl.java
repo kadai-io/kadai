@@ -218,6 +218,7 @@ public class ClassificationServiceImpl implements ClassificationService {
       classificationImpl.setCreated(Instant.now());
       classificationImpl.setModified(classificationImpl.getCreated());
       this.initDefaultClassificationValues(classificationImpl);
+      validateFieldLengths(classificationImpl);
 
       validateAndPopulateParentInformation(classificationImpl);
 
@@ -278,6 +279,7 @@ public class ClassificationServiceImpl implements ClassificationService {
 
       classificationImpl.setModified(Instant.now());
       this.initDefaultClassificationValues(classificationImpl);
+      validateFieldLengths(classificationImpl);
 
       if (!Objects.equals(oldClassification.getCategory(), classificationImpl.getCategory())) {
         this.updateCategoryOnAssociatedTasks(classificationImpl, oldClassification);
@@ -371,6 +373,15 @@ public class ClassificationServiceImpl implements ClassificationService {
     } catch (ClassificationNotFoundException e) {
       throw new InvalidArgumentException("Parent classification could not be found.", e);
     }
+  }
+
+  private void validateFieldLengths(Classification classification) {
+    kadaiEngine
+        .getFieldLengthValidator()
+        .validate(
+            ClassificationFieldLimits.CLASSIFICATION_ENTITY,
+            classification,
+            ClassificationFieldLimits.CLASSIFICATION);
   }
 
   private void checkClassificationId(ClassificationImpl classificationImpl)

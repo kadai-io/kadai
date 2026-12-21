@@ -131,6 +131,7 @@ public class KadaiEngineImpl implements KadaiEngine {
   private final KadaiEventBus kadaiEventBus;
   private final CurrentUserContext currentUserContext;
   private final JobScheduler jobScheduler;
+  private final FieldLengthValidator fieldLengthValidator;
   protected ConnectionManagementMode mode;
   protected TransactionFactory transactionFactory;
   protected SqlSessionManager sessionManager;
@@ -178,6 +179,8 @@ public class KadaiEngineImpl implements KadaiEngine {
       this.transactionFactory = transactionFactory;
     }
     sessionManager = createSqlSessionManager();
+    fieldLengthValidator =
+        new FieldLengthValidator(DB.getDB(sessionManager.getConfiguration().getDatabaseId()));
 
     initializeDbSchema(kadaiConfiguration);
 
@@ -623,6 +626,11 @@ public class KadaiEngineImpl implements KadaiEngine {
     @Override
     public KadaiEngine getEngine() {
       return KadaiEngineImpl.this;
+    }
+
+    @Override
+    public FieldLengthValidator getFieldLengthValidator() {
+      return fieldLengthValidator;
     }
 
     @Override

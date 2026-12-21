@@ -179,6 +179,7 @@ public class WorkbasketServiceImpl implements WorkbasketService {
         workbasket.setId(IdGenerator.generateWithPrefix(IdGenerator.ID_PREFIX_WORKBASKET));
       }
       validateWorkbasket(workbasket);
+      validateFieldLengths(workbasket);
 
       workbasketMapper.insert(workbasket);
 
@@ -233,6 +234,7 @@ public class WorkbasketServiceImpl implements WorkbasketService {
 
       checkModifiedHasNotChanged(oldWorkbasket, workbasketImplToUpdate);
       validateAndPreserveCreated(oldWorkbasket, workbasketImplToUpdate);
+      validateFieldLengths(workbasketImplToUpdate);
       workbasketImplToUpdate.setModified(Instant.now());
 
       if (workbasketImplToUpdate.getId() == null || workbasketImplToUpdate.getId().isEmpty()) {
@@ -298,6 +300,7 @@ public class WorkbasketServiceImpl implements WorkbasketService {
         throw new WorkbasketNotFoundException(workbasketAccessItem.getWorkbasketId());
       }
       accessItem.setWorkbasketKey(wb.getKey());
+      validateFieldLengths(accessItem);
       try {
         workbasketAccessMapper.insert(accessItem);
 
@@ -356,6 +359,7 @@ public class WorkbasketServiceImpl implements WorkbasketService {
         throw new InvalidArgumentException(
             "AccessId and WorkbasketId must not be changed in updateWorkbasketAccessItem calls");
       }
+      validateFieldLengths(accessItem);
 
       workbasketAccessMapper.update(accessItem);
 
@@ -524,6 +528,7 @@ public class WorkbasketServiceImpl implements WorkbasketService {
       List<WorkbasketAccessItemImpl> accessItems =
           checkAccessItemsPreconditionsAndSetId(
               workbasketId, parentWorkbasket.getKey(), wbAccessItems, currentAccessItems);
+      accessItems.forEach(this::validateFieldLengths);
       final List<WorkbasketAccessItemImpl> originalAccessItems =
           kadaiEngine.getEngine().isHistoryEnabled() ? currentAccessItems : new ArrayList<>();
 
@@ -1135,6 +1140,22 @@ public class WorkbasketServiceImpl implements WorkbasketService {
     if (!kadaiEngine.domainExists(workbasket.getDomain())) {
       throw new DomainNotFoundException(workbasket.getDomain());
     }
+  }
+
+  private void validateFieldLengths(Workbasket workbasket) {
+    kadaiEngine
+        .getFieldLengthValidator()
+        .validate(
+            WorkbasketFieldLimits.WORKBASKET_ENTITY, workbasket, WorkbasketFieldLimits.WORKBASKET);
+  }
+
+  private void validateFieldLengths(WorkbasketAccessItem accessItem) {
+    kadaiEngine
+        .getFieldLengthValidator()
+        .validate(
+            WorkbasketFieldLimits.WORKBASKET_ACCESS_ITEM_ENTITY,
+            accessItem,
+            WorkbasketFieldLimits.WORKBASKET_ACCESS_ITEM);
   }
 
   private void validateId(String workbasketId) throws InvalidArgumentException {

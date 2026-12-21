@@ -25,6 +25,10 @@ import org.springframework.web.context.request.WebRequest;
 /** This class holds error data. */
 public class ExceptionRepresentationModel {
 
+  /** The message of responses that must not reveal internal details, e.g. server errors. */
+  public static final String INTERNAL_ERROR_MESSAGE =
+      "An internal error occurred. Details have been logged on the server.";
+
   private final ErrorCode error;
   private final int status;
   private final String exception;
@@ -41,6 +45,26 @@ public class ExceptionRepresentationModel {
     if (this.path.startsWith("uri=")) {
       this.path = this.path.substring(4);
     }
+  }
+
+  private ExceptionRepresentationModel(
+      ErrorCode error, int status, String exception, String message, String path) {
+    this.error = error;
+    this.status = status;
+    this.exception = exception;
+    this.message = message;
+    this.path = path;
+  }
+
+  /**
+   * Returns a copy of this model without the details of the exception, i.e. without its class and
+   * with a generic message. Use it for responses that must not reveal internal details such as SQL
+   * statements, driver messages or method signatures.
+   *
+   * @return a copy without exception details
+   */
+  public ExceptionRepresentationModel withoutExceptionDetails() {
+    return new ExceptionRepresentationModel(error, status, null, INTERNAL_ERROR_MESSAGE, path);
   }
 
   public ErrorCode getError() {

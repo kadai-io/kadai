@@ -3401,25 +3401,22 @@ class TaskControllerIntTest {
       String url = restHelper.toUrl(RestEndpoints.URL_TASKS);
       TaskRepresentationModel taskRepresentationModel = getTaskResourceSample();
       switch (field) {
-        case "claimed" ->
-            taskRepresentationModel.setClaimed(Instant.parse("2025-01-01T00:00:00Z"));
+        case "claimed" -> taskRepresentationModel.setClaimed(Instant.parse("2025-01-01T00:00:00Z"));
         case "completed" ->
             taskRepresentationModel.setCompleted(Instant.parse("2025-01-01T00:00:00Z"));
         case "numberOfComments" -> taskRepresentationModel.setNumberOfComments(2);
         default -> throw new IllegalStateException("Unexpected field: " + field);
       }
 
-      assertThatThrownBy(
-              () ->
-                  restClient
-                      .post()
-                      .uri(url)
-                      .headers(
-                          headers ->
-                              headers.addAll(RestHelper.generateHeadersForUser("teamlead-1")))
-                      .body(taskRepresentationModel)
-                      .retrieve()
-                      .toEntity(TaskRepresentationModel.class))
+      assertThatThrownBy(() ->
+              restClient
+                  .post()
+                  .uri(url)
+                  .headers(
+                      headers -> headers.addAll(RestHelper.generateHeadersForUser("teamlead-1")))
+                  .body(taskRepresentationModel)
+                  .retrieve()
+                  .toEntity(TaskRepresentationModel.class))
           .as("rejecting non-neutral %s on task creation", field)
           .isInstanceOf(HttpStatusCodeException.class)
           .extracting(HttpStatusCodeException.class::cast)
@@ -3646,6 +3643,36 @@ class TaskControllerIntTest {
 
       con.disconnect();
     }
+
+    @Test
+    void should_ReturnBadRequestNamingTheField_When_TaskNameExceedsMaxLength() {
+      TaskRepresentationModel taskRepresentationModel = getTaskResourceSample();
+      taskRepresentationModel.setName("x".repeat(256));
+      String url = restHelper.toUrl(RestEndpoints.URL_TASKS);
+
+      ThrowingCallable httpCall =
+          () ->
+              restClient
+                  .post()
+                  .uri(url)
+                  .headers(headers -> headers.addAll(RestHelper.generateHeadersForUser("admin")))
+                  .body(taskRepresentationModel)
+                  .retrieve()
+                  .toEntity(TaskRepresentationModel.class);
+
+      assertThatThrownBy(httpCall)
+          .isInstanceOf(HttpStatusCodeException.class)
+          .extracting(HttpStatusCodeException.class::cast)
+          .satisfies(e -> {
+            assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(e.getResponseBodyAsString())
+                .contains("\"key\":\"INVALID_ARGUMENT\"")
+                .contains("\"entity\":\"Task\"")
+                .contains("\"field\":\"name\"")
+                .contains("\"maxLength\":255")
+                .doesNotContain("INSERT");
+          });
+    }
   }
 
   @Nested
@@ -3723,18 +3750,16 @@ class TaskControllerIntTest {
                 "reopened"));
         omittedMetadata.put("taskId", taskId);
         omittedMetadata.put("name", "update with omitted metadata");
-        assertThatThrownBy(
-                () ->
-                    restClient
-                        .put()
-                        .uri(taskUrl)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .headers(
-                            headers ->
-                                headers.addAll(RestHelper.generateHeadersForUser("teamlead-1")))
-                        .body(omittedMetadata.toString())
-                        .retrieve()
-                        .toEntity(TaskRepresentationModel.class))
+        assertThatThrownBy(() ->
+                restClient
+                    .put()
+                    .uri(taskUrl)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .headers(
+                        headers -> headers.addAll(RestHelper.generateHeadersForUser("teamlead-1")))
+                    .body(omittedMetadata.toString())
+                    .retrieve()
+                    .toEntity(TaskRepresentationModel.class))
             .isInstanceOf(HttpStatusCodeException.class)
             .extracting(HttpStatusCodeException.class::cast)
             .extracting(HttpStatusCodeException::getStatusCode)

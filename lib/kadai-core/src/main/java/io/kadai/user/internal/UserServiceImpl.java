@@ -26,6 +26,7 @@ import io.kadai.common.api.exceptions.DuplicateUserRefreshIdException;
 import io.kadai.common.api.exceptions.InvalidArgumentException;
 import io.kadai.common.api.exceptions.NotAuthorizedException;
 import io.kadai.common.api.exceptions.SystemException;
+import io.kadai.common.internal.FieldLengthValidator;
 import io.kadai.common.internal.InternalKadaiEngine;
 import io.kadai.common.internal.util.LogSanitizer;
 import io.kadai.user.api.UserQuery;
@@ -60,12 +61,14 @@ public class UserServiceImpl implements UserService {
   private static final int USER_ENRICHMENT_BATCH_SIZE = 10_000;
   private final InternalKadaiEngine internalKadaiEngine;
   private final UserMapper userMapper;
+  private final FieldLengthValidator fieldLengthValidator;
   private final WorkbasketService workbasketService;
   private final List<WorkbasketPermission> minimalWorkbasketPermissions;
 
   public UserServiceImpl(InternalKadaiEngine internalKadaiEngine, UserMapper userMapper) {
     this.internalKadaiEngine = internalKadaiEngine;
     this.userMapper = userMapper;
+    this.fieldLengthValidator = internalKadaiEngine.getFieldLengthValidator();
     this.workbasketService = internalKadaiEngine.getEngine().getWorkbasketService();
     minimalWorkbasketPermissions =
         List.copyOf(
@@ -121,6 +124,7 @@ public class UserServiceImpl implements UserService {
     internalKadaiEngine.getEngine().checkRoleMembership(KadaiRole.BUSINESS_ADMIN, KadaiRole.ADMIN);
     validateFields(userToCreate);
     standardCreateActions(userToCreate);
+    UserFieldLimits.validate(fieldLengthValidator, userToCreate);
     insertIntoDatabase(userToCreate);
     ((UserImpl) userToCreate).setDomains(determineDomains(userToCreate));
 
@@ -138,6 +142,7 @@ public class UserServiceImpl implements UserService {
     internalKadaiEngine.getEngine().checkRoleMembership(KadaiRole.BUSINESS_ADMIN, KadaiRole.ADMIN);
     validateFields(userToUpdate);
     standardUpdateActions(getUser(userToUpdate.getId()), userToUpdate);
+    UserFieldLimits.validate(fieldLengthValidator, userToUpdate);
 
     internalKadaiEngine.executeInDatabaseConnection(() -> userMapper.update(userToUpdate));
     internalKadaiEngine.executeInDatabaseConnection(() -> {
@@ -342,7 +347,7 @@ public class UserServiceImpl implements UserService {
         plan.orphanPermissionsToDelete().size());
   }
 
-  private static UserRefreshState toRefreshState(User user) {
+  private UserRefreshState toRefreshState(User user) {
     if (user == null
         || user.getId() == null
         || user.getId().isEmpty()
@@ -380,7 +385,7 @@ public class UserServiceImpl implements UserService {
             user.getData(),
             groups,
             permissions);
-    validatePersistedLengths(state);
+    UserFieldLimits.validate(fieldLengthValidator, state);
     return state;
   }
 
@@ -393,31 +398,6 @@ public class UserServiceImpl implements UserService {
       result.add(value.toLowerCase(Locale.ROOT));
     }
     return Set.copyOf(result);
-  }
-
-  private static void validatePersistedLengths(UserRefreshState state) {
-    validateLength("user ID", state.id(), 32);
-    validateLength("first name", state.firstName(), 32);
-    validateLength("last name", state.lastName(), 32);
-    validateLength("full name", state.fullName(), 64);
-    validateLength("long name", state.longName(), 64);
-    validateLength("email", state.email(), 64);
-    validateLength("phone", state.phone(), 32);
-    validateLength("mobile phone", state.mobilePhone(), 32);
-    validateLength("org level 1", state.orgLevel1(), 32);
-    validateLength("org level 2", state.orgLevel2(), 32);
-    validateLength("org level 3", state.orgLevel3(), 32);
-    validateLength("org level 4", state.orgLevel4(), 32);
-    state.groups().forEach(group -> validateLength("group ID", group, 256));
-    state.permissions().forEach(permission -> validateLength("permission ID", permission, 256));
-  }
-
-  private static void validateLength(String field, String value, int maximum) {
-    if (value != null && value.length() > maximum) {
-      throw new InvalidArgumentException(
-          String.format(
-              "Invalid LDAP user refresh entry: %s exceeds %d characters", field, maximum));
-    }
   }
 
   Set<String> determineDomains(User user) {
