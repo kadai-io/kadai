@@ -52,7 +52,7 @@
     "@typescript-eslint/eslint-plugin": "8.76.0",
     "@typescript-eslint/parser": "8.76.0",
     "@vitest/coverage-v8": "5.1.2",
-    "cypress": "16.5.1",
+    "cypress": "16.6.0",
     "eslint": "10.17.0",
     "eslint-config-prettier": "10.2.0",
     "eslint-plugin-import": "2.32.0",
