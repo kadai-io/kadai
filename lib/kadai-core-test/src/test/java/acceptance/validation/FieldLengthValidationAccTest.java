@@ -392,15 +392,17 @@ class FieldLengthValidationAccTest {
       serviceProviders = SetTooLongNote.class)
   class EndstatePreprocessorSetsTooLongNote {
 
-    @KadaiInject TaskService taskService;
+    @KadaiInject TaskService taskServiceWithPreprocessor;
 
     @WithAccessId(user = "admin")
     @Test
     void should_NotCancelTask_When_PreprocessorSetsTooLongNote() throws Exception {
       Task task = storeTask();
 
-      assertFieldLengthViolation(() -> taskService.cancelTask(task.getId()), "Task", "note", 4096);
-      assertThat(taskService.getTask(task.getId()).getState()).isEqualTo(TaskState.READY);
+      assertFieldLengthViolation(
+          () -> taskServiceWithPreprocessor.cancelTask(task.getId()), "Task", "note", 4096);
+      assertThat(taskServiceWithPreprocessor.getTask(task.getId()).getState())
+          .isEqualTo(TaskState.READY);
     }
   }
 

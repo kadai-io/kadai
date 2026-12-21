@@ -53,15 +53,14 @@ public final class FieldLengthValidator {
    * Checks all limited fields of an object.
    *
    * @param entity the name of the entity as the API calls it, e.g. {@code Task}
-   * @param object the object to check; nothing is checked if it is null
+   * @param object the object to check, must not be null
    * @param limits the limits of the object's fields
    * @param <T> the type of the object
    * @throws InvalidFieldLengthException if a field exceeds its limit
    */
   public <T> void validate(String entity, T object, Collection<FieldLimit<T>> limits) {
-    if (object != null) {
-      limits.forEach(limit -> validateValue(entity, limit, limit.valueOf(object)));
-    }
+    Objects.requireNonNull(object, "object");
+    limits.forEach(limit -> validateValue(entity, limit, limit.valueOf(object)));
   }
 
   /**

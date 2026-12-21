@@ -48,7 +48,7 @@ public final class TaskFieldLimits {
   public static final FieldLimit<String> OWNER = FieldLimit.ofValue("owner", "TASK.OWNER", 32);
 
   public static final Map<TaskCustomField, FieldLimit<TaskSummary>> CUSTOM_FIELDS =
-      customFieldLimits();
+      Collections.unmodifiableMap(customFieldLimits());
 
   public static final List<FieldLimit<TaskSummary>> TASK =
       Stream.concat(
@@ -136,19 +136,26 @@ public final class TaskFieldLimits {
   static void validate(FieldLengthValidator validator, Task task) {
     validateTaskRow(validator, task);
     if (task.getSecondaryObjectReferences() != null) {
-      task.getSecondaryObjectReferences()
-          .forEach(objectReference ->
-              validator.validate(
-                  OBJECT_REFERENCE_ENTITY, objectReference, SECONDARY_OBJECT_REFERENCE));
+      for (ObjectReference objectReference : task.getSecondaryObjectReferences()) {
+        if (objectReference != null) {
+          validator.validate(OBJECT_REFERENCE_ENTITY, objectReference, SECONDARY_OBJECT_REFERENCE);
+        }
+      }
     }
     if (task.getAttachments() != null) {
       for (Attachment attachment : task.getAttachments()) {
-        validator.validate(ATTACHMENT_ENTITY, attachment, ATTACHMENT);
         if (attachment != null) {
-          validator.validate(
-              ATTACHMENT_ENTITY, attachment.getObjectReference(), ATTACHMENT_OBJECT_REFERENCE);
+          validateAttachment(validator, attachment);
         }
       }
+    }
+  }
+
+  private static void validateAttachment(FieldLengthValidator validator, Attachment attachment) {
+    validator.validate(ATTACHMENT_ENTITY, attachment, ATTACHMENT);
+    ObjectReference objectReference = attachment.getObjectReference();
+    if (objectReference != null) {
+      validator.validate(ATTACHMENT_ENTITY, objectReference, ATTACHMENT_OBJECT_REFERENCE);
     }
   }
 
@@ -160,7 +167,10 @@ public final class TaskFieldLimits {
    */
   static void validateTaskRow(FieldLengthValidator validator, TaskSummary task) {
     validator.validate(TASK_ENTITY, task, TASK);
-    validator.validate(TASK_ENTITY, task.getPrimaryObjRef(), PRIMARY_OBJECT_REFERENCE);
+    ObjectReference primaryObjRef = task.getPrimaryObjRef();
+    if (primaryObjRef != null) {
+      validator.validate(TASK_ENTITY, primaryObjRef, PRIMARY_OBJECT_REFERENCE);
+    }
   }
 
   /**

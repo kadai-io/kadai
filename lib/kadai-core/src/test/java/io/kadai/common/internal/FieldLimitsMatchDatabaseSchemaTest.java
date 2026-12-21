@@ -123,9 +123,9 @@ class FieldLimitsMatchDatabaseSchemaTest {
 
     assertThat(ALL_LIMITS)
         .allSatisfy(limit ->
-            assertThat(columnLengths.get(limit.column()))
+            assertThat(columnLengths)
                 .as("length of %s in the %s schema", limit.column(), db)
-                .isEqualTo(limit.maxLength()));
+                .containsEntry(limit.column(), limit.maxLength()));
   }
 
   @ParameterizedTest

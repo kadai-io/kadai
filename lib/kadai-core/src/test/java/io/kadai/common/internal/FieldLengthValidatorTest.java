@@ -97,11 +97,12 @@ class FieldLengthValidatorTest {
   @Test
   void should_RejectMultiByteValue_When_ItsUtf8EncodingExceedsMaxLengthOnDb2() {
     String threeUmlauts = UMLAUT.repeat(3);
+    FieldLengthValidator h2Validator = new FieldLengthValidator(DB.H2);
+    FieldLengthValidator db2Validator = new FieldLengthValidator(DB.DB2);
 
-    assertThatCode(() -> new FieldLengthValidator(DB.H2).validateValue("Task", LIMIT, threeUmlauts))
+    assertThatCode(() -> h2Validator.validateValue("Task", LIMIT, threeUmlauts))
         .doesNotThrowAnyException();
-    assertThatThrownBy(
-            () -> new FieldLengthValidator(DB.DB2).validateValue("Task", LIMIT, threeUmlauts))
+    assertThatThrownBy(() -> db2Validator.validateValue("Task", LIMIT, threeUmlauts))
         .isInstanceOf(InvalidFieldLengthException.class);
   }
 
@@ -115,7 +116,8 @@ class FieldLengthValidatorTest {
 
     assertThatCode(() -> validator.validate("Entity", new String[] {"ab", "cd"}, limits))
         .doesNotThrowAnyException();
-    assertThatCode(() -> validator.validate("Entity", null, limits)).doesNotThrowAnyException();
+    assertThatThrownBy(() -> validator.validate("Entity", null, limits))
+        .isInstanceOf(NullPointerException.class);
     assertThatThrownBy(() -> validator.validate("Entity", new String[] {"ab", "cde"}, limits))
         .isInstanceOfSatisfying(
             InvalidFieldLengthException.class, e -> assertThat(e.getField()).isEqualTo("second"));
