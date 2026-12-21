@@ -37,6 +37,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -121,11 +122,14 @@ class FieldLimitsMatchDatabaseSchemaTest {
   void should_MatchColumnLength_For_EveryFieldLimit(DB db) throws Exception {
     Map<String, Integer> columnLengths = readStringColumnLengths(db);
 
-    assertThat(ALL_LIMITS)
-        .allSatisfy(limit ->
-            assertThat(columnLengths)
-                .as("length of %s in the %s schema", limit.column(), db)
-                .containsEntry(limit.column(), limit.maxLength()));
+    SoftAssertions softly = new SoftAssertions();
+    for (FieldLimit<?> limit : ALL_LIMITS) {
+      softly
+          .assertThat(columnLengths)
+          .as("length of %s in the %s schema", limit.column(), db)
+          .containsEntry(limit.column(), limit.maxLength());
+    }
+    softly.assertAll();
   }
 
   @ParameterizedTest

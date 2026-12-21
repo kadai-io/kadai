@@ -86,6 +86,7 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpClientErrorException.NotFound;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClient.ResponseSpec;
 import org.testcontainers.shaded.com.google.common.collect.Lists;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -5125,27 +5126,21 @@ class TaskControllerIntTest {
           restHelper.toUrl(
               RestEndpoints.URL_DISTRIBUTE, "WBI:100000000000000000000000000000000006");
 
-      assertThatThrownBy(() ->
-              restClient
-                  .post()
-                  .uri(url)
-                  .headers(headers -> headers.addAll(RestHelper.generateHeadersForUser("admin")))
-                  .body(requestBody)
-                  .retrieve()
-                  .toEntity(BulkOperationResultsRepresentationModel.class))
+      ResponseSpec response =
+          restClient
+              .post()
+              .uri(url)
+              .headers(headers -> headers.addAll(RestHelper.generateHeadersForUser("admin")))
+              .body(requestBody)
+              .retrieve();
+
+      assertThatThrownBy(() -> response.toEntity(BulkOperationResultsRepresentationModel.class))
           .isInstanceOf(HttpClientErrorException.class)
           .extracting(HttpClientErrorException.class::cast)
           .extracting(HttpClientErrorException::getStatusCode)
           .isEqualTo(HttpStatus.BAD_REQUEST);
 
-      assertThatThrownBy(() ->
-              restClient
-                  .post()
-                  .uri(url)
-                  .headers(headers -> headers.addAll(RestHelper.generateHeadersForUser("admin")))
-                  .body(requestBody)
-                  .retrieve()
-                  .toEntity(BulkOperationResultsRepresentationModel.class))
+      assertThatThrownBy(() -> response.toEntity(BulkOperationResultsRepresentationModel.class))
           .isInstanceOf(HttpClientErrorException.class)
           .hasMessageContaining("The distribution strategy 'ROUND_ROBIN' does not exist.");
     }
