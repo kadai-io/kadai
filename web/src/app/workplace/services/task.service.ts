@@ -24,6 +24,7 @@ import { TaskResource } from 'app/workplace/models/task-resource';
 import { Sorting, TaskQuerySortParameter } from 'app/shared/models/sorting';
 import { RuntimeConfigService } from 'app/shared/services/runtime-config/runtime-config.service';
 import { asUrlQueryString } from 'app/shared/util/query-parameters-v2';
+import { encodePathSegment } from 'app/shared/util/url-encoding';
 import { TaskQueryFilterParameter } from 'app/shared/models/task-query-filter-parameter';
 import { QueryPagingParameter } from 'app/shared/models/query-paging-parameter';
 
@@ -58,32 +59,35 @@ export class TaskService {
   }
 
   getTask(id: string): Observable<Task> {
-    return this.httpClient.get<Task>(`${this.url}/${id}`);
+    return this.httpClient.get<Task>(`${this.url}/${encodePathSegment(id)}`);
   }
 
   completeTask(id: string): Observable<Task> {
-    return this.httpClient.post<Task>(`${this.url}/${id}/complete`, '');
+    return this.httpClient.post<Task>(`${this.url}/${encodePathSegment(id)}/complete`, '');
   }
 
   claimTask(id: string): Observable<Task> {
-    return this.httpClient.post<Task>(`${this.url}/${id}/claim`, 'test');
+    return this.httpClient.post<Task>(`${this.url}/${encodePathSegment(id)}/claim`, 'test');
   }
 
   cancelClaimTask(id: string): Observable<Task> {
-    return this.httpClient.delete<Task>(`${this.url}/${id}/claim`);
+    return this.httpClient.delete<Task>(`${this.url}/${encodePathSegment(id)}/claim`);
   }
 
   transferTask(taskId: string, workbasketId: string): Observable<Task> {
-    return this.httpClient.post<Task>(`${this.url}/${taskId}/transfer/${workbasketId}`, '');
+    return this.httpClient.post<Task>(
+      `${this.url}/${encodePathSegment(taskId)}/transfer/${encodePathSegment(workbasketId)}`,
+      ''
+    );
   }
 
   updateTask(task: Task): Observable<Task> {
     const taskConv = TaskService.convertTasksDatesToGMT(task);
-    return this.httpClient.put<Task>(`${this.url}/${task.taskId}`, taskConv);
+    return this.httpClient.put<Task>(`${this.url}/${encodePathSegment(task.taskId)}`, taskConv);
   }
 
   deleteTask(task: Task): Observable<Task> {
-    return this.httpClient.delete<Task>(`${this.url}/${task.taskId}`);
+    return this.httpClient.delete<Task>(`${this.url}/${encodePathSegment(task.taskId)}`);
   }
 
   createTask(task: Task): Observable<Task> {
@@ -91,6 +95,6 @@ export class TaskService {
   }
 
   reopenTask(taskId: string): Observable<Task> {
-    return this.httpClient.post<Task>(`${this.url}/${taskId}/reopen`, '');
+    return this.httpClient.post<Task>(`${this.url}/${encodePathSegment(taskId)}/reopen`, '');
   }
 }

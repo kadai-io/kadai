@@ -21,7 +21,7 @@ import { AccessIdsService } from './access-ids.service';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RuntimeConfigService } from 'app/shared/services/runtime-config/runtime-config.service';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Observable } from 'rxjs';
 
 const REST_URL = 'http://localhost:8080/kadai';
 
@@ -94,9 +94,7 @@ describe('AccessIdsService', () => {
       });
 
       const req = httpMock.expectOne(
-        (request) =>
-          request.url === REST_URL + '/v1/access-ids/validation' &&
-          request.params.get('access-id') === 'kadai:callcenter:ab:ab/a:callcenter'
+        `${REST_URL}/v1/access-ids/validation?access-id=kadai%3Acallcenter%3Aab%3Aab%2Fa%3Acallcenter`
       );
       expect(req.request.method).toBe('GET');
       req.flush(true);
@@ -107,9 +105,7 @@ describe('AccessIdsService', () => {
         expect(result).toBe(false);
       });
 
-      const req = httpMock.expectOne(
-        (request) => request.url === REST_URL + '/v1/access-ids/validation' && request.params.get('access-id') === 'ab'
-      );
+      const req = httpMock.expectOne(`${REST_URL}/v1/access-ids/validation?access-id=ab`);
       req.flush(false);
     });
   });
@@ -174,6 +170,70 @@ describe('AccessIdsService', () => {
       const req = httpMock.expectOne((r) => r.url.includes('/v1/workbasket-access-items') && r.method === 'DELETE');
       expect(req.request.method).toBe('DELETE');
       expect(req.request.urlWithParams).toContain('access-id=user1');
+      req.flush({});
+    });
+  });
+
+  describe('URL encoding', () => {
+    // [Access ID as typed by the user, the same Access ID as a query value of the URL]
+    const ACCESS_IDS_WITH_SPECIAL_CHARACTERS: [string, string][] = [
+      ['a&b=c', 'a%26b%3Dc'],
+      ['a#b', 'a%23b'],
+      ['a+b', 'a%2Bb'],
+      ['100%', '100%25'],
+      ['../a/b', '..%2Fa%2Fb'],
+      ['a b', 'a%20b'],
+      ['cn=a,ou=b', 'cn%3Da%2Cou%3Db']
+    ];
+
+    it.each(ACCESS_IDS_WITH_SPECIAL_CHARACTERS)(
+      'should encode the Access ID %j in every query',
+      (accessId, encoded) => {
+        const requests: [Observable<unknown>, string, string][] = [
+          [service.searchForAccessId(accessId), 'GET', `${REST_URL}/v1/access-ids?search-for=${encoded}`],
+          [service.validateAccessId(accessId), 'GET', `${REST_URL}/v1/access-ids/validation?access-id=${encoded}`],
+          [service.getGroupsByAccessId(accessId), 'GET', `${REST_URL}/v1/access-ids/groups?access-id=${encoded}`],
+          [
+            service.getPermissionsByAccessId(accessId),
+            'GET',
+            `${REST_URL}/v1/access-ids/permissions?access-id=${encoded}`
+          ],
+          [
+            service.getAccessItems({ 'access-id': [accessId], 'access-id-like': [accessId] }),
+            'GET',
+            `${REST_URL}/v1/workbasket-access-items?access-id=${encoded}&access-id-like=${encoded}`
+          ],
+          [
+            service.removeAccessItemsPermissions(accessId),
+            'DELETE',
+            `${REST_URL}/v1/workbasket-access-items?access-id=${encoded}`
+          ]
+        ];
+
+        requests.forEach(([request$, method, url]) => {
+          request$.subscribe();
+          const req = httpMock.expectOne(url);
+          expect(req.request.method).toBe(method);
+          req.flush({});
+        });
+      }
+    );
+
+    it('should encode the values of the sort and paging parameters of the access items', () => {
+      service
+        .getAccessItems(
+          { 'workbasket-key-like': ['k&1'] },
+          { 'sort-by': 'access-id', order: 'asc' } as any,
+          {
+            page: 3
+          } as any
+        )
+        .subscribe();
+
+      const req = httpMock.expectOne(
+        `${REST_URL}/v1/workbasket-access-items?workbasket-key-like=k%261&sort-by=access-id&order=asc&page=3`
+      );
+      expect(req.request.method).toBe('GET');
       req.flush({});
     });
   });

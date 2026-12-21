@@ -93,4 +93,18 @@ describe('ClassificationDefinitionService', () => {
     expect(req.request.body).toBeInstanceOf(FormData);
     req.flush({});
   });
+
+  it.each([
+    ['A&B=C', 'A%26B%3DC'],
+    ['A#B', 'A%23B'],
+    ['A+B', 'A%2BB'],
+    ['100%', '100%25'],
+    ['../A', '..%2FA']
+  ])('exportClassifications(%j) should encode the domain in the query', (domain, encoded) => {
+    service.exportClassifications(domain);
+    const reqs = httpTesting.match(`${BASE_URL}?domain=${encoded}`);
+    expect(reqs).toHaveLength(1);
+    expect(reqs[0].request.method).toBe('GET');
+    reqs[0].flush([]);
+  });
 });

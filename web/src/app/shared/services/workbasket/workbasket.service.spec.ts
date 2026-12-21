@@ -436,4 +436,57 @@ describe('WorkbasketService', () => {
       expect(errorReceived).toContain('422');
     });
   });
+
+  describe('URL encoding', () => {
+    it.each([
+      ['a/b', 'a%2Fb'],
+      ['../b', '..%2Fb'],
+      ['a&b=c', 'a%26b%3Dc'],
+      ['a#b', 'a%23b'],
+      ['a?b', 'a%3Fb'],
+      ['a+b', 'a%2Bb'],
+      ['100%', '100%25']
+    ])('should encode the ID %j in the path of getWorkBasket', (id, encoded) => {
+      service.getWorkBasket(id).subscribe();
+
+      const req = httpMock.expectOne(`http://test/v1/workbaskets/${encoded}`);
+      expect(req.request.method).toBe('GET');
+      req.flush({});
+    });
+
+    it.each(['.', '..'])(
+      'should not send a request for the ID %j, which would be resolved as a relative path',
+      (id) => {
+        expect(() => service.getWorkBasket(id)).toThrowError(/cannot be used as a segment of a REST URL path/);
+        httpMock.expectNone(() => true);
+      }
+    );
+
+    it('should encode the values of the filter parameters', () => {
+      service
+        .getWorkBasketsSummary(true, { 'name-like': ['a&b=c#d'], key: ['a+b', '100%'], owner: ['../x'] })
+        .subscribe();
+
+      const req = httpMock.expectOne(
+        'http://test/v1/workbaskets?name-like=a%26b%3Dc%23d&key=a%2Bb&key=100%25&owner=..%2Fx'
+      );
+      expect(req.request.method).toBe('GET');
+      req.flush({ workbaskets: [] });
+    });
+
+    it('should encode the values of the filter parameters of the distribution targets', () => {
+      service
+        .getWorkBasketsDistributionTargets('http://test/v1/workbaskets/wb-1/distribution-targets', {
+          'name-like': ['a&b=c#d'],
+          key: ['a+b']
+        })
+        .subscribe();
+
+      const req = httpMock.expectOne(
+        'http://test/v1/workbaskets/wb-1/distribution-targets?name-like=a%26b%3Dc%23d&key=a%2Bb'
+      );
+      expect(req.request.method).toBe('GET');
+      req.flush({ distributionTargets: [] });
+    });
+  });
 });

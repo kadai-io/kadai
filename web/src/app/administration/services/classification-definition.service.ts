@@ -20,6 +20,7 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { KadaiDate } from 'app/shared/util/kadai.date';
 import { BlobGenerator } from 'app/shared/util/blob-generator';
+import { asUrlQueryString } from 'app/shared/util/query-parameters-v2';
 import { Classification } from 'app/shared/models/classification';
 import { RuntimeConfigService } from 'app/shared/services/runtime-config/runtime-config.service';
 import { take } from 'rxjs/operators';
@@ -38,8 +39,9 @@ export class ClassificationDefinitionService {
 
   // GET
   exportClassifications(domain: string): Observable<Classification[]> {
-    const domainRequest = domain === '' ? domain : `?domain=${domain}`;
-    const classificationDefObservable = this.httpClient.get<Classification[]>(this.url + domainRequest).pipe(take(1));
+    const classificationDefObservable = this.httpClient
+      .get<Classification[]>(this.url + asUrlQueryString({ domain }))
+      .pipe(take(1));
     classificationDefObservable.subscribe((classificationDefinitions) =>
       BlobGenerator.saveFile(classificationDefinitions, `Classifications_${KadaiDate.getDate()}.json`)
     );

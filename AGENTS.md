@@ -147,6 +147,11 @@ passed.
 ### TypeScript / Angular
 
 - Standalone components only, no `NgModule`s. Shared state lives in the **NGXS** store.
+- **REST URLs:** never put a raw ID or value into a URL, they come from routes and user input. Wrap every
+  ID that becomes a path segment in `encodePathSegment` and build query strings with `asUrlQueryString`
+  (both in `web/src/app/shared/util`). They do the encoding, so pass unencoded values and do not call
+  `encodeURI`/`encodeURIComponent` on top. Angular's `HttpParams` is no alternative: its default codec leaves
+  `+` unencoded.
 - Prettier and ESLint must be clean. Specs sit next to the code (`*.spec.ts`).
 - The per-file coverage threshold applies to every file: a new file without specs fails `yarn test`.
 

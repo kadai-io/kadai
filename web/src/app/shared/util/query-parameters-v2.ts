@@ -16,6 +16,12 @@
  *
  */
 
+/**
+ * Builds a query string (including the leading '?', or '' if there is nothing to send) from the given parameters.
+ * Keys and values are percent-encoded here, so callers must pass them unencoded: a value like 'a&b=c#d+e%' is sent as
+ * one value and neither adds a parameter, nor cuts off the URL, nor is a '+' read as a space. Arrays are sent as a
+ * repeated parameter and objects as JSON. Parameters without a (truthy) value and undefined array items are skipped.
+ */
 export function asUrlQueryString(params: Object): string {
   let query = '';
 
@@ -24,15 +30,12 @@ export function asUrlQueryString(params: Object): string {
       let values: any[] = value instanceof Array ? value : [value];
       values
         .filter((v) => v !== undefined)
-        .forEach((v) => (query += (query ? '&' : '?') + `${key}=${convertValue(v)}`));
+        .forEach((v) => (query += (query ? '&' : '?') + `${encodeURIComponent(key)}=${convertValue(v)}`));
     }
   }
   return query;
 }
 
 function convertValue(value: any) {
-  if (value instanceof Object) {
-    return encodeURIComponent(JSON.stringify(value));
-  }
-  return value;
+  return encodeURIComponent(value instanceof Object ? JSON.stringify(value) : String(value));
 }

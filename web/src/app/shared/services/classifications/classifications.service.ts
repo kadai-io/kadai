@@ -27,6 +27,7 @@ import { DomainService } from 'app/shared/services/domain/domain.service';
 import { ClassificationQuerySortParameter, Sorting } from 'app/shared/models/sorting';
 import { RuntimeConfigService } from 'app/shared/services/runtime-config/runtime-config.service';
 import { asUrlQueryString } from 'app/shared/util/query-parameters-v2';
+import { encodePathSegment } from 'app/shared/util/url-encoding';
 import { ClassificationQueryFilterParameter } from 'app/shared/models/classification-query-filter-parameter';
 import { QueryPagingParameter } from 'app/shared/models/query-paging-parameter';
 
@@ -55,7 +56,7 @@ export class ClassificationsService {
 
   // GET
   getClassification(id: string): Observable<Classification> {
-    return this.httpClient.get<Classification>(`${this.url}/${id}`);
+    return this.httpClient.get<Classification>(`${this.url}/${encodePathSegment(id)}`);
   }
 
   // POST
@@ -65,11 +66,14 @@ export class ClassificationsService {
 
   // PUT
   putClassification(classification: Classification): Observable<Classification> {
-    return this.httpClient.put<Classification>(`${this.url}/${classification.classificationId}`, classification);
+    return this.httpClient.put<Classification>(
+      `${this.url}/${encodePathSegment(classification.classificationId!)}`,
+      classification
+    );
   }
 
   // DELETE
   deleteClassification(id: string): Observable<string> {
-    return this.httpClient.delete<string>(`${this.url}/${id}`);
+    return this.httpClient.delete<string>(`${this.url}/${encodePathSegment(id)}`);
   }
 }

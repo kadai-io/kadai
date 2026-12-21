@@ -22,6 +22,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { TaskService } from './task.service';
 import { RuntimeConfigService } from 'app/shared/services/runtime-config/runtime-config.service';
 import { Task } from 'app/workplace/models/task';
+import { Observable } from 'rxjs';
 
 describe('TaskService', () => {
   let service: TaskService;
@@ -195,6 +196,76 @@ describe('TaskService', () => {
       expect(req.request.method).toBe('POST');
       expect(req.request.body).toBe(task);
       req.flush({ taskId: 'task-new' });
+    });
+  });
+
+  describe('URL encoding', () => {
+    // [ID as taken from the route or from user input, the same ID as one path segment of the URL]
+    const IDS_WITH_SPECIAL_CHARACTERS: [string, string][] = [
+      ['a/b', 'a%2Fb'],
+      ['../claim', '..%2Fclaim'],
+      ['a&b=c', 'a%26b%3Dc'],
+      ['a#b', 'a%23b'],
+      ['a?b', 'a%3Fb'],
+      ['a+b', 'a%2Bb'],
+      ['100%', '100%25'],
+      ['%2F', '%252F']
+    ];
+
+    it.each(IDS_WITH_SPECIAL_CHARACTERS)('should encode the ID %j in the path of every endpoint', (id, encoded) => {
+      const task = new Task(id);
+      const base = `http://test/v1/tasks/${encoded}`;
+      const requests: [Observable<Task>, string, string][] = [
+        [service.getTask(id), 'GET', base],
+        [service.completeTask(id), 'POST', `${base}/complete`],
+        [service.claimTask(id), 'POST', `${base}/claim`],
+        [service.cancelClaimTask(id), 'DELETE', `${base}/claim`],
+        [service.transferTask(id, id), 'POST', `${base}/transfer/${encoded}`],
+        [service.updateTask(task), 'PUT', base],
+        [service.deleteTask(task), 'DELETE', base],
+        [service.reopenTask(id), 'POST', `${base}/reopen`]
+      ];
+
+      requests.forEach(([request$, method, url]) => {
+        request$.subscribe();
+        const req = httpMock.expectOne(url);
+        expect(req.request.method).toBe(method);
+        req.flush({});
+      });
+    });
+
+    it.each(['.', '..'])(
+      'should not send a request for the ID %j, which would be resolved as a relative path',
+      (id) => {
+        const task = new Task(id);
+
+        expect(() => service.getTask(id)).toThrowError(/cannot be used as a segment of a REST URL path/);
+        expect(() => service.completeTask(id)).toThrowError(/cannot be used as a segment of a REST URL path/);
+        expect(() => service.claimTask(id)).toThrowError(/cannot be used as a segment of a REST URL path/);
+        expect(() => service.cancelClaimTask(id)).toThrowError(/cannot be used as a segment of a REST URL path/);
+        expect(() => service.transferTask(id, 'wb-1')).toThrowError(/cannot be used as a segment of a REST URL path/);
+        expect(() => service.transferTask('task-1', id)).toThrowError(/cannot be used as a segment of a REST URL path/);
+        expect(() => service.updateTask(task)).toThrowError(/cannot be used as a segment of a REST URL path/);
+        expect(() => service.deleteTask(task)).toThrowError(/cannot be used as a segment of a REST URL path/);
+        expect(() => service.reopenTask(id)).toThrowError(/cannot be used as a segment of a REST URL path/);
+        httpMock.expectNone(() => true);
+      }
+    );
+
+    it('should encode the values of the filter parameters', () => {
+      service
+        .findTasksWithWorkbasket(
+          { 'name-like': ['a&b=c#d'], 'custom-1': ['a+b', '100%'], owner: ['../x/y'] },
+          { 'sort-by': 'name' } as any,
+          { page: 2 } as any
+        )
+        .subscribe();
+
+      const req = httpMock.expectOne(
+        'http://test/v1/tasks?name-like=a%26b%3Dc%23d&custom-1=a%2Bb&custom-1=100%25&owner=..%2Fx%2Fy&sort-by=name&page=2'
+      );
+      expect(req.request.method).toBe('GET');
+      req.flush({ tasks: [] });
     });
   });
 });
