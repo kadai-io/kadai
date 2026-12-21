@@ -239,15 +239,15 @@ describe('TaskService', () => {
       (id) => {
         const task = new Task(id);
 
-        expect(() => service.getTask(id)).toThrowError();
-        expect(() => service.completeTask(id)).toThrowError();
-        expect(() => service.claimTask(id)).toThrowError();
-        expect(() => service.cancelClaimTask(id)).toThrowError();
-        expect(() => service.transferTask(id, 'wb-1')).toThrowError();
-        expect(() => service.transferTask('task-1', id)).toThrowError();
-        expect(() => service.updateTask(task)).toThrowError();
-        expect(() => service.deleteTask(task)).toThrowError();
-        expect(() => service.reopenTask(id)).toThrowError();
+        expect(() => service.getTask(id)).toThrowError(/cannot be used as a segment of a REST URL path/);
+        expect(() => service.completeTask(id)).toThrowError(/cannot be used as a segment of a REST URL path/);
+        expect(() => service.claimTask(id)).toThrowError(/cannot be used as a segment of a REST URL path/);
+        expect(() => service.cancelClaimTask(id)).toThrowError(/cannot be used as a segment of a REST URL path/);
+        expect(() => service.transferTask(id, 'wb-1')).toThrowError(/cannot be used as a segment of a REST URL path/);
+        expect(() => service.transferTask('task-1', id)).toThrowError(/cannot be used as a segment of a REST URL path/);
+        expect(() => service.updateTask(task)).toThrowError(/cannot be used as a segment of a REST URL path/);
+        expect(() => service.deleteTask(task)).toThrowError(/cannot be used as a segment of a REST URL path/);
+        expect(() => service.reopenTask(id)).toThrowError(/cannot be used as a segment of a REST URL path/);
         httpMock.expectNone(() => true);
       }
     );

@@ -82,7 +82,7 @@ export class AccessIdsService {
 
   removeAccessItemsPermissions(accessId: string) {
     return this.httpClient.delete<WorkbasketAccessItemsRepresentation>(
-      `${this.runtimeConfigService.kadaiRestUrl}/v1/workbasket-access-items?access-id=${encodeURIComponent(accessId)}`
+      `${this.runtimeConfigService.kadaiRestUrl}/v1/workbasket-access-items${asUrlQueryString({ 'access-id': accessId })}`
     );
   }
 }

@@ -457,7 +457,7 @@ describe('WorkbasketService', () => {
     it.each(['.', '..'])(
       'should not send a request for the ID %j, which would be resolved as a relative path',
       (id) => {
-        expect(() => service.getWorkBasket(id)).toThrowError();
+        expect(() => service.getWorkBasket(id)).toThrowError(/cannot be used as a segment of a REST URL path/);
         httpMock.expectNone(() => true);
       }
     );

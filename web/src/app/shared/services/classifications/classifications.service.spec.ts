@@ -194,9 +194,11 @@ describe('ClassificationsService', () => {
     it.each(['.', '..'])(
       'should not send a request for the ID %j, which would be resolved as a relative path',
       (id) => {
-        expect(() => service.getClassification(id)).toThrowError();
-        expect(() => service.putClassification({ classificationId: id } as Classification)).toThrowError();
-        expect(() => service.deleteClassification(id)).toThrowError();
+        expect(() => service.getClassification(id)).toThrowError(/cannot be used as a segment of a REST URL path/);
+        expect(() => service.putClassification({ classificationId: id } as Classification)).toThrowError(
+          /cannot be used as a segment of a REST URL path/
+        );
+        expect(() => service.deleteClassification(id)).toThrowError(/cannot be used as a segment of a REST URL path/);
         httpMock.expectNone(() => true);
       }
     );
