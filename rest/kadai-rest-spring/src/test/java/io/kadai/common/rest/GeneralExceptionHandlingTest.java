@@ -236,9 +236,9 @@ class GeneralExceptionHandlingTest {
         "GET    | monitor/workbasket-priority-report?columnHeader=notjson | columnHeader | notjson",
         "GET    | monitor/workbasket-priority-report?columnHeader=null | columnHeader  | null",
         "GET    | tasks?por=null                            | por              | null",
-        "GET    | tasks?por=%7B%7D                          | por              | %7B%7D",
+        "GET    | tasks?por=%7B%7D                          | por              | {}",
         "GET    | tasks?sor=%7B%22id%22:%22x%22%7D          | sor              |"
-            + " %7B%22id%22:%22x%22%7D",
+            + " {\\\"id\\\":\\\"x\\\"}",
         "POST   | tasks/select-and-claim?por=null           | por              | null",
       })
   void should_NameMalformedQueryParameterAndHideJavaInternals(
