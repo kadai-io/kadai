@@ -31,7 +31,7 @@ import {
 } from 'app/shared/services/runtime-config/runtime-config.service';
 import { WindowRefService } from 'app/shared/services/window/window.service';
 import { UserInfo } from 'app/shared/models/user-info';
-import { httpClientInterceptor, tokenInterceptor } from 'app/shared/interceptors/http-client.interceptor';
+import { httpClientInterceptor } from 'app/shared/interceptors/http-client.interceptor';
 import { NotificationService } from 'app/shared/services/notifications/notification.service';
 
 describe('StartupService', () => {
@@ -212,7 +212,7 @@ describe('StartupService with the real HTTP interceptor chain', () => {
 
     TestBed.configureTestingModule({
       providers: [
-        provideHttpClient(withInterceptors([tokenInterceptor, httpClientInterceptor])),
+        provideHttpClient(withInterceptors([httpClientInterceptor])),
         provideHttpClientTesting(),
         {
           provide: RUNTIME_CONFIG_DEFAULTS,

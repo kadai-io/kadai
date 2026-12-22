@@ -479,6 +479,36 @@ describe('WorkbasketInformationComponent', () => {
     expect(showErrorSpy).toHaveBeenCalledWith('WORKBASKET_SAVE');
   });
 
+  it('should not create a new workbasket in the master domain', async () => {
+    fixture.componentRef.setInput('workbasket', { ...selectedWorkbasketMock, workbasketId: undefined, domain: '' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    vi.spyOn(component.workbasketForm()!, 'valid', 'get').mockReturnValue(true);
+    const notificationService = TestBed.inject(NotificationService);
+    const showErrorSpy = vi.spyOn(notificationService, 'showError');
+    const onSaveSpy = vi.spyOn(component, 'onSave');
+
+    await component.onSubmit();
+
+    expect(showErrorSpy).toHaveBeenCalledWith('WORKBASKET_MASTER_DOMAIN');
+    expect(onSaveSpy).not.toHaveBeenCalled();
+  });
+
+  it('should save a new workbasket with a domain when the form is valid', async () => {
+    fixture.componentRef.setInput('workbasket', { ...selectedWorkbasketMock, workbasketId: undefined });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    vi.spyOn(component.workbasketForm()!, 'valid', 'get').mockReturnValue(true);
+    const notificationService = TestBed.inject(NotificationService);
+    const showErrorSpy = vi.spyOn(notificationService, 'showError');
+    const onSaveSpy = vi.spyOn(component, 'onSave').mockImplementation(() => undefined);
+
+    await component.onSubmit();
+
+    expect(onSaveSpy).toHaveBeenCalled();
+    expect(showErrorSpy).not.toHaveBeenCalled();
+  });
+
   it('should show an owner error when the type-ahead owner is not a valid access id', async () => {
     await fixture.whenStable();
     const notificationService = TestBed.inject(NotificationService);

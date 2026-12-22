@@ -23,6 +23,10 @@
             "tsConfig": "src/tsconfig.app.json",
             "assets": ["src/assets", "src/environments/data-sources"],
             "styles": [
+              "./node_modules/@fontsource/roboto/300.css",
+              "./node_modules/@fontsource/roboto/400.css",
+              "./node_modules/@fontsource/roboto/500.css",
+              "./node_modules/material-icons/iconfont/filled.css",
               "./node_modules/@ngneat/hot-toast/src/styles/styles.css",
               "./node_modules/@ali-hm/angular-tree-component/css/angular-tree-component.css",
               "src/theme/_main.scss",
@@ -34,6 +38,7 @@
             "scripts": [],
             "browser": "src/main.ts"
           },
+          "defaultConfiguration": "production",
           "configurations": {
             "production": {
               "budgets": [
@@ -55,17 +60,28 @@
                   "with": "src/environments/environment.prod.ts"
                 }
               ]
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "namedChunks": true
             }
           }
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "defaultConfiguration": "development",
           "options": {
             "buildTarget": "kadai-web:build"
           },
           "configurations": {
             "production": {
               "buildTarget": "kadai-web:build:production"
+            },
+            "development": {
+              "buildTarget": "kadai-web:build:development",
+              "proxyConfig": "proxy.conf.mjs"
             }
           }
         },
@@ -78,7 +94,7 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
-            "buildTarget": "kadai-web:build",
+            "buildTarget": "kadai-web:build:development",
             "coverage": true,
             "coverageReporters": ["text-summary", "lcov"],
             "coverageThresholds": {

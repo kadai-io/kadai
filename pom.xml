@@ -40,7 +40,7 @@
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
     <version.mybatis>3.6.0</version.mybatis>
-    <version.json>20260814</version.json>
+    <version.json>20261213</version.json>
 
     <!-- build dependencies -->
     <version.checkstyle>12.3.1</version.checkstyle>
@@ -63,7 +63,7 @@
 
     <!-- spring dependencies -->
     <version.jakarta.annotation-api>3.0.0</version.jakarta.annotation-api>
-    <version.spring.boot>4.2.0</version.spring.boot>
+    <version.spring.boot>4.2.1</version.spring.boot>
     <version.spring.mybatis>4.1.0</version.spring.mybatis>
 
     <!-- camunda dependencies -->
@@ -85,7 +85,7 @@
     <version.aspectj>1.9.27</version.aspectj>
 
     <!-- Excel to DMN converter dependencies -->
-    <version.docx4j>17.3.8</version.docx4j>
+    <version.docx4j>17.3.9</version.docx4j>
     <version.jakarta.xml.bind-api>4.0.6</version.jakarta.xml.bind-api>
     <version.jaxb-core>4.0.10</version.jaxb-core>
     <version.jaxb-impl>4.0.10</version.jaxb-impl>

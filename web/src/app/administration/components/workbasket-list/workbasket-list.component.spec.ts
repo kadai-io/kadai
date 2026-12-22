@@ -37,6 +37,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ImportExportService } from 'app/administration/services/import-export.service';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { RequestInProgressService } from 'app/shared/services/request-in-progress/request-in-progress.service';
+import { OrientationService } from 'app/shared/services/orientation/orientation.service';
 
 const workbasketServiceMock: Partial<WorkbasketService> = {
   workbasketSavedTriggered: vi.fn().mockReturnValue(of(1)),
@@ -87,6 +88,12 @@ describe('WorkbasketListComponent', () => {
 
   it('should create component', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should calculate the page size with the list item height from the styles', () => {
+    const calculateSpy = vi.spyOn(TestBed.inject(OrientationService), 'calculateNumberItemsList');
+    component.refreshWorkbasketList();
+    expect(calculateSpy.mock.calls[0][1]).toBe(60);
   });
 
   it('should dispatch SelectWorkbasket when selecting a workbasket', async () => {
@@ -222,6 +229,62 @@ describe('WorkbasketListComponent', () => {
     expect(markedEl).toBeTruthy();
   });
 
+  it('should show name, key and domain of a workbasket', () => {
+    const mockWorkbaskets = [
+      { workbasketId: 'WBI:001', key: 'WB1', name: 'Workbasket 1', domain: 'DOMAIN_A', type: 'PERSONAL' as any }
+    ];
+    store.reset({
+      ...store.snapshot(),
+      workbasket: {
+        ...store.snapshot().workbasket,
+        paginatedWorkbasketsSummary: { workbaskets: mockWorkbaskets, _links: {} }
+      }
+    });
+    fixture.detectChanges();
+    const info = fixture.nativeElement.querySelector('.workbasket-list__list-item--info');
+    expect(info.textContent).toContain('Workbasket 1');
+    expect(info.textContent).toContain('WB1');
+    expect(info.textContent).toContain('DOMAIN_A');
+  });
+
+  it('should show full name as title when name is truncated', () => {
+    const mockWorkbaskets = [
+      { workbasketId: 'WBI:001', key: 'WB1', name: 'Workbasket 1', type: 'PERSONAL' as any, markedForDeletion: false }
+    ];
+    store.reset({
+      ...store.snapshot(),
+      workbasket: {
+        ...store.snapshot().workbasket,
+        paginatedWorkbasketsSummary: { workbaskets: mockWorkbaskets, _links: {} }
+      }
+    });
+    fixture.detectChanges();
+    const nameEl = fixture.nativeElement.querySelectorAll('.workbasket-list__list-item--line')[0];
+    Object.defineProperty(nameEl, 'scrollWidth', { value: 400 });
+    Object.defineProperty(nameEl, 'clientWidth', { value: 200 });
+    nameEl.dispatchEvent(new MouseEvent('mouseenter'));
+    expect(nameEl.title).toBe('Workbasket 1');
+  });
+
+  it('should not show title when key fits', () => {
+    const mockWorkbaskets = [
+      { workbasketId: 'WBI:001', key: 'WB1', name: 'Workbasket 1', type: 'PERSONAL' as any, markedForDeletion: false }
+    ];
+    store.reset({
+      ...store.snapshot(),
+      workbasket: {
+        ...store.snapshot().workbasket,
+        paginatedWorkbasketsSummary: { workbaskets: mockWorkbaskets, _links: {} }
+      }
+    });
+    fixture.detectChanges();
+    const keyEl = fixture.nativeElement.querySelectorAll('.workbasket-list__list-item--line')[1];
+    Object.defineProperty(keyEl, 'scrollWidth', { value: 50 });
+    Object.defineProperty(keyEl, 'clientWidth', { value: 200 });
+    keyEl.dispatchEvent(new MouseEvent('mouseenter'));
+    expect(keyEl.title).toBe('');
+  });
+
   it('should show icon when expanded is true', () => {
     const mockWorkbaskets = [
       { workbasketId: 'WBI:001', key: 'WB1', name: 'Workbasket 1', type: 'PERSONAL' as any, markedForDeletion: false }
@@ -269,6 +332,22 @@ describe('WorkbasketListComponent', () => {
     const sort = { 'sort-by': 'NAME' as any, order: 'ASC' as any };
     component.performSorting(sort);
     expect(performRequestSpy).toHaveBeenCalled();
+  });
+
+  it.each([0, -3])('should request at least one workbasket per page when %i cards fit on the screen', (cards) => {
+    const orientationService = TestBed.inject(OrientationService);
+    vi.spyOn(orientationService, 'calculateNumberItemsList').mockReturnValue(cards);
+    vi.spyOn(component, 'performRequest').mockImplementation(() => {});
+    component.refreshWorkbasketList();
+    expect(component.pageParameter['page-size']).toBe(1);
+  });
+
+  it('should use the calculated number of cards as page size when at least one card fits', () => {
+    const orientationService = TestBed.inject(OrientationService);
+    vi.spyOn(orientationService, 'calculateNumberItemsList').mockReturnValue(7);
+    vi.spyOn(component, 'performRequest').mockImplementation(() => {});
+    component.refreshWorkbasketList();
+    expect(component.pageParameter['page-size']).toBe(7);
   });
 
   it('should call performRequest when changePage is called', () => {

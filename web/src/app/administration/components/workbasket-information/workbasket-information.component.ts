@@ -174,7 +174,9 @@ export class WorkbasketInformationComponent implements OnInit, OnDestroy {
       const ownerControl = form.form.controls['workbasket.owner'];
       const isOwnerInvalid = ownerControl?.hasError('invalidAccessId') || ownerControl?.hasError('accessIdLookupError');
 
-      if (form.valid) {
+      if (form.valid && this.isNewWorkbasketWithoutDomain()) {
+        this.notificationService.showError('WORKBASKET_MASTER_DOMAIN');
+      } else if (form.valid) {
         this.onSave();
       } else if (isOwnerInvalid) {
         form.control.markAllAsTouched();
@@ -186,6 +188,12 @@ export class WorkbasketInformationComponent implements OnInit, OnDestroy {
     } finally {
       this.isSubmitting = false;
     }
+  }
+
+  // workbaskets cannot live in the master domain (''), the backend rejects them
+  private isNewWorkbasketWithoutDomain(): boolean {
+    const workbasket = this.workbasket();
+    return !!workbasket && !workbasket.workbasketId && !workbasket.domain;
   }
 
   onUndo() {
