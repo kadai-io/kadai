@@ -21,6 +21,7 @@ package io.kadai.classification.internal;
 import io.kadai.classification.api.ClassificationCustomField;
 import io.kadai.classification.api.models.Classification;
 import io.kadai.common.internal.FieldLimit;
+import io.kadai.common.internal.FieldLimitSpec;
 import java.util.function.Function;
 
 /** The limits of the fields of classifications that clients can set. */
@@ -44,12 +45,10 @@ public enum ClassificationFieldLimit implements FieldLimit<Classification> {
   CUSTOM_7(ClassificationCustomField.CUSTOM_7),
   CUSTOM_8(ClassificationCustomField.CUSTOM_8);
 
-  private final int maxLength;
-  private final Function<Classification, String> getter;
+  private final FieldLimitSpec<Classification> spec;
 
   ClassificationFieldLimit(int maxLength, Function<Classification, String> getter) {
-    this.maxLength = maxLength;
-    this.getter = getter;
+    this.spec = new FieldLimitSpec<>("Classification", "CLASSIFICATION", null, maxLength, getter);
   }
 
   ClassificationFieldLimit(ClassificationCustomField customField) {
@@ -57,22 +56,7 @@ public enum ClassificationFieldLimit implements FieldLimit<Classification> {
   }
 
   @Override
-  public String entity() {
-    return "Classification";
-  }
-
-  @Override
-  public String table() {
-    return "CLASSIFICATION";
-  }
-
-  @Override
-  public int maxLength() {
-    return maxLength;
-  }
-
-  @Override
-  public String getValue(Classification object) {
-    return getter.apply(object);
+  public FieldLimitSpec<Classification> spec() {
+    return spec;
   }
 }

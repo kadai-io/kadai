@@ -19,6 +19,7 @@
 package io.kadai.task.internal;
 
 import io.kadai.common.internal.FieldLimit;
+import io.kadai.common.internal.FieldLimitSpec;
 import io.kadai.task.api.models.ObjectReference;
 import java.util.function.Function;
 
@@ -31,31 +32,15 @@ public enum ObjectReferenceFieldLimit implements FieldLimit<ObjectReference> {
   TYPE(32, ObjectReference::getType),
   VALUE(128, ObjectReference::getValue);
 
-  private final int maxLength;
-  private final Function<ObjectReference, String> getter;
+  private final FieldLimitSpec<ObjectReference> spec;
 
   ObjectReferenceFieldLimit(int maxLength, Function<ObjectReference, String> getter) {
-    this.maxLength = maxLength;
-    this.getter = getter;
+    this.spec =
+        new FieldLimitSpec<>("ObjectReference", "OBJECT_REFERENCE", null, maxLength, getter);
   }
 
   @Override
-  public String entity() {
-    return "ObjectReference";
-  }
-
-  @Override
-  public String table() {
-    return "OBJECT_REFERENCE";
-  }
-
-  @Override
-  public int maxLength() {
-    return maxLength;
-  }
-
-  @Override
-  public String getValue(ObjectReference object) {
-    return getter.apply(object);
+  public FieldLimitSpec<ObjectReference> spec() {
+    return spec;
   }
 }

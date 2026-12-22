@@ -19,6 +19,7 @@
 package io.kadai.workbasket.internal;
 
 import io.kadai.common.internal.FieldLimit;
+import io.kadai.common.internal.FieldLimitSpec;
 import io.kadai.workbasket.api.WorkbasketCustomField;
 import io.kadai.workbasket.api.models.Workbasket;
 import java.util.function.Function;
@@ -44,12 +45,10 @@ public enum WorkbasketFieldLimit implements FieldLimit<Workbasket> {
   CUSTOM_7(WorkbasketCustomField.CUSTOM_7),
   CUSTOM_8(WorkbasketCustomField.CUSTOM_8);
 
-  private final int maxLength;
-  private final Function<Workbasket, String> getter;
+  private final FieldLimitSpec<Workbasket> spec;
 
   WorkbasketFieldLimit(int maxLength, Function<Workbasket, String> getter) {
-    this.maxLength = maxLength;
-    this.getter = getter;
+    this.spec = new FieldLimitSpec<>("Workbasket", "WORKBASKET", null, maxLength, getter);
   }
 
   WorkbasketFieldLimit(WorkbasketCustomField customField) {
@@ -57,22 +56,7 @@ public enum WorkbasketFieldLimit implements FieldLimit<Workbasket> {
   }
 
   @Override
-  public String entity() {
-    return "Workbasket";
-  }
-
-  @Override
-  public String table() {
-    return "WORKBASKET";
-  }
-
-  @Override
-  public int maxLength() {
-    return maxLength;
-  }
-
-  @Override
-  public String getValue(Workbasket object) {
-    return getter.apply(object);
+  public FieldLimitSpec<Workbasket> spec() {
+    return spec;
   }
 }

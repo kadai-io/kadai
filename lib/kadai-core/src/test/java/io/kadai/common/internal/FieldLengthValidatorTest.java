@@ -123,30 +123,16 @@ class FieldLengthValidatorTest {
     FIRST_NAME(4),
     NAME(2);
 
-    private final int maxLength;
+    private final FieldLimitSpec<String[]> spec;
 
     TestLimit(int maxLength) {
-      this.maxLength = maxLength;
+      this.spec =
+          new FieldLimitSpec<>("Entity", "TABLE", null, maxLength, values -> values[ordinal()]);
     }
 
     @Override
-    public String entity() {
-      return "Entity";
-    }
-
-    @Override
-    public String table() {
-      return "TABLE";
-    }
-
-    @Override
-    public int maxLength() {
-      return maxLength;
-    }
-
-    @Override
-    public String getValue(String[] values) {
-      return values[ordinal()];
+    public FieldLimitSpec<String[]> spec() {
+      return spec;
     }
   }
 }

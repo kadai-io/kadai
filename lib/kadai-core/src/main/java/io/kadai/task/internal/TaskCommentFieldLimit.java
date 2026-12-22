@@ -19,6 +19,7 @@
 package io.kadai.task.internal;
 
 import io.kadai.common.internal.FieldLimit;
+import io.kadai.common.internal.FieldLimitSpec;
 import io.kadai.task.api.models.TaskComment;
 import java.util.function.Function;
 
@@ -26,31 +27,14 @@ import java.util.function.Function;
 public enum TaskCommentFieldLimit implements FieldLimit<TaskComment> {
   TEXT_FIELD(1024, TaskComment::getTextField);
 
-  private final int maxLength;
-  private final Function<TaskComment, String> getter;
+  private final FieldLimitSpec<TaskComment> spec;
 
   TaskCommentFieldLimit(int maxLength, Function<TaskComment, String> getter) {
-    this.maxLength = maxLength;
-    this.getter = getter;
+    this.spec = new FieldLimitSpec<>("TaskComment", "TASK_COMMENT", null, maxLength, getter);
   }
 
   @Override
-  public String entity() {
-    return "TaskComment";
-  }
-
-  @Override
-  public String table() {
-    return "TASK_COMMENT";
-  }
-
-  @Override
-  public int maxLength() {
-    return maxLength;
-  }
-
-  @Override
-  public String getValue(TaskComment object) {
-    return getter.apply(object);
+  public FieldLimitSpec<TaskComment> spec() {
+    return spec;
   }
 }

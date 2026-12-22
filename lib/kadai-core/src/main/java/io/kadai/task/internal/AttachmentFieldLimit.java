@@ -19,6 +19,7 @@
 package io.kadai.task.internal;
 
 import io.kadai.common.internal.FieldLimit;
+import io.kadai.common.internal.FieldLimitSpec;
 import io.kadai.task.api.models.AttachmentSummary;
 import io.kadai.task.api.models.ObjectReference;
 import java.util.Optional;
@@ -35,43 +36,19 @@ public enum AttachmentFieldLimit implements FieldLimit<AttachmentSummary> {
   REF_TYPE("objectReference.type", 32, objectReference(ObjectReference::getType)),
   REF_VALUE("objectReference.value", 128, objectReference(ObjectReference::getValue));
 
-  private final String field;
-  private final int maxLength;
-  private final Function<AttachmentSummary, String> getter;
+  private final FieldLimitSpec<AttachmentSummary> spec;
 
   AttachmentFieldLimit(int maxLength, Function<AttachmentSummary, String> getter) {
     this(null, maxLength, getter);
   }
 
   AttachmentFieldLimit(String field, int maxLength, Function<AttachmentSummary, String> getter) {
-    this.field = field;
-    this.maxLength = maxLength;
-    this.getter = getter;
+    this.spec = new FieldLimitSpec<>("Attachment", "ATTACHMENT", field, maxLength, getter);
   }
 
   @Override
-  public String entity() {
-    return "Attachment";
-  }
-
-  @Override
-  public String table() {
-    return "ATTACHMENT";
-  }
-
-  @Override
-  public String field() {
-    return field != null ? field : FieldLimit.super.field();
-  }
-
-  @Override
-  public int maxLength() {
-    return maxLength;
-  }
-
-  @Override
-  public String getValue(AttachmentSummary object) {
-    return getter.apply(object);
+  public FieldLimitSpec<AttachmentSummary> spec() {
+    return spec;
   }
 
   private static Function<AttachmentSummary, String> objectReference(

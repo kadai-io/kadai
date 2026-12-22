@@ -19,6 +19,8 @@
 package io.kadai.user.internal;
 
 import io.kadai.common.internal.FieldLimit;
+import io.kadai.common.internal.FieldLimitSpec;
+import java.util.function.Function;
 
 /**
  * The limits of the groups and permissions of users. Each of them is a plain value in a table of
@@ -28,38 +30,14 @@ public enum UserAccessIdFieldLimit implements FieldLimit<String> {
   GROUP_ID("GROUP_INFO", "groups", 256),
   PERMISSION_ID("PERMISSION_INFO", "permissions", 256);
 
-  private final String table;
-  private final String field;
-  private final int maxLength;
+  private final FieldLimitSpec<String> spec;
 
   UserAccessIdFieldLimit(String table, String field, int maxLength) {
-    this.table = table;
-    this.field = field;
-    this.maxLength = maxLength;
+    this.spec = new FieldLimitSpec<>("User", table, field, maxLength, Function.identity());
   }
 
   @Override
-  public String entity() {
-    return "User";
-  }
-
-  @Override
-  public String table() {
-    return table;
-  }
-
-  @Override
-  public String field() {
-    return field;
-  }
-
-  @Override
-  public int maxLength() {
-    return maxLength;
-  }
-
-  @Override
-  public String getValue(String accessId) {
-    return accessId;
+  public FieldLimitSpec<String> spec() {
+    return spec;
   }
 }

@@ -19,6 +19,7 @@
 package io.kadai.workbasket.internal;
 
 import io.kadai.common.internal.FieldLimit;
+import io.kadai.common.internal.FieldLimitSpec;
 import io.kadai.workbasket.api.models.WorkbasketAccessItem;
 import java.util.function.Function;
 
@@ -27,31 +28,16 @@ public enum WorkbasketAccessItemFieldLimit implements FieldLimit<WorkbasketAcces
   ACCESS_ID(255, WorkbasketAccessItem::getAccessId),
   ACCESS_NAME(255, WorkbasketAccessItem::getAccessName);
 
-  private final int maxLength;
-  private final Function<WorkbasketAccessItem, String> getter;
+  private final FieldLimitSpec<WorkbasketAccessItem> spec;
 
   WorkbasketAccessItemFieldLimit(int maxLength, Function<WorkbasketAccessItem, String> getter) {
-    this.maxLength = maxLength;
-    this.getter = getter;
+    this.spec =
+        new FieldLimitSpec<>(
+            "WorkbasketAccessItem", "WORKBASKET_ACCESS_LIST", null, maxLength, getter);
   }
 
   @Override
-  public String entity() {
-    return "WorkbasketAccessItem";
-  }
-
-  @Override
-  public String table() {
-    return "WORKBASKET_ACCESS_LIST";
-  }
-
-  @Override
-  public int maxLength() {
-    return maxLength;
-  }
-
-  @Override
-  public String getValue(WorkbasketAccessItem object) {
-    return getter.apply(object);
+  public FieldLimitSpec<WorkbasketAccessItem> spec() {
+    return spec;
   }
 }

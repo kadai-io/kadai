@@ -19,6 +19,7 @@
 package io.kadai.user.internal;
 
 import io.kadai.common.internal.FieldLimit;
+import io.kadai.common.internal.FieldLimitSpec;
 import io.kadai.user.api.models.User;
 import java.util.function.Function;
 
@@ -42,9 +43,7 @@ public enum UserFieldLimit implements FieldLimit<User> {
   ORG_LEVEL_3(32, User::getOrgLevel3, UserRefreshState::orgLevel3),
   ORG_LEVEL_4(32, User::getOrgLevel4, UserRefreshState::orgLevel4);
 
-  private final String field;
-  private final int maxLength;
-  private final Function<User, String> getter;
+  private final FieldLimitSpec<User> spec;
   private final Function<UserRefreshState, String> refreshStateGetter;
 
   UserFieldLimit(
@@ -59,35 +58,13 @@ public enum UserFieldLimit implements FieldLimit<User> {
       int maxLength,
       Function<User, String> getter,
       Function<UserRefreshState, String> refreshStateGetter) {
-    this.field = field;
-    this.maxLength = maxLength;
-    this.getter = getter;
+    this.spec = new FieldLimitSpec<>("User", "USER_INFO", field, maxLength, getter);
     this.refreshStateGetter = refreshStateGetter;
   }
 
   @Override
-  public String entity() {
-    return "User";
-  }
-
-  @Override
-  public String table() {
-    return "USER_INFO";
-  }
-
-  @Override
-  public String field() {
-    return field != null ? field : FieldLimit.super.field();
-  }
-
-  @Override
-  public int maxLength() {
-    return maxLength;
-  }
-
-  @Override
-  public String getValue(User user) {
-    return getter.apply(user);
+  public FieldLimitSpec<User> spec() {
+    return spec;
   }
 
   String getValue(UserRefreshState state) {

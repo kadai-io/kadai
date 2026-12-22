@@ -19,6 +19,7 @@
 package io.kadai.task.internal;
 
 import io.kadai.common.internal.FieldLimit;
+import io.kadai.common.internal.FieldLimitSpec;
 import io.kadai.task.api.TaskCustomField;
 import io.kadai.task.api.models.ObjectReference;
 import io.kadai.task.api.models.TaskSummary;
@@ -59,18 +60,14 @@ public enum TaskFieldLimit implements FieldLimit<TaskSummary> {
   CUSTOM_15(TaskCustomField.CUSTOM_15),
   CUSTOM_16(TaskCustomField.CUSTOM_16);
 
-  private final String field;
-  private final int maxLength;
-  private final Function<TaskSummary, String> getter;
+  private final FieldLimitSpec<TaskSummary> spec;
 
   TaskFieldLimit(int maxLength, Function<TaskSummary, String> getter) {
     this(null, maxLength, getter);
   }
 
   TaskFieldLimit(String field, int maxLength, Function<TaskSummary, String> getter) {
-    this.field = field;
-    this.maxLength = maxLength;
-    this.getter = getter;
+    this.spec = new FieldLimitSpec<>("Task", "TASK", field, maxLength, getter);
   }
 
   TaskFieldLimit(TaskCustomField customField) {
@@ -82,28 +79,8 @@ public enum TaskFieldLimit implements FieldLimit<TaskSummary> {
   }
 
   @Override
-  public String entity() {
-    return "Task";
-  }
-
-  @Override
-  public String table() {
-    return "TASK";
-  }
-
-  @Override
-  public String field() {
-    return field != null ? field : FieldLimit.super.field();
-  }
-
-  @Override
-  public int maxLength() {
-    return maxLength;
-  }
-
-  @Override
-  public String getValue(TaskSummary object) {
-    return getter.apply(object);
+  public FieldLimitSpec<TaskSummary> spec() {
+    return spec;
   }
 
   private static Function<TaskSummary, String> primaryObjRef(
