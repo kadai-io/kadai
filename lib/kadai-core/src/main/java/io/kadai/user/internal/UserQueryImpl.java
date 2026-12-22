@@ -21,12 +21,14 @@ package io.kadai.user.internal;
 import io.kadai.common.api.exceptions.KadaiRuntimeException;
 import io.kadai.common.api.exceptions.SystemException;
 import io.kadai.common.internal.InternalKadaiEngine;
+import io.kadai.common.internal.configuration.DB;
 import io.kadai.user.api.UserQuery;
 import io.kadai.user.api.UserQueryColumnName;
 import io.kadai.user.api.models.UserSummary;
 import io.kadai.user.internal.models.UserImpl;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import org.apache.ibatis.exceptions.PersistenceException;
 import org.apache.ibatis.session.RowBounds;
@@ -157,7 +159,11 @@ public class UserQueryImpl implements UserQuery {
       this.columnName = columnName;
       this.orderBy.clear();
       this.addOrderCriteria(columnName.toString(), sortDirection);
-      return kadaiEngine.getSqlSession().selectList(LINK_TO_VALUE_MAPPER, this);
+      List<String> values = kadaiEngine.getSqlSession().selectList(LINK_TO_VALUE_MAPPER, this);
+      if (columnName == UserQueryColumnName.DATA && isDb2()) {
+        return distinctAndSorted(values, sortDirection);
+      }
+      return values;
     } finally {
       kadaiEngine.returnConnection();
     }
@@ -244,6 +250,19 @@ public class UserQueryImpl implements UserQuery {
 
   public void setOrgLevel4In(String[] orgLevel4In) {
     this.orgLevel4In = orgLevel4In;
+  }
+
+  private boolean isDb2() {
+    return DB.DB2 == DB.getDB(kadaiEngine.getSqlSession().getConfiguration().getDatabaseId());
+  }
+
+  private static List<String> distinctAndSorted(List<String> values, SortDirection sortDirection) {
+    // Db2 treats NULL as the largest value
+    Comparator<String> order = Comparator.nullsLast(Comparator.naturalOrder());
+    return values.stream()
+        .distinct()
+        .sorted(sortDirection == SortDirection.DESCENDING ? order.reversed() : order)
+        .toList();
   }
 
   private UserQuery addOrderCriteria(String columnName, SortDirection sortDirection) {
