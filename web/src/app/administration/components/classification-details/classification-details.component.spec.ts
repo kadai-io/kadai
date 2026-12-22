@@ -19,7 +19,7 @@
 import { DebugElement } from '@angular/core';
 import { SvgIconRegistryService } from 'app/shared/components/svg-icon/svg-icon-registry.service';
 import { ClassificationsService } from 'app/shared/services/classifications/classifications.service';
-import { EMPTY, firstValueFrom, Observable, of } from 'rxjs';
+import { EMPTY, firstValueFrom, Observable, of, throwError } from 'rxjs';
 import { ClassificationCategoriesService } from 'app/shared/services/classification-categories/classification-categories.service';
 import { DomainService } from 'app/shared/services/domain/domain.service';
 import { DomainState } from 'app/shared/store/domain-store/domain.state';
@@ -171,6 +171,17 @@ describe('ClassificationDetailsComponent', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['/kadai/administration/classifications'], {
       queryParamsHandling: 'merge'
     });
+  });
+
+  it('should keep the classification open when deleting it fails', () => {
+    vi.mocked(classificationServiceSpy.deleteClassification!).mockReturnValueOnce(
+      throwError(() => new Error('the classification is still in use'))
+    );
+    component.classification.set({ classificationId: 'ID01' });
+    const setRequestInProgressSpy = vi.spyOn(TestBed.inject(RequestInProgressService), 'setRequestInProgress');
+    component.removeClassificationConfirmation();
+    expect(navigateSpy).not.toHaveBeenCalled();
+    expect(setRequestInProgressSpy).toHaveBeenLastCalledWith(false);
   });
 
   it('should not show details when spinner is running', () => {

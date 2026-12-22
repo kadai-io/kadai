@@ -253,13 +253,17 @@ export class ClassificationDetailsComponent implements OnInit, OnDestroy {
     this.store
       .dispatch(new RemoveSelectedClassification())
       .pipe(take(1))
-      .subscribe(() => {
-        this.notificationsService.showSuccess('CLASSIFICATION_REMOVE', {
-          classificationKey: this.classification()!.key
-        });
-        this.afterRequest();
+      .subscribe({
+        next: () => {
+          this.notificationsService.showSuccess('CLASSIFICATION_REMOVE', {
+            classificationKey: this.classification()!.key
+          });
+          this.afterRequest();
+          this.router.navigate([CLASSIFICATIONS_URL], { queryParamsHandling: 'merge' });
+        },
+        // the error itself is shown by the http interceptor
+        error: () => this.afterRequest()
       });
-    this.router.navigate([CLASSIFICATIONS_URL], { queryParamsHandling: 'merge' });
   }
 
   ngOnDestroy(): void {
