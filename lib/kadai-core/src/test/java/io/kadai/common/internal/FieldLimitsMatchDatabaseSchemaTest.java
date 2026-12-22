@@ -20,14 +20,20 @@ package io.kadai.common.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.kadai.classification.internal.ClassificationFieldLimits;
+import io.kadai.classification.internal.ClassificationFieldLimit;
 import io.kadai.common.internal.configuration.DB;
-import io.kadai.task.internal.TaskFieldLimits;
-import io.kadai.user.internal.UserFieldLimits;
-import io.kadai.workbasket.internal.WorkbasketFieldLimits;
+import io.kadai.task.internal.AttachmentFieldLimit;
+import io.kadai.task.internal.ObjectReferenceFieldLimit;
+import io.kadai.task.internal.TaskCommentFieldLimit;
+import io.kadai.task.internal.TaskFieldLimit;
+import io.kadai.user.internal.UserAccessIdFieldLimit;
+import io.kadai.user.internal.UserFieldLimit;
+import io.kadai.workbasket.internal.WorkbasketAccessItemFieldLimit;
+import io.kadai.workbasket.internal.WorkbasketFieldLimit;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -49,21 +55,17 @@ import org.junit.jupiter.params.provider.EnumSource;
 class FieldLimitsMatchDatabaseSchemaTest {
 
   private static final List<FieldLimit<?>> ALL_LIMITS =
-      Stream.of(
-              List.of(TaskFieldLimits.OWNER, TaskFieldLimits.TASK_COMMENT_TEXT_FIELD),
-              TaskFieldLimits.TASK,
-              TaskFieldLimits.PRIMARY_OBJECT_REFERENCE,
-              TaskFieldLimits.SECONDARY_OBJECT_REFERENCE,
-              TaskFieldLimits.ATTACHMENT,
-              TaskFieldLimits.ATTACHMENT_OBJECT_REFERENCE,
-              TaskFieldLimits.TASK_COMMENT,
-              ClassificationFieldLimits.CLASSIFICATION,
-              WorkbasketFieldLimits.WORKBASKET,
-              WorkbasketFieldLimits.WORKBASKET_ACCESS_ITEM,
-              UserFieldLimits.USER,
-              UserFieldLimits.USER_REFRESH_STATE,
-              List.of(UserFieldLimits.GROUP_ID, UserFieldLimits.PERMISSION_ID))
-          .<FieldLimit<?>>flatMap(List::stream)
+      Stream.<FieldLimit<?>[]>of(
+              TaskFieldLimit.values(),
+              ObjectReferenceFieldLimit.values(),
+              AttachmentFieldLimit.values(),
+              TaskCommentFieldLimit.values(),
+              ClassificationFieldLimit.values(),
+              WorkbasketFieldLimit.values(),
+              WorkbasketAccessItemFieldLimit.values(),
+              UserFieldLimit.values(),
+              UserAccessIdFieldLimit.values())
+          .<FieldLimit<?>>flatMap(Arrays::stream)
           .toList();
 
   /** The tables whose client writable string columns must all be limited. */
@@ -126,8 +128,8 @@ class FieldLimitsMatchDatabaseSchemaTest {
     for (FieldLimit<?> limit : ALL_LIMITS) {
       softly
           .assertThat(columnLengths)
-          .as("length of %s in the %s schema", limit.column(), db)
-          .containsEntry(limit.column(), limit.maxLength());
+          .as("length of %s in the %s schema", columnOf(limit), db)
+          .containsEntry(columnOf(limit), limit.maxLength());
     }
     softly.assertAll();
   }
@@ -136,7 +138,9 @@ class FieldLimitsMatchDatabaseSchemaTest {
   @EnumSource(DB.class)
   void should_LimitEveryClientWritableStringColumn_For_ValidatedTables(DB db) throws Exception {
     Set<String> limitedColumns =
-        ALL_LIMITS.stream().map(FieldLimit::column).collect(Collectors.toSet());
+        ALL_LIMITS.stream()
+            .map(FieldLimitsMatchDatabaseSchemaTest::columnOf)
+            .collect(Collectors.toSet());
 
     Set<String> unlimitedColumns =
         readStringColumnLengths(db).keySet().stream()
@@ -147,22 +151,110 @@ class FieldLimitsMatchDatabaseSchemaTest {
     assertThat(unlimitedColumns).containsExactlyInAnyOrderElementsOf(COLUMNS_WITHOUT_LIMIT);
   }
 
+  /** Clients see these names in errors, so renaming a constant must not change them by accident. */
   @Test
-  void should_DeclareEachFieldOnlyOnce_For_EveryEntityList() {
-    assertThat(
-            Stream.of(
-                TaskFieldLimits.TASK,
-                TaskFieldLimits.PRIMARY_OBJECT_REFERENCE,
-                TaskFieldLimits.SECONDARY_OBJECT_REFERENCE,
-                TaskFieldLimits.ATTACHMENT,
-                TaskFieldLimits.ATTACHMENT_OBJECT_REFERENCE,
-                ClassificationFieldLimits.CLASSIFICATION,
-                WorkbasketFieldLimits.WORKBASKET,
-                WorkbasketFieldLimits.WORKBASKET_ACCESS_ITEM,
-                UserFieldLimits.USER,
-                UserFieldLimits.USER_REFRESH_STATE))
-        .allSatisfy(limits ->
-            assertThat(limits.stream().map(FieldLimit::field).toList()).doesNotHaveDuplicates());
+  void should_NameFieldsLikeTheApi_For_EveryFieldLimit() {
+    assertThat(ALL_LIMITS)
+        .extracting(limit -> limit.entity() + "." + limit.field())
+        .containsExactlyInAnyOrder(
+            "Task.businessProcessId",
+            "Task.custom1",
+            "Task.custom2",
+            "Task.custom3",
+            "Task.custom4",
+            "Task.custom5",
+            "Task.custom6",
+            "Task.custom7",
+            "Task.custom8",
+            "Task.custom9",
+            "Task.custom10",
+            "Task.custom11",
+            "Task.custom12",
+            "Task.custom13",
+            "Task.custom14",
+            "Task.custom15",
+            "Task.custom16",
+            "Task.description",
+            "Task.externalId",
+            "Task.name",
+            "Task.note",
+            "Task.owner",
+            "Task.parentBusinessProcessId",
+            "Task.primaryObjRef.company",
+            "Task.primaryObjRef.system",
+            "Task.primaryObjRef.systemInstance",
+            "Task.primaryObjRef.type",
+            "Task.primaryObjRef.value",
+            "ObjectReference.company",
+            "ObjectReference.id",
+            "ObjectReference.system",
+            "ObjectReference.systemInstance",
+            "ObjectReference.type",
+            "ObjectReference.value",
+            "Attachment.channel",
+            "Attachment.id",
+            "Attachment.objectReference.company",
+            "Attachment.objectReference.system",
+            "Attachment.objectReference.systemInstance",
+            "Attachment.objectReference.type",
+            "Attachment.objectReference.value",
+            "TaskComment.textField",
+            "Classification.applicationEntryPoint",
+            "Classification.category",
+            "Classification.custom1",
+            "Classification.custom2",
+            "Classification.custom3",
+            "Classification.custom4",
+            "Classification.custom5",
+            "Classification.custom6",
+            "Classification.custom7",
+            "Classification.custom8",
+            "Classification.description",
+            "Classification.domain",
+            "Classification.key",
+            "Classification.name",
+            "Classification.parentId",
+            "Classification.parentKey",
+            "Classification.serviceLevel",
+            "Classification.type",
+            "Workbasket.custom1",
+            "Workbasket.custom2",
+            "Workbasket.custom3",
+            "Workbasket.custom4",
+            "Workbasket.custom5",
+            "Workbasket.custom6",
+            "Workbasket.custom7",
+            "Workbasket.custom8",
+            "Workbasket.description",
+            "Workbasket.domain",
+            "Workbasket.id",
+            "Workbasket.key",
+            "Workbasket.name",
+            "Workbasket.orgLevel1",
+            "Workbasket.orgLevel2",
+            "Workbasket.orgLevel3",
+            "Workbasket.orgLevel4",
+            "Workbasket.owner",
+            "WorkbasketAccessItem.accessId",
+            "WorkbasketAccessItem.accessName",
+            "User.email",
+            "User.firstName",
+            "User.fullName",
+            "User.groups",
+            "User.id",
+            "User.lastName",
+            "User.longName",
+            "User.mobilePhone",
+            "User.orgLevel1",
+            "User.orgLevel2",
+            "User.orgLevel3",
+            "User.orgLevel4",
+            "User.permissions",
+            "User.phone");
+  }
+
+  private static String columnOf(FieldLimit<?> limit) {
+    return limit.table() + "." + limit.name();
   }
 
   private static Map<String, Integer> readStringColumnLengths(DB db) throws IOException {

@@ -22,7 +22,6 @@ import io.kadai.common.api.LengthUnit;
 import io.kadai.common.api.exceptions.InvalidFieldLengthException;
 import io.kadai.common.internal.configuration.DB;
 import java.nio.charset.StandardCharsets;
-import java.util.Collection;
 import java.util.Objects;
 
 /**
@@ -52,28 +51,29 @@ public final class FieldLengthValidator {
   /**
    * Checks all limited fields of an object.
    *
-   * @param entity the name of the entity as the API calls it, e.g. {@code Task}
    * @param object the object to check, must not be null
    * @param limits the limits of the object's fields
    * @param <T> the type of the object
    * @throws InvalidFieldLengthException if a field exceeds its limit
    */
-  public <T> void validate(String entity, T object, Collection<FieldLimit<T>> limits) {
+  public <T> void validate(T object, FieldLimit<? super T>[] limits) {
     Objects.requireNonNull(object, "object");
-    limits.forEach(limit -> validateValue(entity, limit, limit.valueOf(object)));
+    for (FieldLimit<? super T> limit : limits) {
+      validateValue(limit, limit.getValue(object));
+    }
   }
 
   /**
    * Checks a single value against a limit.
    *
-   * @param entity the name of the entity as the API calls it, e.g. {@code Task}
    * @param limit the limit of the field the value is stored in
    * @param value the value to check; null is always valid
    * @throws InvalidFieldLengthException if the value exceeds the limit
    */
-  public void validateValue(String entity, FieldLimit<?> limit, String value) {
+  public void validateValue(FieldLimit<?> limit, String value) {
     if (value != null && lengthOf(value) > limit.maxLength()) {
-      throw new InvalidFieldLengthException(entity, limit.field(), limit.maxLength(), unit());
+      throw new InvalidFieldLengthException(
+          limit.entity(), limit.field(), limit.maxLength(), unit());
     }
   }
 

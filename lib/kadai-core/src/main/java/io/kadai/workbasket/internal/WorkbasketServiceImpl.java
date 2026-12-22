@@ -1143,19 +1143,13 @@ public class WorkbasketServiceImpl implements WorkbasketService {
   }
 
   private void validateFieldLengths(Workbasket workbasket) {
-    kadaiEngine
-        .getFieldLengthValidator()
-        .validate(
-            WorkbasketFieldLimits.WORKBASKET_ENTITY, workbasket, WorkbasketFieldLimits.WORKBASKET);
+    kadaiEngine.getFieldLengthValidator().validate(workbasket, WorkbasketFieldLimit.values());
   }
 
   private void validateFieldLengths(WorkbasketAccessItem accessItem) {
     kadaiEngine
         .getFieldLengthValidator()
-        .validate(
-            WorkbasketFieldLimits.WORKBASKET_ACCESS_ITEM_ENTITY,
-            accessItem,
-            WorkbasketFieldLimits.WORKBASKET_ACCESS_ITEM);
+        .validate(accessItem, WorkbasketAccessItemFieldLimit.values());
   }
 
   private void validateId(String workbasketId) throws InvalidArgumentException {

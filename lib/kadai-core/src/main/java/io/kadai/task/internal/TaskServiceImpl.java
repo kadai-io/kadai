@@ -708,7 +708,7 @@ public class TaskServiceImpl implements TaskService {
       restoreFieldsNotUpdatedByTaskMapper(oldTaskImpl, newTaskImpl);
 
       // has to be checked before the first write, the attachments are written before the task
-      TaskFieldLimits.validate(fieldLengthValidator, newTaskImpl);
+      TaskFieldLengths.validate(fieldLengthValidator, newTaskImpl);
       attachmentHandler.insertAndDeleteAttachmentsOnTaskUpdate(newTaskImpl, oldTaskImpl);
       objectReferenceHandler.insertAndDeleteObjectReferencesOnTaskUpdate(newTaskImpl, oldTaskImpl);
       ObjectReferenceImpl.validate(
@@ -1189,7 +1189,7 @@ public class TaskServiceImpl implements TaskService {
       terminateCancelCommonActions(cancelledTask, CANCELLED);
       cancelledTask =
           (TaskImpl) taskEndstatePreprocessorManager.processTaskBeforeEndstate(cancelledTask);
-      TaskFieldLimits.validateTaskRow(fieldLengthValidator, cancelledTask);
+      TaskFieldLengths.validateTaskRow(fieldLengthValidator, cancelledTask);
       taskMapper.update(cancelledTask);
       if (LOGGER.isDebugEnabled()) {
         LOGGER.debug(
@@ -1294,7 +1294,7 @@ public class TaskServiceImpl implements TaskService {
     if (taskIds == null || taskIds.isEmpty()) {
       return bulkLog;
     }
-    fieldLengthValidator.validateValue(TaskFieldLimits.TASK_ENTITY, TaskFieldLimits.OWNER, owner);
+    fieldLengthValidator.validateValue(TaskFieldLimit.OWNER, owner);
 
     try {
       kadaiEngine.openConnection();
@@ -1371,7 +1371,7 @@ public class TaskServiceImpl implements TaskService {
       terminateCancelCommonActions(terminatedTask, TERMINATED);
       terminatedTask =
           (TaskImpl) taskEndstatePreprocessorManager.processTaskBeforeEndstate(terminatedTask);
-      TaskFieldLimits.validateTaskRow(fieldLengthValidator, terminatedTask);
+      TaskFieldLengths.validateTaskRow(fieldLengthValidator, terminatedTask);
       taskMapper.update(terminatedTask);
       if (LOGGER.isDebugEnabled()) {
         LOGGER.debug(
@@ -2078,7 +2078,7 @@ public class TaskServiceImpl implements TaskService {
           InvalidTaskStateException,
           InvalidOwnerException,
           NotAuthorizedOnWorkbasketException {
-    fieldLengthValidator.validateValue(TaskFieldLimits.TASK_ENTITY, TaskFieldLimits.OWNER, ownerId);
+    fieldLengthValidator.validateValue(TaskFieldLimit.OWNER, ownerId);
     String userId = kadaiEngine.getEngine().getCurrentUserContext().getUserId();
     TaskImpl task;
     try {
@@ -2125,7 +2125,7 @@ public class TaskServiceImpl implements TaskService {
           TaskNotFoundException,
           InvalidOwnerException,
           NotAuthorizedOnWorkbasketException {
-    fieldLengthValidator.validateValue(TaskFieldLimits.TASK_ENTITY, TaskFieldLimits.OWNER, ownerId);
+    fieldLengthValidator.validateValue(TaskFieldLimit.OWNER, ownerId);
     String userId = kadaiEngine.getEngine().getCurrentUserContext().getUserId();
     TaskImpl task;
     try {
@@ -2282,7 +2282,7 @@ public class TaskServiceImpl implements TaskService {
       Instant now = Instant.now();
       completeActionsOnTask(task, userId, now);
       task = (TaskImpl) taskEndstatePreprocessorManager.processTaskBeforeEndstate(task);
-      TaskFieldLimits.validateTaskRow(fieldLengthValidator, task);
+      TaskFieldLengths.validateTaskRow(fieldLengthValidator, task);
       taskMapper.update(task);
       if (LOGGER.isDebugEnabled()) {
         LOGGER.debug("Task '{}' completed by user '{}'.", task.getId(), userId);
@@ -2512,7 +2512,7 @@ public class TaskServiceImpl implements TaskService {
     setDefaultTaskReceivedDateFromAttachments(taskToCreate);
 
     // has to be checked before the first write, the attachments are inserted before the task
-    TaskFieldLimits.validate(fieldLengthValidator, taskToCreate);
+    TaskFieldLengths.validate(fieldLengthValidator, taskToCreate);
     attachmentHandler.insertNewAttachmentsOnTaskCreation(taskToCreate);
     objectReferenceHandler.insertNewSecondaryObjectReferencesOnTaskCreation(taskToCreate);
     // This has to be called after the AttachmentHandler because the AttachmentHandler fetches
@@ -2837,7 +2837,7 @@ public class TaskServiceImpl implements TaskService {
       throw new InvalidArgumentException(
           "The customFieldsToUpdate argument to updateTasks must not be empty.");
     }
-    TaskFieldLimits.validateCustomFields(fieldLengthValidator, customFieldsToUpdate);
+    TaskFieldLengths.validateCustomFields(fieldLengthValidator, customFieldsToUpdate);
   }
 
   private List<TaskSummary> getTasksToChange(List<String> taskIds) {

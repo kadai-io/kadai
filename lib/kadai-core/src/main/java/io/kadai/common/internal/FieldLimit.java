@@ -18,48 +18,67 @@
 
 package io.kadai.common.internal;
 
-import java.util.Objects;
-import java.util.function.Function;
+import java.util.Locale;
 
 /**
  * The maximum length of a field, as given by the database column the field is stored in.
  *
- * @param field the name of the field as the API calls it, e.g. {@code primaryObjRef.value}
- * @param column the database column the field is stored in, as {@code TABLE.COLUMN}
- * @param maxLength the length of the column, i.e. {@code n} of {@code VARCHAR(n)}
- * @param getter extracts the value of the field from an object
+ * <p>Implemented by one enum per database table. Each constant is named after its column, so the
+ * column and, unless they differ, the name of the field follow from the name of the constant.
+ *
  * @param <T> the type of the object holding the field
  */
-public record FieldLimit<T>(
-    String field, String column, int maxLength, Function<? super T, String> getter) {
-
-  public FieldLimit {
-    Objects.requireNonNull(field, "field");
-    Objects.requireNonNull(column, "column");
-    Objects.requireNonNull(getter, "getter");
-    if (maxLength <= 0) {
-      throw new IllegalArgumentException("maxLength must be positive");
-    }
-  }
-
-  public static <T> FieldLimit<T> of(
-      String field, String column, int maxLength, Function<? super T, String> getter) {
-    return new FieldLimit<>(field, column, maxLength, getter);
-  }
+public interface FieldLimit<T> {
 
   /**
-   * Creates a limit for a value that is passed on its own, e.g. a method argument.
+   * Returns the name of the constant, which is the name of the column.
    *
-   * @param field the name of the field
-   * @param column the database column, as {@code TABLE.COLUMN}
-   * @param maxLength the length of the column
-   * @return the limit
+   * @return the name of the column without its table
    */
-  public static FieldLimit<String> ofValue(String field, String column, int maxLength) {
-    return new FieldLimit<>(field, column, maxLength, Function.identity());
-  }
+  String name();
 
-  String valueOf(T object) {
-    return getter.apply(object);
+  /**
+   * Returns the name of the entity as the API calls it, e.g. {@code Task}.
+   *
+   * @return the name of the entity
+   */
+  String entity();
+
+  /**
+   * Returns the database table the field is stored in.
+   *
+   * @return the name of the table
+   */
+  String table();
+
+  /**
+   * Returns the length of the column, i.e. {@code n} of {@code VARCHAR(n)}.
+   *
+   * @return the maximum length of the field
+   */
+  int maxLength();
+
+  /**
+   * Extracts the value of the field.
+   *
+   * @param object the object holding the field
+   * @return the value, may be null
+   */
+  String getValue(T object);
+
+  /**
+   * Returns the name of the field as the API calls it, e.g. {@code parentId} for the column {@code
+   * PARENT_ID}. It is part of the error clients get. Override it if the API uses another name than
+   * the database.
+   *
+   * @return the name of the field
+   */
+  default String field() {
+    String[] words = name().toLowerCase(Locale.ROOT).split("_");
+    StringBuilder field = new StringBuilder(words[0]);
+    for (int i = 1; i < words.length; i++) {
+      field.append(words[i].substring(0, 1).toUpperCase(Locale.ROOT)).append(words[i].substring(1));
+    }
+    return field.toString();
   }
 }

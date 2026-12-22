@@ -217,7 +217,7 @@ final class TaskTransferrer {
 
       applyTransferValuesForTask(task, destinationWorkbasket, owner, setTransferFlag);
       // the BeforeTransferTask SPI may have changed the task
-      TaskFieldLimits.validateTaskRow(kadaiEngine.getFieldLengthValidator(), task);
+      TaskFieldLengths.validateTaskRow(kadaiEngine.getFieldLengthValidator(), task);
       taskMapper.update(task);
 
       eventPublisher.publishing(() -> {
@@ -472,8 +472,6 @@ final class TaskTransferrer {
   }
 
   private void validateOwner(String owner) {
-    kadaiEngine
-        .getFieldLengthValidator()
-        .validateValue(TaskFieldLimits.TASK_ENTITY, TaskFieldLimits.OWNER, owner);
+    kadaiEngine.getFieldLengthValidator().validateValue(TaskFieldLimit.OWNER, owner);
   }
 }

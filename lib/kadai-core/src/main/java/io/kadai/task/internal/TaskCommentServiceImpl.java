@@ -157,10 +157,7 @@ class TaskCommentServiceImpl {
     if (text == null || text.isEmpty()) {
       throw new InvalidArgumentException("text must not be null/empty");
     }
-    kadaiEngine
-        .getFieldLengthValidator()
-        .validateValue(
-            TaskFieldLimits.TASK_COMMENT_ENTITY, TaskFieldLimits.TASK_COMMENT_TEXT_FIELD, text);
+    kadaiEngine.getFieldLengthValidator().validateValue(TaskCommentFieldLimit.TEXT_FIELD, text);
 
     try {
       kadaiEngine.openConnection();
@@ -317,9 +314,7 @@ class TaskCommentServiceImpl {
   }
 
   private void validateFieldLengths(TaskComment taskComment) {
-    kadaiEngine
-        .getFieldLengthValidator()
-        .validate(TaskFieldLimits.TASK_COMMENT_ENTITY, taskComment, TaskFieldLimits.TASK_COMMENT);
+    kadaiEngine.getFieldLengthValidator().validate(taskComment, TaskCommentFieldLimit.values());
   }
 
   private void validateNoneExistingTaskCommentId(String taskCommentId)

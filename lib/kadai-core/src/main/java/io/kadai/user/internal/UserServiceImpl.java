@@ -124,7 +124,7 @@ public class UserServiceImpl implements UserService {
     internalKadaiEngine.getEngine().checkRoleMembership(KadaiRole.BUSINESS_ADMIN, KadaiRole.ADMIN);
     validateFields(userToCreate);
     standardCreateActions(userToCreate);
-    UserFieldLimits.validate(fieldLengthValidator, userToCreate);
+    UserFieldLengths.validate(fieldLengthValidator, userToCreate);
     insertIntoDatabase(userToCreate);
     ((UserImpl) userToCreate).setDomains(determineDomains(userToCreate));
 
@@ -142,7 +142,7 @@ public class UserServiceImpl implements UserService {
     internalKadaiEngine.getEngine().checkRoleMembership(KadaiRole.BUSINESS_ADMIN, KadaiRole.ADMIN);
     validateFields(userToUpdate);
     standardUpdateActions(getUser(userToUpdate.getId()), userToUpdate);
-    UserFieldLimits.validate(fieldLengthValidator, userToUpdate);
+    UserFieldLengths.validate(fieldLengthValidator, userToUpdate);
 
     internalKadaiEngine.executeInDatabaseConnection(() -> userMapper.update(userToUpdate));
     internalKadaiEngine.executeInDatabaseConnection(() -> {
@@ -385,7 +385,7 @@ public class UserServiceImpl implements UserService {
             user.getData(),
             groups,
             permissions);
-    UserFieldLimits.validate(fieldLengthValidator, state);
+    UserFieldLengths.validate(fieldLengthValidator, state);
     return state;
   }
 

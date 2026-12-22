@@ -25,7 +25,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.kadai.common.api.LengthUnit;
 import io.kadai.common.api.exceptions.InvalidFieldLengthException;
 import io.kadai.common.internal.configuration.DB;
-import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -34,8 +33,6 @@ class FieldLengthValidatorTest {
 
   private static final String UMLAUT = "\u00fc"; // 1 UTF-16 code unit, 1 code point, 2 bytes
   private static final String EMOJI = "\uD83D\uDE00"; // 2 UTF-16 code units, 1 code point, 4 bytes
-
-  private static final FieldLimit<String> LIMIT = FieldLimit.ofValue("name", "TASK.NAME", 4);
 
   @Test
   void should_CountUtf16CodeUnits_For_H2() {
@@ -70,8 +67,10 @@ class FieldLengthValidatorTest {
   void should_AcceptValue_When_ItHasMaxLength(DB db) {
     FieldLengthValidator validator = new FieldLengthValidator(db);
 
-    assertThatCode(() -> validator.validateValue("Task", LIMIT, "abcd")).doesNotThrowAnyException();
-    assertThatCode(() -> validator.validateValue("Task", LIMIT, null)).doesNotThrowAnyException();
+    assertThatCode(() -> validator.validateValue(TestLimit.FIRST_NAME, "abcd"))
+        .doesNotThrowAnyException();
+    assertThatCode(() -> validator.validateValue(TestLimit.FIRST_NAME, null))
+        .doesNotThrowAnyException();
   }
 
   @ParameterizedTest
@@ -79,17 +78,18 @@ class FieldLengthValidatorTest {
   void should_RejectValue_When_ItExceedsMaxLength(DB db) {
     FieldLengthValidator validator = new FieldLengthValidator(db);
 
-    assertThatThrownBy(() -> validator.validateValue("Task", LIMIT, "abcde"))
+    assertThatThrownBy(() -> validator.validateValue(TestLimit.FIRST_NAME, "abcde"))
         .isInstanceOfSatisfying(
             InvalidFieldLengthException.class,
             e -> {
-              assertThat(e.getEntity()).isEqualTo("Task");
-              assertThat(e.getField()).isEqualTo("name");
+              assertThat(e.getEntity()).isEqualTo("Entity");
+              assertThat(e.getField()).isEqualTo("firstName");
               assertThat(e.getMaxLength()).isEqualTo(4);
               assertThat(e.getLengthUnit()).isEqualTo(validator.unit());
               assertThat(e)
                   .hasMessage(
-                      "The value of field 'name' of Task exceeds its maximum length of 4 %s.",
+                      "The value of field 'firstName' of Entity exceeds its maximum length of 4"
+                          + " %s.",
                       validator.unit().getDescription());
             });
   }
@@ -100,26 +100,53 @@ class FieldLengthValidatorTest {
     FieldLengthValidator h2Validator = new FieldLengthValidator(DB.H2);
     FieldLengthValidator db2Validator = new FieldLengthValidator(DB.DB2);
 
-    assertThatCode(() -> h2Validator.validateValue("Task", LIMIT, threeUmlauts))
+    assertThatCode(() -> h2Validator.validateValue(TestLimit.FIRST_NAME, threeUmlauts))
         .doesNotThrowAnyException();
-    assertThatThrownBy(() -> db2Validator.validateValue("Task", LIMIT, threeUmlauts))
+    assertThatThrownBy(() -> db2Validator.validateValue(TestLimit.FIRST_NAME, threeUmlauts))
         .isInstanceOf(InvalidFieldLengthException.class);
   }
 
   @Test
   void should_CheckEveryLimit_When_ValidatingAnObject() {
     FieldLengthValidator validator = new FieldLengthValidator(DB.H2);
-    List<FieldLimit<String[]>> limits =
-        List.of(
-            FieldLimit.of("first", "T.FIRST", 2, values -> values[0]),
-            FieldLimit.of("second", "T.SECOND", 2, values -> values[1]));
 
-    assertThatCode(() -> validator.validate("Entity", new String[] {"ab", "cd"}, limits))
+    assertThatCode(() -> validator.validate(new String[] {"abcd", "ab"}, TestLimit.values()))
         .doesNotThrowAnyException();
-    assertThatThrownBy(() -> validator.validate("Entity", null, limits))
+    assertThatThrownBy(() -> validator.validate(null, TestLimit.values()))
         .isInstanceOf(NullPointerException.class);
-    assertThatThrownBy(() -> validator.validate("Entity", new String[] {"ab", "cde"}, limits))
+    assertThatThrownBy(() -> validator.validate(new String[] {"abcd", "abc"}, TestLimit.values()))
         .isInstanceOfSatisfying(
-            InvalidFieldLengthException.class, e -> assertThat(e.getField()).isEqualTo("second"));
+            InvalidFieldLengthException.class, e -> assertThat(e.getField()).isEqualTo("name"));
+  }
+
+  private enum TestLimit implements FieldLimit<String[]> {
+    FIRST_NAME(4),
+    NAME(2);
+
+    private final int maxLength;
+
+    TestLimit(int maxLength) {
+      this.maxLength = maxLength;
+    }
+
+    @Override
+    public String entity() {
+      return "Entity";
+    }
+
+    @Override
+    public String table() {
+      return "TABLE";
+    }
+
+    @Override
+    public int maxLength() {
+      return maxLength;
+    }
+
+    @Override
+    public String getValue(String[] values) {
+      return values[ordinal()];
+    }
   }
 }

@@ -66,8 +66,7 @@ class PojoTest {
                       && !javaClass.getSimpleName().equals("UserDatabaseSnapshot")
                       && !javaClass.getSimpleName().equals("UserRefreshPlan")
                       && !javaClass.getSimpleName().equals("UserRefreshResult")
-                      && !javaClass.getSimpleName().equals("UserRefreshState")
-                      && !javaClass.getSimpleName().equals("FieldLimit"))
+                      && !javaClass.getSimpleName().equals("UserRefreshState"))
               .map(JavaClass::reflect)
               .toList();
 

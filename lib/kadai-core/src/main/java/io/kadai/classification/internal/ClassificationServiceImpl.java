@@ -378,10 +378,7 @@ public class ClassificationServiceImpl implements ClassificationService {
   private void validateFieldLengths(Classification classification) {
     kadaiEngine
         .getFieldLengthValidator()
-        .validate(
-            ClassificationFieldLimits.CLASSIFICATION_ENTITY,
-            classification,
-            ClassificationFieldLimits.CLASSIFICATION);
+        .validate(classification, ClassificationFieldLimit.values());
   }
 
   private void checkClassificationId(ClassificationImpl classificationImpl)
