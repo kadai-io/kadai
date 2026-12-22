@@ -28,6 +28,7 @@ import io.kadai.common.api.exceptions.NotAuthorizedException;
 import io.kadai.common.test.security.JaasExtension;
 import io.kadai.common.test.security.WithAccessId;
 import io.kadai.workbasket.api.WorkbasketPermission;
+import io.kadai.workbasket.api.WorkbasketQuery;
 import io.kadai.workbasket.api.WorkbasketService;
 import io.kadai.workbasket.api.models.WorkbasketSummary;
 import java.time.Instant;
@@ -90,12 +91,9 @@ class WorkbasketQueryAccTest extends AbstractAccTest {
   void should_ThrowInvalidArgumentException_When_TimeIntervalIsInvalid() {
     Instant now = Instant.now();
     TimeInterval invalidInterval = new TimeInterval(now, now.minusSeconds(1));
+    WorkbasketQuery query = kadaiEngine.getWorkbasketService().createWorkbasketQuery();
 
-    assertThatThrownBy(() ->
-            kadaiEngine
-                .getWorkbasketService()
-                .createWorkbasketQuery()
-                .createdWithin(invalidInterval))
+    assertThatThrownBy(() -> query.createdWithin(invalidInterval))
         .isInstanceOf(InvalidArgumentException.class);
   }
 

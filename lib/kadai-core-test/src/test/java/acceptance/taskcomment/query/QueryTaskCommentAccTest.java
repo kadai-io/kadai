@@ -169,9 +169,11 @@ class QueryTaskCommentAccTest {
     @WithAccessId(user = "user-1-1")
     @Test
     void should_ThrowInvalidArgumentException_When_TimeIntervalIsInvalid() {
-      TimeInterval invalidInterval = new TimeInterval(Instant.now(), Instant.now().minusSeconds(5));
+      Instant now = Instant.now();
+      TimeInterval invalidInterval = new TimeInterval(now, now.minusSeconds(5));
+      TaskCommentQuery query = taskService.createTaskCommentQuery();
 
-      assertThatThrownBy(() -> taskService.createTaskCommentQuery().createdWithin(invalidInterval))
+      assertThatThrownBy(() -> query.createdWithin(invalidInterval))
           .isInstanceOf(InvalidArgumentException.class);
     }
 

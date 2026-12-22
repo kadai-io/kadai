@@ -35,6 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.kadai.classification.api.ClassificationCustomField;
+import io.kadai.classification.api.ClassificationQuery;
 import io.kadai.classification.api.ClassificationService;
 import io.kadai.classification.api.models.Classification;
 import io.kadai.classification.api.models.ClassificationSummary;
@@ -594,9 +595,9 @@ class ClassificationQueryFilteringAccTest {
   void should_ThrowInvalidArgumentException_When_TimeIntervalIsInvalid() {
     Instant now = Instant.now();
     TimeInterval invalidInterval = new TimeInterval(now, now.minusSeconds(1));
+    ClassificationQuery query = classificationService.createClassificationQuery();
 
-    assertThatThrownBy(
-            () -> classificationService.createClassificationQuery().createdWithin(invalidInterval))
+    assertThatThrownBy(() -> query.createdWithin(invalidInterval))
         .isInstanceOf(InvalidArgumentException.class);
   }
 

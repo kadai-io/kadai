@@ -31,14 +31,24 @@ class DefaultTaskDistributionProviderTest {
 
   @Test
   void should_ThrowInvalidArgumentException_When_ThereAreNoTasks() {
-    assertThatThrownBy(() -> provider.distributeTasks(List.of(), List.of("WBI:1"), Map.of()))
+    List<String> noTaskIds = List.of();
+    List<String> workbasketIds = List.of("WBI:1");
+    Map<String, Object> additionalInformation = Map.of();
+
+    assertThatThrownBy(
+            () -> provider.distributeTasks(noTaskIds, workbasketIds, additionalInformation))
         .isInstanceOf(InvalidArgumentException.class)
         .hasMessage("Task Ids list cannot be null or empty.");
   }
 
   @Test
   void should_ThrowInvalidArgumentException_When_ThereAreNoDestinations() {
-    assertThatThrownBy(() -> provider.distributeTasks(List.of("TKI:1"), List.of(), Map.of()))
+    List<String> taskIds = List.of("TKI:1");
+    List<String> noWorkbasketIds = List.of();
+    Map<String, Object> additionalInformation = Map.of();
+
+    assertThatThrownBy(
+            () -> provider.distributeTasks(taskIds, noWorkbasketIds, additionalInformation))
         .isInstanceOf(InvalidArgumentException.class)
         .hasMessage("Ids of destinationWorkbaskets cannot be null or empty.");
   }
