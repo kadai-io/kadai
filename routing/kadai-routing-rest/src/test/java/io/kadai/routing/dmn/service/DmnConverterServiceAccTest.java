@@ -24,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.kadai.KadaiConfiguration;
 import io.kadai.common.api.KadaiEngine;
 import io.kadai.common.api.KadaiEngine.ConnectionManagementMode;
+import io.kadai.common.api.exceptions.InvalidArgumentException;
 import io.kadai.common.api.exceptions.KadaiRuntimeException;
 import io.kadai.common.api.exceptions.NotAuthorizedException;
 import io.kadai.common.api.exceptions.SystemException;
@@ -68,6 +69,7 @@ class DmnConverterServiceAccTest {
   private static final String INPUT_CELL_B8_VALUE = "12345678";
   private static final String DESCRIPTION_CELL_F6_VALUE = "VIP-Team";
   private static final String OUTPUT_CELLS_D6_TO_D8_VALUE = "GPK_KSC";
+  private static final String HIT_POLICY_CELL_A5_VALUE = "FIRST";
   private static KadaiEngine kadaiEngine;
 
   @TempDir Path tempDir;
@@ -214,6 +216,23 @@ class DmnConverterServiceAccTest {
         .hasMessage(
             "Unknown workbasket Key/Domain pairs defined in DMN Table: "
                 + "[KeyDomain [key=GPK_KSC&<>, domain=DOMAIN_A]]");
+  }
+
+  @Test
+  @WithAccessId(user = "businessadmin")
+  void should_ThrowInvalidArgumentException_When_HitPolicyIsUnknown() throws Exception {
+    MultipartFile routingMultiPartFile =
+        excelRoutingFileWithReplacedCellValues(Map.of(HIT_POLICY_CELL_A5_VALUE, "NOT_A_POLICY"));
+
+    DmnConverterService dmnConverterService = new DmnConverterService(kadaiEngine);
+
+    ThrowingCallable call = () -> dmnConverterService.convertExcelToDmn(routingMultiPartFile);
+    assertThatThrownBy(call)
+        .isInstanceOf(InvalidArgumentException.class)
+        .hasMessage(
+            "The Excel file could not be converted to a DMN table. "
+                + "Please check its hit policy and header rows.")
+        .hasCauseInstanceOf(IllegalArgumentException.class);
   }
 
   private DmnModelInstance convertExcelToDmnAndReadStoredDmn(MultipartFile routingMultiPartFile)

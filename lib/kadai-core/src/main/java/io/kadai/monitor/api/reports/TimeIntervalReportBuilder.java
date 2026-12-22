@@ -199,6 +199,7 @@ public interface TimeIntervalReportBuilder<
    * @param values the values the specified {@linkplain Task#getCustomIntField(TaskCustomIntField)
    *     customIntField} should match
    * @return the modified {@linkplain TimeIntervalReportBuilder}
+   * @throws InvalidArgumentException if one of the values is not a valid interval
    */
   B customIntAttributeWithin(TaskCustomIntField customIntField, IntInterval... values);
 
@@ -213,6 +214,7 @@ public interface TimeIntervalReportBuilder<
    * @param values the values the specified {@linkplain Task#getCustomIntField(TaskCustomIntField)
    *     customIntField} should match
    * @return the modified {@linkplain TimeIntervalReportBuilder}
+   * @throws InvalidArgumentException if one of the values is not a valid interval
    */
   B customIntAttributeNotWithin(TaskCustomIntField customIntField, IntInterval... values);
 

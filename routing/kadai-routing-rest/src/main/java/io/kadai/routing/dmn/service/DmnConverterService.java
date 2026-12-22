@@ -21,6 +21,7 @@ package io.kadai.routing.dmn.service;
 import io.kadai.common.api.KadaiEngine;
 import io.kadai.common.api.KadaiRole;
 import io.kadai.common.api.KeyDomain;
+import io.kadai.common.api.exceptions.InvalidArgumentException;
 import io.kadai.common.api.exceptions.NotAuthorizedException;
 import io.kadai.common.api.exceptions.SystemException;
 import io.kadai.routing.dmn.service.util.InputEntriesSanitizer;
@@ -85,7 +86,7 @@ public class DmnConverterService {
       XlsxConverter converter = new XlsxConverter();
       converter.setIoDetectionStrategy(new AdvancedSpreadsheetAdapter());
 
-      DmnModelInstance dmnModelInstance = converter.convert(inputStream, serializedRules);
+      DmnModelInstance dmnModelInstance = convert(converter, inputStream, serializedRules);
       DmnModelInstance patchedModel =
           mergeSerializedRulesIntoDmn(dmnModelInstance, serializedRules);
       validateOutputs(patchedModel);
@@ -104,6 +105,19 @@ public class DmnConverterService {
       Dmn.writeModelToFile(uploadDestinationFile, patchedModel);
 
       return patchedModel;
+    }
+  }
+
+  private DmnModelInstance convert(
+      XlsxConverter converter, InputStream inputStream, StringBuilder serializedRules) {
+    try {
+      return converter.convert(inputStream, serializedRules);
+    } catch (IllegalArgumentException e) {
+      // the converter throws this for an unknown hit policy and for some missing header rows
+      throw new InvalidArgumentException(
+          "The Excel file could not be converted to a DMN table. "
+              + "Please check its hit policy and header rows.",
+          e);
     }
   }
 

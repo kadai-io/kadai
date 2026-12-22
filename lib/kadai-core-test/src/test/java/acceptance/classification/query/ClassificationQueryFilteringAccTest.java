@@ -32,12 +32,14 @@ import static io.kadai.classification.api.ClassificationQueryColumnName.TYPE;
 import static io.kadai.classification.api.ClassificationQueryColumnName.VALID_IN_DOMAIN;
 import static io.kadai.testapi.DefaultTestEntities.defaultTestClassification;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.kadai.classification.api.ClassificationCustomField;
 import io.kadai.classification.api.ClassificationService;
 import io.kadai.classification.api.models.Classification;
 import io.kadai.classification.api.models.ClassificationSummary;
 import io.kadai.common.api.TimeInterval;
+import io.kadai.common.api.exceptions.InvalidArgumentException;
 import io.kadai.common.internal.util.Pair;
 import io.kadai.testapi.KadaiInject;
 import io.kadai.testapi.KadaiIntegrationTest;
@@ -585,6 +587,17 @@ class ClassificationQueryFilteringAccTest {
         classificationService.getClassification(classificationSummary.getKey(), "").asSummary();
     assertThat(classificationSummaryList)
         .containsExactlyInAnyOrder(classificationSummary, masterClassificationSummary);
+  }
+
+  @WithAccessId(user = "businessadmin")
+  @Test
+  void should_ThrowInvalidArgumentException_When_TimeIntervalIsInvalid() {
+    Instant now = Instant.now();
+    TimeInterval invalidInterval = new TimeInterval(now, now.minusSeconds(1));
+
+    assertThatThrownBy(
+            () -> classificationService.createClassificationQuery().createdWithin(invalidInterval))
+        .isInstanceOf(InvalidArgumentException.class);
   }
 
   @WithAccessId(user = "businessadmin")

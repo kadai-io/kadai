@@ -430,11 +430,10 @@ abstract class TimeIntervalReportBuilderImpl<
   }
 
   @Override
-  public B customIntAttributeWithin(TaskCustomIntField customIntField, IntInterval... values)
-      throws IllegalArgumentException {
+  public B customIntAttributeWithin(TaskCustomIntField customIntField, IntInterval... values) {
     for (IntInterval i : values) {
       if (!i.isValid()) {
-        throw new IllegalArgumentException("IntInterval " + i + " is invalid.");
+        throw new InvalidArgumentException("IntInterval " + i + " is invalid.");
       }
     }
     switch (customIntField) {
@@ -469,11 +468,10 @@ abstract class TimeIntervalReportBuilderImpl<
   }
 
   @Override
-  public B customIntAttributeNotWithin(TaskCustomIntField customIntField, IntInterval... values)
-      throws IllegalArgumentException {
+  public B customIntAttributeNotWithin(TaskCustomIntField customIntField, IntInterval... values) {
     for (IntInterval i : values) {
       if (!i.isValid()) {
-        throw new IllegalArgumentException("IntInterval " + i + " is invalid.");
+        throw new InvalidArgumentException("IntInterval " + i + " is invalid.");
       }
     }
     switch (customIntField) {

@@ -451,7 +451,7 @@ public class WorkbasketPriorityReportBuilderImpl implements WorkbasketPriorityRe
       TaskCustomIntField customIntField, IntInterval... values) {
     for (IntInterval i : values) {
       if (!i.isValid()) {
-        throw new IllegalArgumentException("IntInterval " + i + " is invalid.");
+        throw new InvalidArgumentException("IntInterval " + i + " is invalid.");
       }
     }
     switch (customIntField) {
@@ -490,7 +490,7 @@ public class WorkbasketPriorityReportBuilderImpl implements WorkbasketPriorityRe
       TaskCustomIntField customIntField, IntInterval... values) {
     for (IntInterval i : values) {
       if (!i.isValid()) {
-        throw new IllegalArgumentException("IntInterval " + i + " is invalid.");
+        throw new InvalidArgumentException("IntInterval " + i + " is invalid.");
       }
     }
     switch (customIntField) {

@@ -19,6 +19,7 @@
 package io.kadai.common.rest.util;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.kadai.common.api.exceptions.InvalidArgumentException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.HashSet;
 import java.util.Optional;
@@ -47,7 +48,7 @@ public class QueryParamsValidator {
     providedParams.removeIf(allowedParams::contains);
 
     if (!providedParams.isEmpty()) {
-      throw new IllegalArgumentException("Unknown request parameters found: " + providedParams);
+      throw new InvalidArgumentException("Unknown request parameters found: " + providedParams);
     }
   }
 }

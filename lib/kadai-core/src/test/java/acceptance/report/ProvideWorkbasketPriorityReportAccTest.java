@@ -23,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.kadai.common.api.IntInterval;
+import io.kadai.common.api.exceptions.InvalidArgumentException;
 import io.kadai.common.api.exceptions.NotAuthorizedException;
 import io.kadai.common.internal.util.Pair;
 import io.kadai.common.test.security.JaasExtension;
@@ -516,7 +517,7 @@ class ProvideWorkbasketPriorityReportAccTest extends AbstractReportAccTest {
                       .inWorkingDays()
                       .buildReport();
           assertThatThrownBy(result)
-              .isInstanceOf(IllegalArgumentException.class)
+              .isInstanceOf(InvalidArgumentException.class)
               .hasMessageContaining("IntInterval");
         };
 

@@ -433,7 +433,7 @@ class DistributeTaskAccTest {
   void should_ThrowException_When_WorkbasketHasNoDistributionTargets() {
     String workbasketSummary6Id = workbasketSummary6.getId();
     assertThatThrownBy(() -> taskService.distributeWithDestinations(workbasketSummary6Id, null))
-        .isInstanceOf(IllegalArgumentException.class)
+        .isInstanceOf(InvalidArgumentException.class)
         .hasMessageContaining("Ids of destinationWorkbaskets cannot be null or empty.");
   }
 
