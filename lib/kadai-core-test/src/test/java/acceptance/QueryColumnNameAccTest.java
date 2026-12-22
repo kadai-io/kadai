@@ -35,8 +35,10 @@ import io.kadai.testapi.KadaiIntegrationTest;
 import io.kadai.testapi.builder.UserBuilder;
 import io.kadai.testapi.builder.WorkbasketAccessItemBuilder;
 import io.kadai.testapi.security.WithAccessId;
+import io.kadai.user.api.UserQuery;
 import io.kadai.user.api.UserQueryColumnName;
 import io.kadai.user.api.UserService;
+import io.kadai.user.api.models.UserSummary;
 import io.kadai.workbasket.api.AccessItemQueryColumnName;
 import io.kadai.workbasket.api.WorkbasketQueryColumnName;
 import io.kadai.workbasket.api.WorkbasketService;
@@ -45,6 +47,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
@@ -215,14 +218,40 @@ class QueryColumnNameAccTest {
             .idIn(ids)
             .listValues(UserQueryColumnName.DATA, SortDirection.DESCENDING);
 
-    assertThat(ascending)
-        .hasSize(3)
-        .filteredOn(Objects::nonNull)
-        .containsExactly("first", "second");
-    assertThat(descending)
-        .hasSize(3)
-        .filteredOn(Objects::nonNull)
-        .containsExactly("second", "first");
+    assertThat(ascending).hasSize(3);
+    assertThat(descending).hasSize(3);
+    // the position of NULL differs between the databases
+    ascending.removeIf(Objects::isNull);
+    descending.removeIf(Objects::isNull);
+    assertThat(ascending).containsExactly("first", "second");
+    assertThat(descending).containsExactly("second", "first");
+  }
+
+  @Test
+  @WithAccessId(user = "businessadmin")
+  @EnabledIfEnvironmentVariable(named = "DB", matches = "POSTGRES|DB2")
+  void should_ListNullDataLast_When_DatabaseSortsNullAsLargest() throws Exception {
+    userWithName("null-1").data("value").buildAndStore(userService);
+    userWithName("null-2").buildAndStore(userService);
+
+    List<String> values =
+        userService
+            .createUserQuery()
+            .idIn("null-1", "null-2")
+            .listValues(UserQueryColumnName.DATA, null);
+
+    assertThat(values).containsExactly("value", null);
+  }
+
+  @Test
+  @WithAccessId(user = "businessadmin")
+  void should_ListUsers_When_QueryWasUsedToListValuesBefore() throws Exception {
+    userWithName("reused").groups(Set.of("group-r")).buildAndStore(userService);
+    UserQuery query = userService.createUserQuery().idIn("reused");
+
+    query.listValues(UserQueryColumnName.GROUPS, null);
+
+    assertThat(query.list()).extracting(UserSummary::getId).containsExactly("reused");
   }
 
   private String storeClassificationWithServiceLevel(String serviceLevel) throws Exception {

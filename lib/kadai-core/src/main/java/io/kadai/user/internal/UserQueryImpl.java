@@ -21,7 +21,6 @@ package io.kadai.user.internal;
 import io.kadai.common.api.exceptions.KadaiRuntimeException;
 import io.kadai.common.api.exceptions.SystemException;
 import io.kadai.common.internal.InternalKadaiEngine;
-import io.kadai.common.internal.configuration.DB;
 import io.kadai.user.api.UserQuery;
 import io.kadai.user.api.UserQueryColumnName;
 import io.kadai.user.api.models.UserSummary;
@@ -30,6 +29,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.apache.ibatis.exceptions.PersistenceException;
 import org.apache.ibatis.session.RowBounds;
 
@@ -165,6 +165,9 @@ public class UserQueryImpl implements UserQuery {
       }
       return values;
     } finally {
+      // e.g. group_id is not a column of USER_INFO, so a later list() must not order by it
+      this.orderBy.clear();
+      this.orderColumns.clear();
       kadaiEngine.returnConnection();
     }
   }
@@ -253,7 +256,8 @@ public class UserQueryImpl implements UserQuery {
   }
 
   private boolean isDb2() {
-    return DB.DB2 == DB.getDB(kadaiEngine.getSqlSession().getConfiguration().getDatabaseId());
+    // same condition as in UserQuerySqlProvider#queryUserColumnValues
+    return "db2".equals(kadaiEngine.getSqlSession().getConfiguration().getDatabaseId());
   }
 
   private static List<String> distinctAndSorted(List<String> values, SortDirection sortDirection) {
@@ -262,7 +266,7 @@ public class UserQueryImpl implements UserQuery {
     return values.stream()
         .distinct()
         .sorted(sortDirection == SortDirection.DESCENDING ? order.reversed() : order)
-        .toList();
+        .collect(Collectors.toCollection(ArrayList::new));
   }
 
   private UserQuery addOrderCriteria(String columnName, SortDirection sortDirection) {
