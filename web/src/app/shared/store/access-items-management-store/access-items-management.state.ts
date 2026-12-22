@@ -18,15 +18,13 @@
 
 import { Action, NgxsAfterBootstrap, State, StateContext } from '@ngxs/store';
 import {
-  GetAccessItems,
-  GetGroupsByAccessId,
-  GetPermissionsByAccessId,
+  LoadAccessItemsForAccessId,
   RemoveAccessItemsPermissions,
   SelectAccessId
 } from './access-items-management.actions';
-import { Observable, of } from 'rxjs';
+import { forkJoin, Observable, of } from 'rxjs';
 import { AccessIdsService } from 'app/shared/services/access-ids/access-ids.service';
-import { take, tap } from 'rxjs/operators';
+import { switchMap, take, tap } from 'rxjs/operators';
 import { AccessId } from 'app/shared/models/access-id';
 import { NotificationService } from 'app/shared/services/notifications/notification.service';
 import { WorkbasketAccessItemsRepresentation } from 'app/shared/models/workbasket-access-items-representation';
@@ -47,7 +45,7 @@ export class AccessItemsManagementState implements NgxsAfterBootstrap {
   private requestInProgressService = inject(RequestInProgressService);
 
   @Action(SelectAccessId)
-  selectAccessId(ctx: StateContext<AccessItemsManagementStateModel>, action: SelectAccessId): Observable<any> {
+  selectAccessId(ctx: StateContext<AccessItemsManagementStateModel>, action: SelectAccessId): Observable<null> {
     const selectedAccessId = action.accessIdDefinition;
     ctx.patchState({
       selectedAccessId
@@ -55,72 +53,33 @@ export class AccessItemsManagementState implements NgxsAfterBootstrap {
     return of(null);
   }
 
-  @Action(GetGroupsByAccessId)
-  getGroupsByAccessId(
+  // a newer selection cancels the running one, so its results never replace the newer ones
+  @Action(LoadAccessItemsForAccessId, { cancelUncompleted: true })
+  loadAccessItemsForAccessId(
     ctx: StateContext<AccessItemsManagementStateModel>,
-    action: GetGroupsByAccessId
-  ): Observable<any> {
-    return this.accessIdsService.getGroupsByAccessId(action.accessId).pipe(
-      take(1),
-      tap(
-        (groups: AccessId[]) => {
-          ctx.patchState({
-            groups
-          });
-        },
-        () => {
-          this.requestInProgressService.setRequestInProgress(false);
-        }
-      )
-    );
-  }
-
-  @Action(GetPermissionsByAccessId)
-  getPermissionsByAccessId(
-    ctx: StateContext<AccessItemsManagementStateModel>,
-    action: GetPermissionsByAccessId
-  ): Observable<any> {
-    return this.accessIdsService.getPermissionsByAccessId(action.accessId).pipe(
-      take(1),
-      tap(
-        (permissions: AccessId[]) => {
-          ctx.patchState({
-            permissions
-          });
-        },
-        () => {
-          this.requestInProgressService.setRequestInProgress(false);
-        }
-      )
-    );
-  }
-
-  @Action(GetAccessItems)
-  getAccessItems(ctx: StateContext<AccessItemsManagementStateModel>, action: GetAccessItems): Observable<any> {
-    this.requestInProgressService.setRequestInProgress(true);
-    return this.accessIdsService
-      .getAccessItems(action.filterParameter, action.sortParameter, action.pagingParameter)
-      .pipe(
-        take(1),
-        tap(
-          (accessItemsResource: WorkbasketAccessItemsRepresentation) => {
-            this.requestInProgressService.setRequestInProgress(false);
-            ctx.patchState({
-              accessItemsResource
-            });
-          },
-          () => {
-            this.requestInProgressService.setRequestInProgress(false);
-          }
+    action: LoadAccessItemsForAccessId
+  ): Observable<WorkbasketAccessItemsRepresentation> {
+    return forkJoin([
+      this.accessIdsService.getGroupsByAccessId(action.accessId).pipe(take(1)),
+      this.accessIdsService.getPermissionsByAccessId(action.accessId).pipe(take(1))
+    ]).pipe(
+      tap(([groups, permissions]) => ctx.patchState({ groups, permissions })),
+      switchMap(([groups, permissions]) =>
+        this.accessIdsService.getAccessItems(
+          { 'access-id': [action.accessId, ...accessIdsOf(groups), ...accessIdsOf(permissions)] },
+          action.sortParameter
         )
-      );
+      ),
+      take(1),
+      tap((accessItemsResource) => ctx.patchState({ accessItemsResource }))
+    );
   }
 
   @Action(RemoveAccessItemsPermissions)
   removeAccessItemsPermissions(
     ctx: StateContext<AccessItemsManagementStateModel>,
     action: RemoveAccessItemsPermissions
-  ): Observable<any> {
+  ): Observable<WorkbasketAccessItemsRepresentation> {
     this.requestInProgressService.setRequestInProgress(true);
     return this.accessIdsService.removeAccessItemsPermissions(action.accessId).pipe(
       take(1),
@@ -138,9 +97,13 @@ export class AccessItemsManagementState implements NgxsAfterBootstrap {
     );
   }
 
-  ngxsAfterBootstrap(ctx?: StateContext<any>): void {
+  ngxsAfterBootstrap(ctx?: StateContext<AccessItemsManagementStateModel>): void {
     ctx?.dispatch(new InitializeStore());
   }
+}
+
+function accessIdsOf(accessIds: AccessId[]): string[] {
+  return accessIds.map((accessId) => accessId.accessId).filter((id): id is string => !!id);
 }
 
 export interface AccessItemsManagementStateModel {

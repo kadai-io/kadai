@@ -16,18 +16,11 @@
  *
  */
 
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { Store } from '@ngxs/store';
-import {
-  FormArray,
-  FormBuilder,
-  FormControl,
-  FormGroup,
-  FormsModule,
-  ReactiveFormsModule,
-  Validators
-} from '@angular/forms';
+import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable, Subject } from 'rxjs';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { customFieldCount, WorkbasketAccessItems } from 'app/shared/models/workbasket-access-items';
 import {
   Direction,
@@ -41,14 +34,11 @@ import { AccessId } from 'app/shared/models/access-id';
 import { NotificationService } from 'app/shared/services/notifications/notification.service';
 import { AccessItemsCustomisation, CustomField, CustomFields, getCustomFields } from 'app/shared/models/customisation';
 import {
-  GetAccessItems,
-  GetGroupsByAccessId,
-  GetPermissionsByAccessId,
+  LoadAccessItemsForAccessId,
   RemoveAccessItemsPermissions
 } from 'app/shared/store/access-items-management-store/access-items-management.actions';
 import { AccessItemsManagementSelector } from 'app/shared/store/access-items-management-store/access-items-management.selector';
 import { MatDialog } from '@angular/material/dialog';
-import { WorkbasketAccessItemQueryFilterParameter } from 'app/shared/models/workbasket-access-item-query-filter-parameter';
 import { RequestInProgressService } from 'app/shared/services/request-in-progress/request-in-progress.service';
 import { TypeAheadComponent } from 'app/shared/components/type-ahead/type-ahead.component';
 import { AsyncPipe } from '@angular/common';
@@ -73,6 +63,11 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
+
+export interface AccessItemRow {
+  accessItem: WorkbasketAccessItems;
+  form: FormGroup;
+}
 
 @Component({
   selector: 'kadai-administration-access-items-management',
@@ -109,213 +104,105 @@ import { MatIcon } from '@angular/material/icon';
 })
 export class AccessItemsManagementComponent implements OnInit {
   dialog = inject(MatDialog);
-  accessIdPrevious?: string;
-  accessIdName?: string;
-  accessItemsForm: FormGroup | null = null;
-  accessId!: AccessId;
-  groups = signal<AccessId[]>([]);
-  permissions = signal<AccessId[]>([]);
+  selectedAccessId = signal<AccessId | undefined>(undefined);
   defaultSortBy: WorkbasketAccessItemQuerySortParameter = WorkbasketAccessItemQuerySortParameter.ACCESS_ID;
   sortingFields: Map<WorkbasketAccessItemQuerySortParameter, string> = WORKBASKET_ACCESS_ITEM_SORT_PARAMETER_NAMING;
   sortModel: Sorting<WorkbasketAccessItemQuerySortParameter> = {
     'sort-by': this.defaultSortBy,
     order: Direction.DESC
   };
-  accessItems = signal<WorkbasketAccessItems[]>([]);
   isGroup: boolean = false;
   accessItemsCustomization$: Observable<AccessItemsCustomisation | undefined> = inject(Store).select(
     EngineConfigurationSelectors.accessItemsCustomisation
   );
-  groups$: Observable<AccessId[]> = inject(Store).select(AccessItemsManagementSelector.groups);
   customFields$!: Observable<CustomField[]>;
-  permissions$: Observable<AccessId[]> = inject(Store).select(AccessItemsManagementSelector.permissions);
   destroy$ = new Subject<void>();
   private formBuilder = inject(FormBuilder);
   private notificationService = inject(NotificationService);
   private store = inject(Store);
   private requestInProgressService = inject(RequestInProgressService);
-
-  get accessItemsGroups(): FormArray | null {
-    return this.accessItemsForm ? (this.accessItemsForm.get('accessItemsGroups') as FormArray) : null;
-  }
-
-  get accessItemsPermissions(): FormArray | null {
-    return this.accessItemsForm ? (this.accessItemsForm.get('accessItemsPermissions') as FormArray) : null;
-  }
+  groups = toSignal(this.store.select(AccessItemsManagementSelector.groups).pipe(map((groups) => groups ?? [])), {
+    initialValue: []
+  });
+  permissions = toSignal(
+    this.store.select(AccessItemsManagementSelector.permissions).pipe(map((permissions) => permissions ?? [])),
+    { initialValue: [] }
+  );
+  filterForm = this.formBuilder.nonNullable.group({ workbasketKeyFilter: '', accessIdFilter: '' });
+  accessItemRows = signal<AccessItemRow[]>([]);
+  private appliedFilter = signal({ workbasketKey: '', accessName: '' });
+  visibleAccessItemRows = computed(() => {
+    const { workbasketKey, accessName } = this.appliedFilter();
+    return this.accessItemRows().filter(
+      ({ accessItem }) =>
+        accessItem.workbasketKey.toLowerCase().includes(workbasketKey.toLowerCase()) &&
+        accessItem.accessName.toLowerCase().includes(accessName.toLowerCase())
+    );
+  });
 
   ngOnInit() {
-    this.groups$.pipe(takeUntil(this.destroy$)).subscribe((groups) => {
-      this.groups.set(groups || []);
-    });
-
-    this.permissions$.pipe(takeUntil(this.destroy$)).subscribe((permissions) => {
-      this.permissions.set(permissions || []);
-    });
+    this.store
+      .select(AccessItemsManagementSelector.accessItems)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((accessItems) => {
+        this.accessItemRows.set(accessItems.map((accessItem) => this.createAccessItemRow(accessItem)));
+      });
 
     this.requestInProgressService.setRequestInProgress(false);
   }
 
   onSelectAccessId(selected: AccessId | null) {
-    if (selected) {
-      this.accessId = selected;
-      if (this.accessIdPrevious !== selected.accessId) {
-        this.accessIdPrevious = selected.accessId;
-        this.accessIdName = selected.name;
-        const accessId = selected.accessId;
-        if (accessId) {
-          this.store
-            .dispatch(new GetGroupsByAccessId(accessId))
-            .pipe(takeUntil(this.destroy$))
-            .subscribe(() => {
-              this.searchForAccessItemsWorkbaskets();
-            });
-          this.store
-            .dispatch(new GetPermissionsByAccessId(accessId))
-            .pipe(takeUntil(this.destroy$))
-            .subscribe(() => {
-              this.searchForAccessItemsWorkbaskets();
-            });
-        }
-      }
-    } else {
-      this.accessItemsForm = null;
+    if (!selected) {
+      this.selectedAccessId.set(undefined);
+      return;
     }
+    if (this.selectedAccessId()?.accessId === selected.accessId) {
+      return;
+    }
+    this.selectedAccessId.set(selected);
+    this.accessItemRows.set([]);
     this.customFields$ = this.accessItemsCustomization$.pipe(
       map((c) => c ?? ({} as CustomFields)),
       getCustomFields(customFieldCount)
     );
+    this.loadAccessItems();
   }
 
-  searchForAccessItemsWorkbaskets() {
-    this.removeFocus();
-    if (this.permissions() == null) {
-      const filterParameter: WorkbasketAccessItemQueryFilterParameter = {
-        'access-id': [this.accessId, ...this.groups()].map((a) => a.accessId).filter((id): id is string => !!id)
-      };
-      this.store
-        .dispatch(new GetAccessItems(filterParameter, this.sortModel))
-        .pipe(takeUntil(this.destroy$))
-        .subscribe((state: any) => {
-          this.setAccessItemsGroups(
-            state?.accessItemsManagement?.accessItemsResource
-              ? state.accessItemsManagement.accessItemsResource.accessItems
-              : []
-          );
-        });
-    } else {
-      const filterParameter: WorkbasketAccessItemQueryFilterParameter = {
-        'access-id': [this.accessId, ...this.groups(), ...this.permissions()]
-          .map((a) => a.accessId)
-          .filter((id): id is string => !!id)
-      };
-      this.store
-        .dispatch(new GetAccessItems(filterParameter, this.sortModel))
-        .pipe(takeUntil(this.destroy$))
-        .subscribe((state: any) => {
-          this.setAccessItemsPermissions(
-            state?.accessItemsManagement?.accessItemsResource
-              ? state.accessItemsManagement.accessItemsResource.accessItems
-              : []
-          );
-          this.setAccessItemsGroups(
-            state?.accessItemsManagement?.accessItemsResource
-              ? state.accessItemsManagement.accessItemsResource.accessItems
-              : []
-          );
-        });
-    }
-  }
-
-  setAccessItemsGroups(accessItems: Array<WorkbasketAccessItems>) {
-    const AccessItemsFormGroups = accessItems.map((accessItem) => this.formBuilder.group(accessItem));
-    AccessItemsFormGroups.forEach((accessItemGroup) => {
-      accessItemGroup.controls.accessId.setValidators(Validators.required);
-      Object.keys(accessItemGroup.controls).forEach((key) => {
-        accessItemGroup.get(key)?.disable();
-      });
-    });
-
-    const AccessItemsFormArray = this.formBuilder.array(AccessItemsFormGroups);
-    if (!this.accessItemsForm) {
-      this.accessItemsForm = this.formBuilder.group({});
-    }
-    this.accessItemsForm.setControl('accessItemsGroups', AccessItemsFormArray);
-    if (!this.accessItemsForm.value.workbasketKeyFilter) {
-      this.accessItemsForm.addControl('workbasketKeyFilter', new FormControl());
-    }
-    if (!this.accessItemsForm.value.accessIdFilter) {
-      this.accessItemsForm.addControl('accessIdFilter', new FormControl());
-    }
-    this.accessItems.set(accessItems);
-    if (this.accessItemsForm.value.workbasketKeyFilter || this.accessItemsForm.value.accessIdFilter) {
-      this.filterAccessItems();
-    }
-  }
-
-  setAccessItemsPermissions(accessItems: Array<WorkbasketAccessItems>) {
-    const AccessItemsFormPermissions = accessItems.map((accessItem) => this.formBuilder.group(accessItem));
-    AccessItemsFormPermissions.forEach((accessItemPermission) => {
-      accessItemPermission.controls.accessId.setValidators(Validators.required);
-      Object.keys(accessItemPermission.controls).forEach((key) => {
-        accessItemPermission.get(key)?.disable();
-      });
-    });
-
-    const AccessItemsFormArray = this.formBuilder.array(AccessItemsFormPermissions);
-    if (!this.accessItemsForm) {
-      this.accessItemsForm = this.formBuilder.group({});
-    }
-    this.accessItemsForm.setControl('accessItemsPermissions', AccessItemsFormArray);
-    if (!this.accessItemsForm.value.workbasketKeyFilter) {
-      this.accessItemsForm.addControl('workbasketKeyFilter', new FormControl());
-    }
-    if (!this.accessItemsForm.value.accessIdFilter) {
-      this.accessItemsForm.addControl('accessIdFilter', new FormControl());
-    }
-    this.accessItems.set(accessItems);
-    if (this.accessItemsForm.value.workbasketKeyFilter || this.accessItemsForm.value.accessIdFilter) {
-      this.filterAccessItems();
-    }
-  }
-
-  filterAccessItems() {
-    const form = this.accessItemsForm;
-    if (!form) {
+  loadAccessItems() {
+    const accessId = this.selectedAccessId()?.accessId;
+    if (!accessId) {
       return;
     }
-    let accessItems = this.accessItems();
-    if (form.value.accessIdFilter) {
-      accessItems = accessItems.filter((value) =>
-        value.accessName.toLowerCase().includes(form.value.accessIdFilter.toLowerCase())
-      );
-    }
-    if (form.value.workbasketKeyFilter) {
-      accessItems = accessItems.filter((value) =>
-        value.workbasketKey.toLowerCase().includes(form.value.workbasketKeyFilter.toLowerCase())
-      );
-    }
-    this.accessItems.set(accessItems);
+    this.removeFocus();
+    this.store
+      .dispatch(new LoadAccessItemsForAccessId(accessId, this.sortModel))
+      .pipe(takeUntil(this.destroy$))
+      .subscribe();
+  }
+
+  applyFilter() {
+    const { workbasketKeyFilter, accessIdFilter } = this.filterForm.getRawValue();
+    this.appliedFilter.set({ workbasketKey: workbasketKeyFilter, accessName: accessIdFilter });
   }
 
   revokeAccess() {
-    this.notificationService.showDialog(
-      'ACCESS_ITEM_MANAGEMENT_REVOKE_ACCESS',
-      { accessId: this.accessId.accessId },
-      () => {
-        if (!this.accessId?.accessId) return;
-        this.store
-          .dispatch(new RemoveAccessItemsPermissions(this.accessId.accessId))
-          .pipe(takeUntil(this.destroy$))
-          .subscribe(() => {
-            this.searchForAccessItemsWorkbaskets();
-          });
-      }
-    );
+    const accessId = this.selectedAccessId()?.accessId;
+    if (!accessId) {
+      return;
+    }
+    this.notificationService.showDialog('ACCESS_ITEM_MANAGEMENT_REVOKE_ACCESS', { accessId }, () => {
+      this.store
+        .dispatch(new RemoveAccessItemsPermissions(accessId))
+        .pipe(takeUntil(this.destroy$))
+        .subscribe(() => {
+          this.loadAccessItems();
+        });
+    });
   }
 
   sorting(sort: Sorting<WorkbasketAccessItemQuerySortParameter>) {
     this.sortModel = sort;
-    this.searchForAccessItemsWorkbaskets();
+    this.loadAccessItems();
   }
 
   removeFocus() {
@@ -325,17 +212,19 @@ export class AccessItemsManagementComponent implements OnInit {
   }
 
   clearFilter() {
-    if (this.accessItemsForm) {
-      this.accessItemsForm.patchValue({
-        workbasketKeyFilter: '',
-        accessIdFilter: ''
-      });
-      this.searchForAccessItemsWorkbaskets();
-    }
+    this.filterForm.reset();
+    this.applyFilter();
   }
 
   ngOnDestroy() {
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  private createAccessItemRow(accessItem: WorkbasketAccessItems): AccessItemRow {
+    const form = this.formBuilder.group(accessItem);
+    form.controls.accessId.setValidators(Validators.required);
+    form.disable();
+    return { accessItem, form };
   }
 }

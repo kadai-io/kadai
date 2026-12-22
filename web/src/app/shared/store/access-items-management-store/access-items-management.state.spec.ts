@@ -19,20 +19,20 @@
 import { TestBed } from '@angular/core/testing';
 import { NgxsModule, Store } from '@ngxs/store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Observable, of } from 'rxjs';
+import { firstValueFrom, Observable, of, Subject, throwError } from 'rxjs';
 import { AccessItemsManagementState } from './access-items-management.state';
 import {
-  GetAccessItems,
-  GetGroupsByAccessId,
-  GetPermissionsByAccessId,
+  LoadAccessItemsForAccessId,
   RemoveAccessItemsPermissions,
   SelectAccessId
 } from './access-items-management.actions';
+import { AccessItemsManagementSelector } from './access-items-management.selector';
 import { AccessIdsService } from 'app/shared/services/access-ids/access-ids.service';
 import { NotificationService } from 'app/shared/services/notifications/notification.service';
 import { RequestInProgressService } from 'app/shared/services/request-in-progress/request-in-progress.service';
 import { AccessId } from 'app/shared/models/access-id';
 import { WorkbasketAccessItemsRepresentation } from 'app/shared/models/workbasket-access-items-representation';
+import { Direction, WorkbasketAccessItemQuerySortParameter } from 'app/shared/models/sorting';
 
 describe('AccessItemsManagementState', () => {
   let store: Store;
@@ -144,36 +144,67 @@ describe('AccessItemsManagementState', () => {
     });
   });
 
-  describe('GetGroupsByAccessId', () => {
-    it('should call accessIdsService.getGroupsByAccessId with the given accessId', async () => {
-      await store.dispatch(new GetGroupsByAccessId('user123')).toPromise();
+  describe('LoadAccessItemsForAccessId', () => {
+    it('should query the access items of the access ID, its groups and its permissions in one request', async () => {
+      const sort = { 'sort-by': WorkbasketAccessItemQuerySortParameter.ACCESS_ID, order: Direction.DESC };
 
-      expect(accessIdsServiceMock.getGroupsByAccessId).toHaveBeenCalledWith('user123');
-      const state = store.snapshot().accessItemsManagement;
-      expect(state.groups).toEqual(mockGroups);
+      await firstValueFrom(store.dispatch(new LoadAccessItemsForAccessId('user1', sort)));
+
+      expect(accessIdsServiceMock.getGroupsByAccessId).toHaveBeenCalledWith('user1');
+      expect(accessIdsServiceMock.getPermissionsByAccessId).toHaveBeenCalledWith('user1');
+      expect(accessIdsServiceMock.getAccessItems).toHaveBeenCalledTimes(1);
+      expect(accessIdsServiceMock.getAccessItems).toHaveBeenCalledWith(
+        { 'access-id': ['user1', 'group1', 'group2', 'perm1'] },
+        sort
+      );
+    });
+
+    it('should store the groups, the permissions and the access items', async () => {
+      await firstValueFrom(store.dispatch(new LoadAccessItemsForAccessId('user1')));
+
+      expect(store.selectSnapshot(AccessItemsManagementSelector.groups)).toEqual(mockGroups);
+      expect(store.selectSnapshot(AccessItemsManagementSelector.permissions)).toEqual(mockPermissions);
+      expect(store.selectSnapshot(AccessItemsManagementSelector.accessItems)).toEqual(
+        mockAccessItemsResource.accessItems
+      );
+    });
+
+    it('should leave out groups and permissions without an access ID', async () => {
+      accessIdsServiceMock.getGroupsByAccessId.mockReturnValue(of([{ name: 'Group Without Id' }]));
+      accessIdsServiceMock.getPermissionsByAccessId.mockReturnValue(of([]));
+
+      await firstValueFrom(store.dispatch(new LoadAccessItemsForAccessId('user1')));
+
+      expect(accessIdsServiceMock.getAccessItems).toHaveBeenCalledWith({ 'access-id': ['user1'] }, undefined);
+    });
+
+    it('should not show the results of a selection that was replaced by a newer one', async () => {
+      const olderGroups = new Subject<AccessId[]>();
+      accessIdsServiceMock.getGroupsByAccessId.mockReturnValueOnce(olderGroups);
+      store.dispatch(new LoadAccessItemsForAccessId('older'));
+
+      await firstValueFrom(store.dispatch(new LoadAccessItemsForAccessId('newer')));
+      olderGroups.next([{ accessId: 'older-group', name: 'Older Group' }]);
+      olderGroups.complete();
+
+      expect(accessIdsServiceMock.getAccessItems).toHaveBeenCalledTimes(1);
+      expect(accessIdsServiceMock.getAccessItems.mock.calls[0][0]['access-id'][0]).toBe('newer');
+      expect(store.selectSnapshot(AccessItemsManagementSelector.groups)).toEqual(mockGroups);
+    });
+
+    it('should not query the access items when a lookup fails', async () => {
+      accessIdsServiceMock.getPermissionsByAccessId.mockReturnValue(throwError(() => new Error('ldap down')));
+
+      await expect(firstValueFrom(store.dispatch(new LoadAccessItemsForAccessId('user1')))).rejects.toThrow(
+        'ldap down'
+      );
+
+      expect(accessIdsServiceMock.getAccessItems).not.toHaveBeenCalled();
     });
   });
 
-  describe('GetPermissionsByAccessId', () => {
-    it('should call accessIdsService.getPermissionsByAccessId with the given accessId', async () => {
-      await store.dispatch(new GetPermissionsByAccessId('user123')).toPromise();
-
-      expect(accessIdsServiceMock.getPermissionsByAccessId).toHaveBeenCalledWith('user123');
-      const state = store.snapshot().accessItemsManagement;
-      expect(state.permissions).toEqual(mockPermissions);
-    });
-  });
-
-  describe('GetAccessItems', () => {
-    it('should call accessIdsService.getAccessItems', async () => {
-      await store.dispatch(new GetAccessItems()).toPromise();
-
-      expect(accessIdsServiceMock.getAccessItems).toHaveBeenCalled();
-      const state = store.snapshot().accessItemsManagement;
-      expect(state.accessItemsResource).toEqual(mockAccessItemsResource);
-      expect(requestInProgressServiceMock.setRequestInProgress).toHaveBeenCalledWith(true);
-      expect(requestInProgressServiceMock.setRequestInProgress).toHaveBeenCalledWith(false);
-    });
+  it('should have no access items before anything is loaded', () => {
+    expect(store.selectSnapshot(AccessItemsManagementSelector.accessItems)).toEqual([]);
   });
 
   describe('RemoveAccessItemsPermissions', () => {
@@ -185,60 +216,6 @@ describe('AccessItemsManagementState', () => {
         accessId: 'user123'
       });
       expect(requestInProgressServiceMock.setRequestInProgress).toHaveBeenCalledWith(true);
-      expect(requestInProgressServiceMock.setRequestInProgress).toHaveBeenCalledWith(false);
-    });
-  });
-
-  describe('GetGroupsByAccessId - error path', () => {
-    it('should call setRequestInProgress(false) on error', async () => {
-      accessIdsServiceMock.getGroupsByAccessId.mockReturnValue(
-        new Observable((subscriber) => {
-          subscriber.error(new Error('test error'));
-        })
-      );
-
-      try {
-        await store.dispatch(new GetGroupsByAccessId('user123')).toPromise();
-      } catch (e) {
-        // error expected
-      }
-
-      expect(requestInProgressServiceMock.setRequestInProgress).toHaveBeenCalledWith(false);
-    });
-  });
-
-  describe('GetPermissionsByAccessId - error path', () => {
-    it('should call setRequestInProgress(false) on error', async () => {
-      accessIdsServiceMock.getPermissionsByAccessId.mockReturnValue(
-        new Observable((subscriber) => {
-          subscriber.error(new Error('test error'));
-        })
-      );
-
-      try {
-        await store.dispatch(new GetPermissionsByAccessId('user123')).toPromise();
-      } catch (e) {
-        // error expected
-      }
-
-      expect(requestInProgressServiceMock.setRequestInProgress).toHaveBeenCalledWith(false);
-    });
-  });
-
-  describe('GetAccessItems - error path', () => {
-    it('should call setRequestInProgress(false) on error', async () => {
-      accessIdsServiceMock.getAccessItems.mockReturnValue(
-        new Observable((subscriber) => {
-          subscriber.error(new Error('test error'));
-        })
-      );
-
-      try {
-        await store.dispatch(new GetAccessItems()).toPromise();
-      } catch (e) {
-        // error expected
-      }
-
       expect(requestInProgressServiceMock.setRequestInProgress).toHaveBeenCalledWith(false);
     });
   });
