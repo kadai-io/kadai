@@ -30,6 +30,7 @@ import io.kadai.common.rest.models.ExceptionRepresentationModel;
 import java.util.Map;
 import org.apache.ibatis.exceptions.PersistenceException;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -145,16 +146,6 @@ class KadaiRestExceptionHandlerTest {
 
   @Test
   void should_ReturnServerError_When_AnIllegalArgumentExceptionIsUnexpected() throws Exception {
-    // a local class, so that the component scan of other tests does not find this controller
-    @RestController
-    class FailingController {
-
-      @GetMapping("/failing")
-      String fail() {
-        throw new IllegalArgumentException("No enum constant java.lang.Foo.BAR");
-      }
-    }
-
     MockMvc mockMvc =
         MockMvcBuilders.standaloneSetup(new FailingController())
             .setControllerAdvice(handler)
@@ -213,5 +204,16 @@ class KadaiRestExceptionHandlerTest {
 
   interface Endpoint {
     void create(@RequestBody Object body);
+  }
+
+  // the profile is never active, so that the component scan of other tests skips this controller
+  @Profile("failing-controller")
+  @RestController
+  static class FailingController {
+
+    @GetMapping("/failing")
+    String fail() {
+      throw new IllegalArgumentException("No enum constant java.lang.Foo.BAR");
+    }
   }
 }
