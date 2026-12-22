@@ -45,7 +45,7 @@ export class AccessItemsManagementState implements NgxsAfterBootstrap {
   private requestInProgressService = inject(RequestInProgressService);
 
   @Action(SelectAccessId)
-  selectAccessId(ctx: StateContext<AccessItemsManagementStateModel>, action: SelectAccessId): Observable<any> {
+  selectAccessId(ctx: StateContext<AccessItemsManagementStateModel>, action: SelectAccessId): Observable<null> {
     const selectedAccessId = action.accessIdDefinition;
     ctx.patchState({
       selectedAccessId
@@ -79,7 +79,7 @@ export class AccessItemsManagementState implements NgxsAfterBootstrap {
   removeAccessItemsPermissions(
     ctx: StateContext<AccessItemsManagementStateModel>,
     action: RemoveAccessItemsPermissions
-  ): Observable<any> {
+  ): Observable<WorkbasketAccessItemsRepresentation> {
     this.requestInProgressService.setRequestInProgress(true);
     return this.accessIdsService.removeAccessItemsPermissions(action.accessId).pipe(
       take(1),
@@ -97,7 +97,7 @@ export class AccessItemsManagementState implements NgxsAfterBootstrap {
     );
   }
 
-  ngxsAfterBootstrap(ctx?: StateContext<any>): void {
+  ngxsAfterBootstrap(ctx?: StateContext<AccessItemsManagementStateModel>): void {
     ctx?.dispatch(new InitializeStore());
   }
 }
