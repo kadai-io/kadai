@@ -248,6 +248,7 @@ export class ClassificationDetailsComponent implements OnInit, OnDestroy {
   }
 
   removeClassificationConfirmation() {
+    const classificationKey = this.classification()?.key;
     this.requestInProgressService.setRequestInProgress(true);
 
     this.store
@@ -255,9 +256,7 @@ export class ClassificationDetailsComponent implements OnInit, OnDestroy {
       .pipe(take(1))
       .subscribe({
         next: () => {
-          this.notificationsService.showSuccess('CLASSIFICATION_REMOVE', {
-            classificationKey: this.classification()!.key
-          });
+          this.notificationsService.showSuccess('CLASSIFICATION_REMOVE', { classificationKey });
           this.afterRequest();
           this.router.navigate([CLASSIFICATIONS_URL], { queryParamsHandling: 'merge' });
         },

@@ -184,6 +184,13 @@ describe('ClassificationDetailsComponent', () => {
     expect(setRequestInProgressSpy).toHaveBeenLastCalledWith(false);
   });
 
+  it('should name the deleted classification in the success message', () => {
+    vi.mocked(classificationServiceSpy.deleteClassification!).mockReturnValueOnce(of(null));
+    const showSuccessSpy = vi.spyOn(TestBed.inject(NotificationService), 'showSuccess');
+    component.removeClassificationConfirmation();
+    expect(showSuccessSpy).toHaveBeenCalledWith('CLASSIFICATION_REMOVE', { classificationKey: 'KEY01' });
+  });
+
   it('should not show details when spinner is running', () => {
     const requestInProgressService = TestBed.inject(RequestInProgressService);
     vi.spyOn(requestInProgressService, 'getRequestInProgress').mockReturnValue(of(true));
