@@ -19,10 +19,12 @@
 import { inject } from '@angular/core';
 import { ActivatedRoute, NavigationEnd, Params, Router, Routes } from '@angular/router';
 
-import { catchError, distinctUntilChanged, filter, map, startWith } from 'rxjs/operators';
+import { catchError, distinctUntilChanged, filter, map, startWith, tap } from 'rxjs/operators';
 import { Observable, of } from 'rxjs';
 import { Store } from '@ngxs/store';
-import { FetchDomains } from 'app/shared/store/domain-store/domain.actions';
+import { FetchDomains, SelectDomain } from 'app/shared/store/domain-store/domain.actions';
+import { DomainSelectors } from 'app/shared/store/domain-store/domain.selectors';
+import { MASTER_DOMAIN } from 'app/shared/store/domain-store/domain.state';
 
 export const WORKBASKETS_URL = '/kadai/administration/workbaskets';
 export const CLASSIFICATIONS_URL = '/kadai/administration/classifications';
@@ -48,6 +50,25 @@ const domainGuard = () => {
   );
 };
 
+export const workbasketDomainGuard = () => {
+  const store = inject(Store);
+
+  return store.dispatch(new FetchDomains()).pipe(
+    tap(() => {
+      if (store.selectSnapshot(DomainSelectors.isMasterDomainSelected)) {
+        const domain = store.selectSnapshot(DomainSelectors.domains).find((domain) => domain !== MASTER_DOMAIN);
+        if (domain !== undefined) {
+          store.dispatch(new SelectDomain(domain));
+        }
+      }
+    }),
+    map(() => true),
+    catchError(() => {
+      return of(false);
+    })
+  );
+};
+
 export const routes: Routes = [
   {
     path: '',
@@ -63,7 +84,7 @@ export const routes: Routes = [
           import('./components/workbasket-overview/workbasket-overview.component').then(
             (m) => m.WorkbasketOverviewComponent
           ),
-        canActivate: [domainGuard],
+        canActivate: [workbasketDomainGuard],
         children: [
           {
             path: '',

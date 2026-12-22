@@ -138,6 +138,18 @@ describe('AdministrationOverviewComponent', () => {
     expect(component.domains()[0] ? component.domains()[0] : 'MASTER DOMAIN').toBe('DOMAIN_A');
   });
 
+  it('should not offer the master domain on the workbaskets', async () => {
+    setDomains(['domain a', '']);
+    await TestBed.inject(Router).navigateByUrl('/kadai/administration/workbaskets');
+    expect(component.offeredDomains()).toEqual(['domain a']);
+  });
+
+  it('should offer the master domain on the classifications', async () => {
+    setDomains(['domain a', '']);
+    await TestBed.inject(Router).navigateByUrl('/kadai/administration/classifications');
+    expect(component.offeredDomains()).toEqual(['domain a', '']);
+  });
+
   it('should pick the tab from the url without its query params', async () => {
     await TestBed.inject(Router).navigateByUrl('/kadai/administration/workbaskets?domain=DOMAIN_A');
     expect(component.selectedTab()).toBe('workbaskets');

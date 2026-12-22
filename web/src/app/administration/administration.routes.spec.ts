@@ -16,10 +16,16 @@
  *
  */
 
-import { ActivatedRoute, NavigationEnd, NavigationStart, Params, Router } from '@angular/router';
-import { Subject } from 'rxjs';
-import { describe, expect, it } from 'vitest';
-import { detailOutletParams } from './administration.routes';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, NavigationEnd, NavigationStart, Params, provideRouter, Router } from '@angular/router';
+import { NgxsModule, Store } from '@ngxs/store';
+import { firstValueFrom, of, Subject, throwError } from 'rxjs';
+import { describe, expect, it, vi } from 'vitest';
+import { detailOutletParams, workbasketDomainGuard } from './administration.routes';
+import { DomainService } from 'app/shared/services/domain/domain.service';
+import { DomainState } from 'app/shared/store/domain-store/domain.state';
+import { DomainSelectors } from 'app/shared/store/domain-store/domain.selectors';
+import { SelectDomain } from 'app/shared/store/domain-store/domain.actions';
 
 describe('detailOutletParams', () => {
   const setUp = () => {
@@ -65,5 +71,57 @@ describe('detailOutletParams', () => {
     const { events, emitted } = setUp();
     events.next(new NavigationStart(1, '/'));
     expect(emitted).toEqual([{}]);
+  });
+});
+
+describe('workbasketDomainGuard', () => {
+  it('should switch from the master domain to the first other domain', async () => {
+    TestBed.configureTestingModule({
+      imports: [NgxsModule.forRoot([DomainState])],
+      providers: [
+        provideRouter([]),
+        { provide: DomainService, useValue: { getDomains: vi.fn().mockReturnValue(of(['', 'DOMAIN_A', 'DOMAIN_B'])) } }
+      ]
+    });
+    const store = TestBed.inject(Store);
+    store.dispatch(new SelectDomain(''));
+
+    const result = await firstValueFrom(TestBed.runInInjectionContext(() => workbasketDomainGuard()));
+
+    expect(result).toBe(true);
+    expect(store.selectSnapshot(DomainSelectors.selectedDomain)).toBe('DOMAIN_A');
+  });
+
+  it('should keep a domain other than the master domain', async () => {
+    TestBed.configureTestingModule({
+      imports: [NgxsModule.forRoot([DomainState])],
+      providers: [
+        provideRouter([]),
+        { provide: DomainService, useValue: { getDomains: vi.fn().mockReturnValue(of(['', 'DOMAIN_A', 'DOMAIN_B'])) } }
+      ]
+    });
+    const store = TestBed.inject(Store);
+    store.dispatch(new SelectDomain('DOMAIN_B'));
+
+    await firstValueFrom(TestBed.runInInjectionContext(() => workbasketDomainGuard()));
+
+    expect(store.selectSnapshot(DomainSelectors.selectedDomain)).toBe('DOMAIN_B');
+  });
+
+  it('should not activate the workbaskets when the domains cannot be loaded', async () => {
+    TestBed.configureTestingModule({
+      imports: [NgxsModule.forRoot([DomainState])],
+      providers: [
+        provideRouter([]),
+        {
+          provide: DomainService,
+          useValue: { getDomains: vi.fn().mockReturnValue(throwError(() => new Error('backend down'))) }
+        }
+      ]
+    });
+
+    const result = await firstValueFrom(TestBed.runInInjectionContext(() => workbasketDomainGuard()));
+
+    expect(result).toBe(false);
   });
 });

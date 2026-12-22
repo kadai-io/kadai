@@ -16,12 +16,13 @@
  *
  */
 
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { PRIMARY_OUTLET, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Subject } from 'rxjs';
 import { Store } from '@ngxs/store';
 import { DomainSelectors } from 'app/shared/store/domain-store/domain.selectors';
 import { SelectDomain } from 'app/shared/store/domain-store/domain.actions';
+import { MASTER_DOMAIN } from 'app/shared/store/domain-store/domain.state';
 import { takeUntil } from 'rxjs/operators';
 import { KadaiEngineService } from 'app/shared/services/kadai-engine/kadai-engine.service';
 import { MatTabLink, MatTabNav, MatTabNavPanel } from '@angular/material/tabs';
@@ -50,6 +51,9 @@ export class AdministrationOverviewComponent {
   private store = inject(Store);
   selectedTab = signal('');
   domains = this.store.selectSignal(DomainSelectors.domains);
+  offeredDomains = computed(() =>
+    this.selectedTab() === 'workbaskets' ? this.domains().filter((domain) => domain !== MASTER_DOMAIN) : this.domains()
+  );
   selectedDomain = this.store.selectSignal(DomainSelectors.selectedDomain);
   destroy$ = new Subject<void>();
   routingAccess = signal(false);

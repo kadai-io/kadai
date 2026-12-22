@@ -41,7 +41,7 @@
     <div class="administration-overview__domain">
       <mat-form-field>
         <mat-select (selectionChange)="switchDomain($event.value)" [value]="selectedDomain()" matTooltip="Select domain">
-          @for (domain of domains(); track domain) {
+          @for (domain of offeredDomains(); track domain) {
             <mat-option [value]="domain">
               {{ domain ? domain : 'MASTER DOMAIN' }}
             </mat-option>
