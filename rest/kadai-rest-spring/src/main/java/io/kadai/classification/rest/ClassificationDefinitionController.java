@@ -44,6 +44,7 @@ import io.kadai.common.api.exceptions.InvalidArgumentException;
 import io.kadai.common.api.exceptions.LogicalDuplicateInPayloadException;
 import io.kadai.common.api.exceptions.NotAuthorizedException;
 import io.kadai.common.rest.RestEndpoints;
+import io.kadai.common.rest.util.RequestBodyValidator;
 import java.io.IOException;
 import java.util.Collection;
 import java.util.HashSet;
@@ -111,9 +112,12 @@ public class ClassificationDefinitionController implements ClassificationDefinit
           IOException,
           MalformedServiceLevelException,
           NotAuthorizedException {
-    Map<String, String> systemIds = getSystemIds();
     ClassificationDefinitionCollectionRepresentationModel collection =
         extractClassificationResourcesFromFile(file);
+    RequestBodyValidator.requireNonNull(collection, "file");
+    RequestBodyValidator.requireNonNullElements(collection.getContent(), "classifications");
+
+    Map<String, String> systemIds = getSystemIds();
     checkForDuplicates(collection.getContent());
 
     Map<Classification, String> childrenInFile =

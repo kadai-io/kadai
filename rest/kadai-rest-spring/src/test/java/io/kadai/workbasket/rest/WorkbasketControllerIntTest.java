@@ -43,6 +43,8 @@ import java.util.UUID;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.Link;
@@ -683,6 +685,48 @@ class WorkbasketControllerIntTest {
         .extracting(HttpStatusCodeException.class::cast)
         .extracting(HttpStatusCodeException::getStatusCode)
         .isEqualTo(HttpStatus.BAD_REQUEST);
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      quoteCharacter = '`',
+      textBlock =
+          """
+          {"accessItems":[null]} | 'accessItems' must not contain null elements
+          {"accessItems":null}   | 'accessItems' must not be null
+          {}                     | 'accessItems' must not be null
+          """)
+  void should_RejectAndKeepAccessItems_When_AccessItemIsMissing(
+      String requestBody, String expectedMessage) {
+    String url =
+        restHelper.toUrl(
+            RestEndpoints.URL_WORKBASKET_ID_ACCESS_ITEMS,
+            "WBI:100000000000000000000000000000000001");
+    HttpHeaders httpHeaders = RestHelper.generateHeadersForUser("admin");
+    int accessItemCount = getAccessItems(url, httpHeaders).getContent().size();
+
+    ThrowingCallable call =
+        () ->
+            restClient
+                .put()
+                .uri(url)
+                .headers(headers -> headers.addAll(httpHeaders))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(requestBody)
+                .retrieve()
+                .toBodilessEntity();
+
+    assertThatThrownBy(call)
+        .isInstanceOf(HttpStatusCodeException.class)
+        .extracting(HttpStatusCodeException.class::cast)
+        .satisfies(ex -> {
+          assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+          assertThat(ex.getResponseBodyAsString())
+              .contains("\"key\":\"INVALID_ARGUMENT\"")
+              .contains(expectedMessage);
+        });
+    assertThat(getAccessItems(url, httpHeaders).getContent()).isNotEmpty().hasSize(accessItemCount);
   }
 
   @Test

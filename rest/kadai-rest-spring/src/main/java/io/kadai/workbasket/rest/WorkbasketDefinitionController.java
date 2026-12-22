@@ -26,6 +26,7 @@ import io.kadai.common.api.exceptions.InvalidArgumentException;
 import io.kadai.common.api.exceptions.LogicalDuplicateInPayloadException;
 import io.kadai.common.api.exceptions.NotAuthorizedException;
 import io.kadai.common.rest.RestEndpoints;
+import io.kadai.common.rest.util.RequestBodyValidator;
 import io.kadai.workbasket.api.WorkbasketQuery;
 import io.kadai.workbasket.api.WorkbasketService;
 import io.kadai.workbasket.api.exceptions.NotAuthorizedOnWorkbasketException;
@@ -126,6 +127,7 @@ public class WorkbasketDefinitionController implements WorkbasketDefinitionApi {
           NotAuthorizedException {
     WorkbasketDefinitionCollectionRepresentationModel definitions =
         jsonMapper.readValue(file.getInputStream(), new TypeReference<>() {});
+    verifyNoMissingObjects(definitions);
 
     // key: logical ID
     // value: system ID (in database)
@@ -207,6 +209,19 @@ public class WorkbasketDefinitionController implements WorkbasketDefinitionApi {
           idConversion.get(definition.getWorkbasket().getWorkbasketId()), distributionTargets);
     }
     return ResponseEntity.noContent().build();
+  }
+
+  private static void verifyNoMissingObjects(
+      WorkbasketDefinitionCollectionRepresentationModel definitions)
+      throws InvalidArgumentException {
+    RequestBodyValidator.requireNonNull(definitions, "file");
+    RequestBodyValidator.requireNonNullElements(definitions.getContent(), "workbasketDefinitions");
+    for (WorkbasketDefinitionRepresentationModel definition : definitions.getContent()) {
+      RequestBodyValidator.requireNonNull(definition.getWorkbasket(), "workbasket");
+      RequestBodyValidator.requireNonNullElements(definition.getAuthorizations(), "authorizations");
+      RequestBodyValidator.requireNonNullElements(
+          definition.getDistributionTargets(), "distributionTargets");
+    }
   }
 
   private Workbasket prepareWorkbasketForImport(Workbasket importedWb) {
