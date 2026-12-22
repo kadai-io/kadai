@@ -27,7 +27,7 @@ import { WorkbasketService } from 'app/shared/services/workbasket/workbasket.ser
 import { OrientationService } from 'app/shared/services/orientation/orientation.service';
 import { ImportExportService } from 'app/administration/services/import-export.service';
 import { Actions, ofActionCompleted, ofActionDispatched, Store } from '@ngxs/store';
-import { delay, takeUntil, tap } from 'rxjs/operators';
+import { delay, filter, takeUntil, tap } from 'rxjs/operators';
 import {
   DeselectWorkbasket,
   GetWorkbasketsSummary,
@@ -36,7 +36,7 @@ import {
 import { WorkbasketSelectors } from 'app/shared/store/workbasket-store/workbasket.selectors';
 import { Workbasket } from 'app/shared/models/workbasket';
 import { MatListOption, MatSelectionList } from '@angular/material/list';
-import { DomainService } from 'app/shared/services/domain/domain.service';
+import { DomainSelectors } from 'app/shared/store/domain-store/domain.selectors';
 import { RequestInProgressService } from 'app/shared/services/request-in-progress/request-in-progress.service';
 import { WorkbasketQueryFilterParameter } from 'app/shared/models/workbasket-query-filter-parameter';
 import { QueryPagingParameter } from 'app/shared/models/query-paging-parameter';
@@ -93,7 +93,6 @@ export class WorkbasketListComponent implements OnInit, OnDestroy {
   private workbasketService = inject(WorkbasketService);
   private orientationService = inject(OrientationService);
   private importExportService = inject(ImportExportService);
-  private domainService = inject(DomainService);
   private requestInProgressService = inject(RequestInProgressService);
   private ngxsActions$ = inject(Actions);
   private elementRef = inject(ElementRef);
@@ -103,10 +102,16 @@ export class WorkbasketListComponent implements OnInit, OnDestroy {
       this.requestInProgressService.setRequestInProgress(true);
       this.requestInProgressLocal.set(true);
     });
-    this.ngxsActions$.pipe(ofActionCompleted(GetWorkbasketsSummary), takeUntil(this.destroy$)).subscribe(() => {
-      this.requestInProgressService.setRequestInProgress(false);
-      this.requestInProgressLocal.set(false);
-    });
+    this.ngxsActions$
+      .pipe(ofActionCompleted(GetWorkbasketsSummary), takeUntil(this.destroy$))
+      .subscribe(({ result }) => {
+        // a canceled request was replaced by a newer one that is still running
+        if (result.canceled) {
+          return;
+        }
+        this.requestInProgressService.setRequestInProgress(false);
+        this.requestInProgressLocal.set(false);
+      });
   }
 
   ngOnInit() {
@@ -140,9 +145,12 @@ export class WorkbasketListComponent implements OnInit, OnDestroy {
         this.refreshWorkbasketList();
       });
 
-    this.domainService
-      .getSelectedDomain()
-      .pipe(takeUntil(this.destroy$))
+    this.store
+      .select(DomainSelectors.selectedDomain)
+      .pipe(
+        filter((domain): domain is string => domain !== undefined),
+        takeUntil(this.destroy$)
+      )
       .subscribe((domain) => {
         this.filterBy.domain = [domain];
         this.performRequest();
@@ -213,6 +221,10 @@ export class WorkbasketListComponent implements OnInit, OnDestroy {
   }
 
   performRequest() {
+    // without a domain the backend returns the workbaskets of all domains
+    if (this.filterBy.domain === undefined) {
+      return;
+    }
     this.store
       .dispatch(new GetWorkbasketsSummary(true, this.filterBy, this.sort, this.pageParameter))
       .pipe(takeUntil(this.destroy$))

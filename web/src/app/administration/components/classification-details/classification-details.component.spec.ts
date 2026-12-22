@@ -19,10 +19,12 @@
 import { DebugElement } from '@angular/core';
 import { SvgIconRegistryService } from 'app/shared/components/svg-icon/svg-icon-registry.service';
 import { ClassificationsService } from 'app/shared/services/classifications/classifications.service';
-import { EMPTY, firstValueFrom, Observable, of } from 'rxjs';
+import { EMPTY, firstValueFrom, Observable, of, throwError } from 'rxjs';
 import { ClassificationCategoriesService } from 'app/shared/services/classification-categories/classification-categories.service';
 import { DomainService } from 'app/shared/services/domain/domain.service';
+import { DomainState } from 'app/shared/store/domain-store/domain.state';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { Actions, ofActionDispatched, provideStore, Store } from '@ngxs/store';
 import { ClassificationState } from 'app/shared/store/classification-store/classification.state';
 import { EngineConfigurationState } from 'app/shared/store/engine-configuration-store/engine-configuration.state';
@@ -54,8 +56,7 @@ const classificationCategoriesServiceSpy: Partial<ClassificationCategoriesServic
 };
 
 const domainServiceSpy: Partial<DomainService> = {
-  getSelectedDomainValue: vi.fn().mockReturnValue('A'),
-  getSelectedDomain: vi.fn().mockReturnValue(of('A'))
+  getDomains: vi.fn().mockReturnValue(of(['A', '']))
 };
 
 const notificationServiceSpy: Partial<NotificationService> = {
@@ -69,6 +70,7 @@ describe('ClassificationDetailsComponent', () => {
   let debugElement: DebugElement;
   let component: ClassificationDetailsComponent;
   let store: Store;
+  let navigateSpy: ReturnType<typeof vi.spyOn>;
   let actions$: Observable<any>;
 
   beforeEach(async () => {
@@ -76,7 +78,7 @@ describe('ClassificationDetailsComponent', () => {
       imports: [ClassificationDetailsComponent],
       providers: [
         { provide: SvgIconRegistryService, useValue: { loadSvg: () => of(null) } },
-        provideStore([ClassificationState, EngineConfigurationState]),
+        provideStore([ClassificationState, EngineConfigurationState, DomainState]),
         provideHttpClientTesting(),
         { provide: ClassificationsService, useValue: classificationServiceSpy },
         { provide: ClassificationCategoriesService, useValue: classificationCategoriesServiceSpy },
@@ -89,11 +91,13 @@ describe('ClassificationDetailsComponent', () => {
     debugElement = fixture.debugElement;
     component = fixture.debugElement.componentInstance;
     store = TestBed.inject(Store);
+    navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     actions$ = TestBed.inject(Actions);
     store.reset({
       ...store.snapshot(),
       classification: classificationStateMock,
-      engineConfiguration: engineConfigurationMock
+      engineConfiguration: engineConfigurationMock,
+      domain: { domains: ['A', ''], selectedDomain: 'A' }
     });
     fixture.detectChanges();
   });
@@ -164,6 +168,27 @@ describe('ClassificationDetailsComponent', () => {
     component.removeClassificationConfirmation();
     expect(setRequestInProgressSpy).toHaveBeenCalled();
     expect(isActionDispatched).toBe(true);
+    expect(navigateSpy).toHaveBeenCalledWith(['/kadai/administration/classifications'], {
+      queryParamsHandling: 'merge'
+    });
+  });
+
+  it('should keep the classification open when deleting it fails', () => {
+    vi.mocked(classificationServiceSpy.deleteClassification!).mockReturnValueOnce(
+      throwError(() => new Error('the classification is still in use'))
+    );
+    component.classification.set({ classificationId: 'ID01' });
+    const setRequestInProgressSpy = vi.spyOn(TestBed.inject(RequestInProgressService), 'setRequestInProgress');
+    component.removeClassificationConfirmation();
+    expect(navigateSpy).not.toHaveBeenCalled();
+    expect(setRequestInProgressSpy).toHaveBeenLastCalledWith(false);
+  });
+
+  it('should name the deleted classification in the success message', () => {
+    vi.mocked(classificationServiceSpy.deleteClassification!).mockReturnValueOnce(of(''));
+    const showSuccessSpy = vi.spyOn(TestBed.inject(NotificationService), 'showSuccess');
+    component.removeClassificationConfirmation();
+    expect(showSuccessSpy).toHaveBeenCalledWith('CLASSIFICATION_REMOVE', { classificationKey: 'KEY01' });
   });
 
   it('should not show details when spinner is running', () => {
@@ -352,7 +377,7 @@ describe('ClassificationDetailsComponent', () => {
   });
 
   it('should hide Valid-in-Domain checkbox when masterDomainSelected returns true', () => {
-    (domainServiceSpy.getSelectedDomainValue as any).mockReturnValue('');
+    store.reset({ ...store.snapshot(), domain: { domains: ['A', ''], selectedDomain: '' } });
     const lf = TestBed.createComponent(ClassificationDetailsComponent);
     lf.detectChanges();
     const checkbox = lf.nativeElement.querySelector('.detailed-fields__domain-checkbox');
@@ -360,7 +385,7 @@ describe('ClassificationDetailsComponent', () => {
   });
 
   it('should show Valid-in-Domain checkbox when masterDomainSelected returns false', () => {
-    (domainServiceSpy.getSelectedDomainValue as any).mockReturnValue('A');
+    store.reset({ ...store.snapshot(), domain: { domains: ['A', ''], selectedDomain: 'A' } });
     const lf = TestBed.createComponent(ClassificationDetailsComponent);
     lf.detectChanges();
     const checkbox = lf.nativeElement.querySelector('.detailed-fields__domain-checkbox');
