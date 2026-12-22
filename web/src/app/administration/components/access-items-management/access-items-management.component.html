@@ -24,7 +24,7 @@
                              [emitEmptySelection]="false"
                              placeholder="Search for AccessId" />
   </div>
-  @if (!accessItemsForm) {
+  @if (!selectedAccessId()) {
     <div class="access-items__icon">
       <h3>Select an access id</h3>
       <svg-icon class="empty-icon" src="./assets/icons/users.svg" />
@@ -32,7 +32,7 @@
   }
 
   <!-- EXPANSION PANEL GROUPS -->
-  @if (accessItemsForm) {
+  @if (selectedAccessId(); as accessId) {
     <mat-expansion-panel class="access-items__groups-expansion-panel">
       <mat-expansion-panel-header>
         <mat-panel-title>
@@ -64,7 +64,7 @@
   }
 
   <!-- EXPANSION PANEL PERMISSIONS -->
-  @if (accessItemsForm) {
+  @if (selectedAccessId(); as accessId) {
     <mat-expansion-panel class="access-items__permissions-expansion-panel">
       <mat-expansion-panel-header>
         <mat-panel-title>
@@ -97,7 +97,7 @@
   }
 
   <!-- EXPANSION PANEL AUTHORIZATION -->
-  @if (accessItemsForm) {
+  @if (selectedAccessId(); as accessId) {
     <mat-expansion-panel [expanded]="true"
                          class="access-items__authorization-expansion-panel">
       <mat-expansion-panel-header>
@@ -105,127 +105,123 @@
           Authorizations of {{ accessId.accessId }}
         </mat-panel-title>
       </mat-expansion-panel-header>
-      @if (accessItemsForm) {
-        <div class="access-items__table">
-          <ng-form [formGroup]="accessItemsForm">
-            <table>
-              <thead>
-              <tr>
-                <th></th>
-                <th class="align-left">Workbasket Key</th>
-                <th class="align-left">Name Id</th>
-                <th>Read</th>
-                <th>Read tasks</th>
-                <th>Open</th>
-                <th>Edit tasks</th>
-                <th>Append</th>
-                <th>Transfer</th>
-                <th>Distribute</th>
-                @for (customField of customFields$ | async; track customField) {
-                  @if (customField.visible) {
-                    <th>
-                      {{ customField.field }}
-                    </th>
-                  }
+      <div class="access-items__table">
+        <ng-form [formGroup]="filterForm">
+          <table>
+            <thead>
+            <tr>
+              <th></th>
+              <th class="align-left">Workbasket Key</th>
+              <th class="align-left">Name Id</th>
+              <th>Read</th>
+              <th>Read tasks</th>
+              <th>Open</th>
+              <th>Edit tasks</th>
+              <th>Append</th>
+              <th>Transfer</th>
+              <th>Distribute</th>
+              @for (customField of customFields$ | async; track customField) {
+                @if (customField.visible) {
+                  <th>
+                    {{ customField.field }}
+                  </th>
                 }
-              </tr>
-              <tr>
-                <th class="align-left">
-                  <kadai-shared-sort (performSorting)="sorting($event)"
-                                     [defaultSortBy]="defaultSortBy"
-                                     [sortingFields]="sortingFields" menuPosition="left" />
-                </th>
-                <th>
-                  <mat-form-field appearance="outline"
-                                  class="access-items__authorization-expansion-panel-filter">
-                    <mat-label>Workbasket filter</mat-label>
-                    <input (keyup.enter)="searchForAccessItemsWorkbaskets()"
-                           formControlName="workbasketKeyFilter"
-                           matInput type="text">
-                  </mat-form-field>
-                </th>
-                <th>
-                  <mat-form-field appearance="outline"
-                                  class="access-items__authorization-expansion-panel-filter">
-                    <mat-label>Name id filter</mat-label>
-                    <input (keyup.enter)="searchForAccessItemsWorkbaskets()"
-                           formControlName="accessIdFilter" matInput
-                           type="text">
-                  </mat-form-field>
-                </th>
-                <th>
-                </th>
-              </tr>
-              </thead>
-              <tbody formArrayName="accessItemsGroups">
-                @for (accessItem of accessItems(); track accessItem; let index = $index) {
-                  <tr
-                    [formGroupName]="index.toString()"
-                    class="access-items__authorization-expansion-panel__content">
-                    <td></td>
-                    <td class="align-left">
-                      <label class="wrap">{{ accessItem.workbasketKey }}</label>
+              }
+            </tr>
+            <tr>
+              <th class="align-left">
+                <kadai-shared-sort (performSorting)="sorting($event)"
+                                   [defaultSortBy]="defaultSortBy"
+                                   [sortingFields]="sortingFields" menuPosition="left" />
+              </th>
+              <th>
+                <mat-form-field appearance="outline"
+                                class="access-items__authorization-expansion-panel-filter">
+                  <mat-label>Workbasket filter</mat-label>
+                  <input (keyup.enter)="applyFilter()"
+                         formControlName="workbasketKeyFilter"
+                         matInput type="text">
+                </mat-form-field>
+              </th>
+              <th>
+                <mat-form-field appearance="outline"
+                                class="access-items__authorization-expansion-panel-filter">
+                  <mat-label>Name id filter</mat-label>
+                  <input (keyup.enter)="applyFilter()"
+                         formControlName="accessIdFilter" matInput
+                         type="text">
+                </mat-form-field>
+              </th>
+              <th>
+              </th>
+            </tr>
+            </thead>
+            <tbody>
+              @for (row of visibleAccessItemRows(); track row; let index = $index) {
+                <tr
+                  [formGroup]="row.form"
+                  class="access-items__authorization-expansion-panel__content">
+                  <td></td>
+                  <td class="align-left">
+                    <label class="wrap">{{ row.accessItem.workbasketKey }}</label>
+                  </td>
+                  @if ((accessItemsCustomization$ | async)?.accessId?.lookupField) {
+                    <td
+                      class="align-left">
+                      <label class="wrap"
+                             matTooltip="{{row.accessItem.accessId}}">{{ row.accessItem.accessName }}</label>
                     </td>
-                    @if ((accessItemsCustomization$ | async)?.accessId?.lookupField) {
-                      <td
-                        class="align-left">
-                        <label class="wrap"
-                               matTooltip="{{accessItem.accessId}}">{{ accessItem.accessName }}</label>
+                  }
+                  <td>
+                    <mat-checkbox formControlName="permRead"
+                                  id="checkbox-{{index}}-0" />
+                  </td>
+                  <td>
+                    <mat-checkbox formControlName="permReadTasks"
+                                  id="checkbox-{{index}}-1" />
+                  </td>
+                  <td>
+                    <mat-checkbox formControlName="permOpen"
+                                  id="checkbox-{{index}}-2" />
+                  </td>
+                  <td>
+                    <mat-checkbox formControlName="permEditTasks"
+                                  id="checkbox-{{index}}-3" />
+                  </td>
+                  <td>
+                    <mat-checkbox formControlName="permAppend"
+                                  id="checkbox-{{index}}-4" />
+                  </td>
+                  <td>
+                    <mat-checkbox formControlName="permTransfer"
+                                  id="checkbox-{{index}}-5" />
+                  </td>
+                  <td>
+                    <mat-checkbox formControlName="permDistribute"
+                                  id="checkbox-{{index}}-6" />
+                  </td>
+                  @for (customField of customFields$ | async; track customField; let customIndex = $index) {
+                    @if (customField.visible) {
+                      <td>
+                        <mat-checkbox formControlName="permCustom{{customIndex + 1}}"
+                                      id="checkbox-{{index}}-{{customIndex + 7}}" />
                       </td>
                     }
-                    <td>
-                      <mat-checkbox formControlName="permRead"
-                                    id="checkbox-{{index}}-0" />
-                    </td>
-                    <td>
-                      <mat-checkbox formControlName="permReadTasks"
-                                    id="checkbox-{{index}}-1" />
-                    </td>
-                    <td>
-                      <mat-checkbox formControlName="permOpen"
-                                    id="checkbox-{{index}}-2" />
-                    </td>
-                    <td>
-                      <mat-checkbox formControlName="permEditTasks"
-                                    id="checkbox-{{index}}-3" />
-                    </td>
-                    <td>
-                      <mat-checkbox formControlName="permAppend"
-                                    id="checkbox-{{index}}-4" />
-                    </td>
-                    <td>
-                      <mat-checkbox formControlName="permTransfer"
-                                    id="checkbox-{{index}}-5" />
-                    </td>
-                    <td>
-                      <mat-checkbox formControlName="permDistribute"
-                                    id="checkbox-{{index}}-6" />
-                    </td>
-                    @for (customField of customFields$ | async; track customField; let customIndex = $index) {
-                      @if (customField.visible) {
-                        <td>
-                          <mat-checkbox formControlName="permCustom{{customIndex + 1}}"
-                                        id="checkbox-{{index}}-{{customIndex + 7}}" />
-                        </td>
-                      }
-                    }
-                  </tr>
-                }
-              </tbody>
-            </table>
-            <!-- Revoke Access button -->
-            @if (accessItemsForm) {
-              <button (click)="revokeAccess()" [disabled]=isGroup
-                      class="access-items__revoke-button"
-                      color="warn"
-                      mat-raised-button>
-                Revoke access
-                <mat-icon>clear</mat-icon>
-              </button>
-            }
-          </ng-form>
-        </div>
-      }
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+          <!-- Revoke Access button -->
+          <button (click)="revokeAccess()" [disabled]=isGroup
+                  class="access-items__revoke-button"
+                  color="warn"
+                  mat-raised-button>
+            Revoke access
+            <mat-icon>clear</mat-icon>
+          </button>
+        </ng-form>
+      </div>
     </mat-expansion-panel>
   }
 </div>

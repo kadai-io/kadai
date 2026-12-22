@@ -18,8 +18,6 @@
 
 import { AccessId } from 'app/shared/models/access-id';
 import { Sorting, WorkbasketAccessItemQuerySortParameter } from 'app/shared/models/sorting';
-import { WorkbasketAccessItemQueryFilterParameter } from 'app/shared/models/workbasket-access-item-query-filter-parameter';
-import { QueryPagingParameter } from 'app/shared/models/query-paging-parameter';
 
 export class SelectAccessId {
   static readonly type = '[Access Items Management] Select access ID';
@@ -27,25 +25,12 @@ export class SelectAccessId {
   constructor(public accessIdDefinition: AccessId) {}
 }
 
-export class GetGroupsByAccessId {
-  static readonly type = '[Access Items Management] Get groups by access ID';
-
-  constructor(public accessId: string) {}
-}
-
-export class GetPermissionsByAccessId {
-  static readonly type = '[Access Items Management] Get permissions by access ID';
-
-  constructor(public accessId: string) {}
-}
-
-export class GetAccessItems {
-  static readonly type = '[Access Items Management] Get access items';
+export class LoadAccessItemsForAccessId {
+  static readonly type = '[Access Items Management] Load access items for access ID';
 
   constructor(
-    public filterParameter?: WorkbasketAccessItemQueryFilterParameter,
-    public sortParameter?: Sorting<WorkbasketAccessItemQuerySortParameter>,
-    public pagingParameter?: QueryPagingParameter
+    public accessId: string,
+    public sortParameter?: Sorting<WorkbasketAccessItemQuerySortParameter>
   ) {}
 }
 
