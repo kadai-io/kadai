@@ -18,8 +18,11 @@
 
 package io.kadai.common.rest;
 
+import io.kadai.task.api.models.ObjectReference;
 import java.beans.PropertyEditorSupport;
 import java.net.URLDecoder;
+import java.util.Objects;
+import java.util.stream.Stream;
 import tools.jackson.databind.json.JsonMapper;
 
 public class JsonPropertyEditor extends PropertyEditorSupport {
@@ -36,10 +39,26 @@ public class JsonPropertyEditor extends PropertyEditorSupport {
   public void setAsText(String text) throws IllegalArgumentException {
     if (text != null && !text.isEmpty()) {
       try {
-        setValue(jsonMapper.readValue(URLDecoder.decode(text, "UTF-8"), requiredType));
+        Object value = jsonMapper.readValue(URLDecoder.decode(text, "UTF-8"), requiredType);
+        // e.g. "null" or "{}" can be read but not used in a query
+        if (value == null || isEmptyObjectReference(value)) {
+          throw new IllegalArgumentException("The value contains nothing to filter by: " + text);
+        }
+        setValue(value);
       } catch (Exception e) {
         throw new IllegalArgumentException(e);
       }
     }
+  }
+
+  private static boolean isEmptyObjectReference(Object value) {
+    return value instanceof ObjectReference reference
+        && Stream.of(
+                reference.getCompany(),
+                reference.getSystem(),
+                reference.getSystemInstance(),
+                reference.getType(),
+                reference.getValue())
+            .allMatch(Objects::isNull);
   }
 }

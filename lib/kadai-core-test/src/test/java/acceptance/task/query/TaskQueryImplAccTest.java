@@ -193,7 +193,7 @@ class TaskQueryImplAccTest {
                       .workbasketIdIn(wb1.getId())
                       .stateIn(TaskState.READY)
                       .lockResultsEquals(LOCK_RESULTS_EQUALS));
-      IllegalArgumentException e = catchThrowableOfType(IllegalArgumentException.class, call);
+      InvalidArgumentException e = catchThrowableOfType(InvalidArgumentException.class, call);
       assertThat(e).isNotNull();
       assertThat(e.getMessage())
           .isEqualTo(
@@ -3493,7 +3493,7 @@ class TaskQueryImplAccTest {
               query = addAttachmentFilter.apply(query);
 
               assertThatThrownBy(query::list)
-                  .isInstanceOf(IllegalArgumentException.class)
+                  .isInstanceOf(InvalidArgumentException.class)
                   .hasMessageContaining(
                       "The param \"withoutAttachment\" can only be used "
                           + "without adding attributes of attachment as filter parameter");
@@ -4121,7 +4121,7 @@ class TaskQueryImplAccTest {
                           .customIntAttributeWithin(p.getLeft(), p.getRight())
                           .list();
               assertThatThrownBy(result)
-                  .isInstanceOf(IllegalArgumentException.class)
+                  .isInstanceOf(InvalidArgumentException.class)
                   .hasMessageContaining("IntInterval");
             };
 

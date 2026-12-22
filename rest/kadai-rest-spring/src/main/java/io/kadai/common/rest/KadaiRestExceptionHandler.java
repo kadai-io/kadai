@@ -62,12 +62,13 @@ import io.kadai.workbasket.api.exceptions.WorkbasketNotFoundException;
 import java.io.Serializable;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.NonNull;
 import org.springframework.beans.BeanInstantiationException;
@@ -82,8 +83,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
@@ -323,7 +327,12 @@ public class KadaiRestExceptionHandler extends ResponseEntityExceptionHandler {
       @NonNull HttpHeaders headers,
       @NonNull HttpStatusCode status,
       @NonNull WebRequest req) {
-    return handle(ErrorCode.of(ERROR_KEY_PAYLOAD), ex, req, HttpStatus.CONTENT_TOO_LARGE);
+    return handle(
+        ErrorCode.of(ERROR_KEY_PAYLOAD),
+        ex,
+        req,
+        HttpStatus.CONTENT_TOO_LARGE,
+        "The upload exceeds the maximum size.");
   }
 
   @ExceptionHandler(BeanInstantiationException.class)
@@ -332,15 +341,6 @@ public class KadaiRestExceptionHandler extends ResponseEntityExceptionHandler {
     return ex.getCause() instanceof InvalidArgumentException cause
         ? handleInvalidArgumentException(cause, req)
         : handle(null, ex, req, HttpStatus.INTERNAL_SERVER_ERROR);
-  }
-
-  // This ExceptionHandler exists to convert IllegalArgumentExceptions to InvalidArgumentExceptions.
-  // Once IllegalArgumentExceptions are no longer in use, you can delete this \(*_*)/
-  @ExceptionHandler(IllegalArgumentException.class)
-  protected ResponseEntity<Object> handleIllegalArgumentException(
-      IllegalArgumentException ex, WebRequest req) {
-    return handle(
-        ErrorCode.of(InvalidArgumentException.ERROR_KEY), ex, req, HttpStatus.BAD_REQUEST);
   }
 
   @ExceptionHandler(Exception.class)
@@ -355,32 +355,86 @@ public class KadaiRestExceptionHandler extends ResponseEntityExceptionHandler {
       @NonNull HttpStatusCode status,
       @NonNull WebRequest request) {
 
-    MalformedQueryParameter[] wrongQueryParameters =
-        ex.getBindingResult().getFieldErrors().stream()
+    List<FieldError> fieldErrors = ex.getBindingResult().getFieldErrors();
+    // the fields of a request body are not query parameters
+    if (!fieldErrors.isEmpty() && ex.getParameter().hasParameterAnnotation(RequestBody.class)) {
+      String names = quote(fieldErrors.stream().map(FieldError::getField));
+      return handle(
+          null, ex, request, HttpStatus.BAD_REQUEST, "Invalid request body field(s): " + names);
+    }
+    List<MalformedQueryParameter> wrongQueryParameters =
+        fieldErrors.stream()
             .map(this::extractMalformedQueryParameters)
             .flatMap(Collection::stream)
-            .toArray(MalformedQueryParameter[]::new);
+            .toList();
 
-    // if we have no wrong query parameter then this BindException is representing something else.
-    // Therefore, we only create an ErrorCode when we have found a wrong query parameter.
+    return handleMalformedQueryParameters(wrongQueryParameters, ex, request);
+  }
+
+  @Override
+  protected ResponseEntity<Object> handleTypeMismatch(
+      @NonNull TypeMismatchException ex,
+      @NonNull HttpHeaders headers,
+      @NonNull HttpStatusCode status,
+      @NonNull WebRequest request) {
+    if (ex instanceof MethodArgumentTypeMismatchException mismatch
+        && mismatch.getParameter().hasParameterAnnotation(RequestParam.class)) {
+      return handleMalformedQueryParameters(
+          extractMalformedQueryParameters(mismatch.getName(), mismatch), ex, request);
+    }
+    return super.handleTypeMismatch(ex, headers, status, request);
+  }
+
+  private ResponseEntity<Object> handleMalformedQueryParameters(
+      List<MalformedQueryParameter> wrongQueryParameters, Exception ex, WebRequest req) {
+    // without a wrong query parameter, the exception represents something else
+    if (wrongQueryParameters.isEmpty()) {
+      return handle(null, ex, req, HttpStatus.BAD_REQUEST);
+    }
+
     ErrorCode errorCode =
-        wrongQueryParameters.length != 0
-            ? ErrorCode.of(
-                ERROR_KEY_QUERY_MALFORMED, Map.of("malformedQueryParameters", wrongQueryParameters))
-            : null;
+        ErrorCode.of(
+            ERROR_KEY_QUERY_MALFORMED,
+            Map.of(
+                "malformedQueryParameters",
+                wrongQueryParameters.toArray(MalformedQueryParameter[]::new)));
+    String names =
+        quote(wrongQueryParameters.stream().map(MalformedQueryParameter::getQueryParameter));
 
-    return handle(errorCode, ex, request, HttpStatus.BAD_REQUEST);
+    return handle(
+        errorCode, ex, req, HttpStatus.BAD_REQUEST, "Malformed query parameter(s): " + names);
+  }
+
+  private String quote(Stream<String> names) {
+    return names.distinct().map(name -> "'" + name + "'").collect(Collectors.joining(", "));
   }
 
   private ResponseEntity<Object> handle(
       ErrorCode errorCode, Throwable ex, WebRequest req, HttpStatus status) {
-    final ExceptionRepresentationModel errorData =
-        new ExceptionRepresentationModel(errorCode, status, ex, req);
+    return respond(new ExceptionRepresentationModel(errorCode, status, ex, req), ex, status);
+  }
 
+  private ResponseEntity<Object> handle(
+      ErrorCode errorCode, Throwable ex, WebRequest req, HttpStatus status, String message) {
+    return respond(
+        new ExceptionRepresentationModel(errorCode, status, ex, req).withMessage(message),
+        ex,
+        status);
+  }
+
+  private ResponseEntity<Object> respond(
+      ExceptionRepresentationModel errorData, Throwable ex, HttpStatus status) {
     switch (status.series()) {
-      case CLIENT_ERROR ->
-          logger.warn(
-              String.format("Exception thrown during processing of rest request: %s", errorData));
+      case CLIENT_ERROR -> {
+        String logMessage =
+            String.format("Exception thrown during processing of rest request: %s", errorData);
+        // the log has to keep what the response leaves out
+        if (errorData.getException() == null || ex.getCause() != null) {
+          logger.warn(logMessage, ex);
+        } else {
+          logger.warn(logMessage);
+        }
+      }
       case SERVER_ERROR ->
           logger.error(
               String.format("Error occurred during processing of rest request: %s", errorData), ex);
@@ -397,39 +451,57 @@ public class KadaiRestExceptionHandler extends ResponseEntityExceptionHandler {
 
   private List<MalformedQueryParameter> extractMalformedQueryParameters(FieldError fieldError) {
     if (fieldError.contains(TypeMismatchException.class)) {
-      TypeMismatchException typeMismatchException = fieldError.unwrap(TypeMismatchException.class);
-      if (typeMismatchException.getCause()
-          instanceof ConversionFailedException conversionFailedException) {
-        Class<?> targetType = conversionFailedException.getTargetType().getType();
-        if (targetType.isEnum()) {
-          String queryParameter = fieldError.getField();
-          // the redundancy below exists because we want to keep the enums sorted by their ordinal
-          // value for the error output and want to use the contains performance boost of a HashSet.
-          List<String> enumConstants =
-              Arrays.stream(targetType.getEnumConstants())
-                  .map(Enum.class::cast)
-                  .map(Enum::name)
-                  .toList();
-          Set<String> enumConstantSet = new HashSet<>(enumConstants);
+      return extractMalformedQueryParameters(
+          fieldError.getField(), fieldError.unwrap(TypeMismatchException.class));
+    }
+    return List.of(
+        new MalformedQueryParameter(
+            fieldError.getField(), String.valueOf(fieldError.getRejectedValue()), List.of()));
+  }
 
-          return getRejectedValues(typeMismatchException)
+  private List<MalformedQueryParameter> extractMalformedQueryParameters(
+      String queryParameter, TypeMismatchException ex) {
+    // the innermost conversion failure names the element of a list or array which was rejected
+    Optional<ConversionFailedException> failedConversion =
+        Stream.iterate(ex.getCause(), Objects::nonNull, Throwable::getCause)
+            .filter(ConversionFailedException.class::isInstance)
+            .map(ConversionFailedException.class::cast)
+            .reduce((outer, inner) -> inner);
+
+    // the redundancy below exists because we want to keep the enums sorted by their ordinal
+    // value for the error output and want to use the contains performance boost of a HashSet.
+    List<String> enumConstants =
+        failedConversion
+            .map(failure -> failure.getTargetType().getType())
+            .filter(Class::isEnum)
+            .map(type ->
+                Arrays.stream(type.getEnumConstants())
+                    .map(Enum.class::cast)
+                    .map(Enum::name)
+                    .toList())
+            .orElseGet(List::of);
+    if (!enumConstants.isEmpty()) {
+      Set<String> enumConstantSet = new HashSet<>(enumConstants);
+      List<MalformedQueryParameter> unknownConstants =
+          getRejectedValues(ex.getValue())
               .filter(not(enumConstantSet::contains))
               .map(value -> new MalformedQueryParameter(queryParameter, value, enumConstants))
               .toList();
-        }
+      if (!unknownConstants.isEmpty()) {
+        return unknownConstants;
       }
     }
 
-    return Collections.emptyList();
+    String actualValue =
+        getRejectedValues(
+                failedConversion.map(ConversionFailedException::getValue).orElseGet(ex::getValue))
+            .collect(Collectors.joining(","));
+    return List.of(new MalformedQueryParameter(queryParameter, actualValue, enumConstants));
   }
 
-  private Stream<String> getRejectedValues(TypeMismatchException ex) {
-    Object value = ex.getValue();
-    if (value != null && value.getClass().isArray()) {
-      return Arrays.stream((Object[]) value).map(Objects::toString);
-    }
-    if (value != null && value.getClass().isAssignableFrom(Collection.class)) {
-      return ((Collection<?>) value).stream().map(Objects::toString);
+  private Stream<String> getRejectedValues(Object value) {
+    if (value instanceof Object[] values) {
+      return Arrays.stream(values).map(Objects::toString);
     }
     return Stream.of(value).map(Objects::toString);
   }

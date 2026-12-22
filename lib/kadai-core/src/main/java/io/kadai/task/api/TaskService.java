@@ -220,6 +220,7 @@ public interface TaskService {
    *
    * @param taskQuery the {@linkplain TaskQuery}
    * @return the {@linkplain Task} that got selected and claimed
+   * @throws InvalidArgumentException if the {@linkplain TaskQuery} has invalid filters
    * @throws InvalidOwnerException if the {@linkplain Task} is claimed by someone else
    * @throws NotAuthorizedOnWorkbasketException if the current user has no {@linkplain
    *     WorkbasketPermission#READ} for the {@linkplain Workbasket} the {@linkplain Task} is in

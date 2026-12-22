@@ -23,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import acceptance.AbstractAccTest;
 import io.kadai.common.api.BaseQuery.SortDirection;
+import io.kadai.common.api.exceptions.InvalidArgumentException;
 import io.kadai.common.test.security.JaasExtension;
 import io.kadai.common.test.security.WithAccessId;
 import io.kadai.task.api.WildcardSearchField;
@@ -130,7 +131,7 @@ class QueryTasksByWildcardSearchAccTest extends AbstractAccTest {
                   .orderByName(SortDirection.ASCENDING)
                   .list();
 
-      assertThatThrownBy(queryAttempt).isInstanceOf(IllegalArgumentException.class);
+      assertThatThrownBy(queryAttempt).isInstanceOf(InvalidArgumentException.class);
 
       queryAttempt =
           () ->
@@ -141,7 +142,7 @@ class QueryTasksByWildcardSearchAccTest extends AbstractAccTest {
                   .orderByName(SortDirection.ASCENDING)
                   .list();
 
-      assertThatThrownBy(queryAttempt).isInstanceOf(IllegalArgumentException.class);
+      assertThatThrownBy(queryAttempt).isInstanceOf(InvalidArgumentException.class);
     }
   }
 }

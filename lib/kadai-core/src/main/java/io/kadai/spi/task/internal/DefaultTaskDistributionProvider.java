@@ -19,6 +19,7 @@
 package io.kadai.spi.task.internal;
 
 import io.kadai.common.api.KadaiEngine;
+import io.kadai.common.api.exceptions.InvalidArgumentException;
 import io.kadai.spi.task.api.TaskDistributionProvider;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,10 +39,10 @@ public class DefaultTaskDistributionProvider implements TaskDistributionProvider
       List<String> taskIds, List<String> workbasketIds, Map<String, Object> additionalInformation) {
 
     if (taskIds == null || taskIds.isEmpty()) {
-      throw new IllegalArgumentException("Task Ids list cannot be null or empty.");
+      throw new InvalidArgumentException("Task Ids list cannot be null or empty.");
     }
     if (workbasketIds == null || workbasketIds.isEmpty()) {
-      throw new IllegalArgumentException("Ids of destinationWorkbaskets cannot be null or empty.");
+      throw new InvalidArgumentException("Ids of destinationWorkbaskets cannot be null or empty.");
     }
 
     Map<String, List<String>> distributedTaskIds =

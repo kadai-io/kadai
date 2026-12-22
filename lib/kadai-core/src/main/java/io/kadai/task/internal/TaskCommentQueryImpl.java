@@ -22,6 +22,7 @@ import static io.kadai.common.api.BaseQuery.toLowerCopy;
 
 import io.kadai.common.api.KadaiRole;
 import io.kadai.common.api.TimeInterval;
+import io.kadai.common.api.exceptions.InvalidArgumentException;
 import io.kadai.common.internal.InternalKadaiEngine;
 import io.kadai.task.api.TaskCommentQuery;
 import io.kadai.task.api.TaskCommentQueryColumnName;
@@ -361,7 +362,7 @@ public class TaskCommentQueryImpl implements TaskCommentQuery {
   private void validateAllIntervals(TimeInterval[] intervals) {
     for (TimeInterval ti : intervals) {
       if (!ti.isValid()) {
-        throw new IllegalArgumentException("TimeInterval " + ti + " is invalid.");
+        throw new InvalidArgumentException("TimeInterval " + ti + " is invalid.");
       }
     }
   }

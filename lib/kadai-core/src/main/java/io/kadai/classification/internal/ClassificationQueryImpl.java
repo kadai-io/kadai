@@ -551,7 +551,7 @@ public class ClassificationQueryImpl implements ClassificationQuery {
   private void validateAllTimeIntervals(TimeInterval[] createdIn) {
     for (TimeInterval ti : createdIn) {
       if (!ti.isValid()) {
-        throw new IllegalArgumentException("TimeInterval " + ti + " is invalid.");
+        throw new InvalidArgumentException("TimeInterval " + ti + " is invalid.");
       }
     }
   }

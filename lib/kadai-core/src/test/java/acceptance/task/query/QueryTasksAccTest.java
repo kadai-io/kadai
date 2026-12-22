@@ -278,7 +278,7 @@ class QueryTasksAccTest extends AbstractAccTest {
 
   @WithAccessId(user = "user-1-1")
   @Test
-  void should_ThrowIllegalArgumentException_When_UserInfoPropertyAndLockingEnabled()
+  void should_ThrowInvalidArgumentException_When_UserInfoPropertyAndLockingEnabled()
       throws Exception {
     KadaiConfiguration kadaiConfiguration =
         new Builder(AbstractAccTest.kadaiConfiguration).addAdditionalUserInfo(true).build();
@@ -293,9 +293,9 @@ class QueryTasksAccTest extends AbstractAccTest {
                 .idIn("TKI:000000000000000000000000000000000000")
                 .list();
 
-    assertThatExceptionOfType(IllegalArgumentException.class)
+    assertThatExceptionOfType(InvalidArgumentException.class)
         .isThrownBy(call)
-        .extracting(IllegalArgumentException::getMessage)
+        .extracting(InvalidArgumentException::getMessage)
         .isEqualTo("Cannot lock task results when owner or creator user information is requested.");
   }
 

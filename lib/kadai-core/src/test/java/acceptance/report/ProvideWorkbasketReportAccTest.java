@@ -22,6 +22,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.kadai.common.api.IntInterval;
+import io.kadai.common.api.exceptions.InvalidArgumentException;
 import io.kadai.common.api.exceptions.NotAuthorizedException;
 import io.kadai.common.test.security.JaasExtension;
 import io.kadai.common.test.security.WithAccessId;
@@ -31,6 +33,7 @@ import io.kadai.monitor.api.TaskTimestamp;
 import io.kadai.monitor.api.reports.WorkbasketReport;
 import io.kadai.monitor.api.reports.header.TimeIntervalColumnHeader;
 import io.kadai.task.api.TaskCustomField;
+import io.kadai.task.api.TaskCustomIntField;
 import io.kadai.task.api.TaskState;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -54,6 +57,20 @@ class ProvideWorkbasketReportAccTest extends AbstractReportAccTest {
   void testRoleCheck() {
     assertThatThrownBy(() -> MONITOR_SERVICE.createWorkbasketReportBuilder().buildReport())
         .isInstanceOf(NotAuthorizedException.class);
+  }
+
+  @WithAccessId(user = "monitor")
+  @Test
+  void should_ThrowInvalidArgumentException_When_CustomIntIntervalIsInvalid() {
+    WorkbasketReport.Builder builder = MONITOR_SERVICE.createWorkbasketReportBuilder();
+    IntInterval invalidInterval = new IntInterval(2, 1);
+
+    assertThatThrownBy(() ->
+            builder.customIntAttributeWithin(TaskCustomIntField.CUSTOM_INT_1, invalidInterval))
+        .isInstanceOf(InvalidArgumentException.class);
+    assertThatThrownBy(() ->
+            builder.customIntAttributeNotWithin(TaskCustomIntField.CUSTOM_INT_1, invalidInterval))
+        .isInstanceOf(InvalidArgumentException.class);
   }
 
   @WithAccessId(user = "monitor")

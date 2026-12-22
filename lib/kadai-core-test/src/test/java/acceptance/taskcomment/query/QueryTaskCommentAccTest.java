@@ -25,6 +25,7 @@ import io.kadai.KadaiConfiguration;
 import io.kadai.classification.api.ClassificationService;
 import io.kadai.classification.api.models.Classification;
 import io.kadai.common.api.TimeInterval;
+import io.kadai.common.api.exceptions.InvalidArgumentException;
 import io.kadai.task.api.TaskCommentQuery;
 import io.kadai.task.api.TaskCommentQueryColumnName;
 import io.kadai.task.api.TaskService;
@@ -163,6 +164,17 @@ class QueryTaskCommentAccTest {
           () -> taskService.createTaskCommentQuery().taskIdIn(task1.getId()).list();
 
       assertThatThrownBy(call).isInstanceOf(NotAuthorizedToQueryWorkbasketException.class);
+    }
+
+    @WithAccessId(user = "user-1-1")
+    @Test
+    void should_ThrowInvalidArgumentException_When_TimeIntervalIsInvalid() {
+      Instant now = Instant.now();
+      TimeInterval invalidInterval = new TimeInterval(now, now.minusSeconds(5));
+      TaskCommentQuery query = taskService.createTaskCommentQuery();
+
+      assertThatThrownBy(() -> query.createdWithin(invalidInterval))
+          .isInstanceOf(InvalidArgumentException.class);
     }
 
     @WithAccessId(user = "user-1-1")

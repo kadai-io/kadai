@@ -673,7 +673,7 @@ public class WorkbasketQueryImpl implements WorkbasketQuery {
   private void validateAllTimeIntervals(TimeInterval[] intervals) {
     for (TimeInterval ti : intervals) {
       if (!ti.isValid()) {
-        throw new IllegalArgumentException("TimeInterval " + ti + " is invalid.");
+        throw new InvalidArgumentException("TimeInterval " + ti + " is invalid.");
       }
     }
   }

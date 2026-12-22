@@ -2414,7 +2414,7 @@ public class TaskQueryImpl implements TaskQuery {
   private void validateAllTimeIntervals(TimeInterval[] intervals) {
     for (TimeInterval ti : intervals) {
       if (!ti.isValid()) {
-        throw new IllegalArgumentException("TimeInterval " + ti + " is invalid.");
+        throw new InvalidArgumentException("TimeInterval " + ti + " is invalid.");
       }
     }
   }
@@ -2422,25 +2422,25 @@ public class TaskQueryImpl implements TaskQuery {
   private void validateAllIntIntervals(IntInterval[] intervals) {
     for (IntInterval ti : intervals) {
       if (!ti.isValid()) {
-        throw new IllegalArgumentException("IntInterval " + ti + " is invalid.");
+        throw new InvalidArgumentException("IntInterval " + ti + " is invalid.");
       }
     }
   }
 
   private void checkForIllegalParamCombinations() {
     if (wildcardSearchValueLike != null ^ wildcardSearchFieldIn != null) {
-      throw new IllegalArgumentException(
+      throw new InvalidArgumentException(
           "The params \"wildcardSearchFieldIn\" and \"wildcardSearchValueLike\""
               + " must be used together!");
     }
     if (selectAndClaim && lockResults != null && lockResults != 0) {
-      throw new IllegalArgumentException(
+      throw new InvalidArgumentException(
           "The params \"lockResultsEquals\" and \"selectAndClaim\"" + " cannot be used together!");
     }
     if ((isJoinWithUserInfoForTaskSummary() || isJoinWithCreatorUserInfoForTaskSummary())
         && lockResults != null
         && lockResults != 0) {
-      throw new IllegalArgumentException(
+      throw new InvalidArgumentException(
           "Cannot lock task results when owner or creator user information is requested.");
     }
     if (withoutAttachment
@@ -2464,7 +2464,7 @@ public class TaskQueryImpl implements TaskQuery {
             || attachmentReferenceLike != null
             || attachmentReferenceNotIn != null
             || attachmentReferenceNotLike != null)) {
-      throw new IllegalArgumentException(
+      throw new InvalidArgumentException(
           "The param \"withoutAttachment\" can only be used "
               + "without adding attributes of attachment as filter parameter");
     }

@@ -1026,7 +1026,7 @@ public class TaskServiceImpl implements TaskService {
               Optional.ofNullable(taskQuery.single())
                   .map(TaskSummary::getId)
                   .map(CheckedFunction.rethrowing(this::claim))));
-    } catch (IllegalArgumentException e) {
+    } catch (IllegalArgumentException | InvalidArgumentException e) {
       throw e;
     } catch (Exception e) {
       return Optional.empty();
