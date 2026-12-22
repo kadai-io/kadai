@@ -185,7 +185,7 @@ describe('ClassificationDetailsComponent', () => {
   });
 
   it('should name the deleted classification in the success message', () => {
-    vi.mocked(classificationServiceSpy.deleteClassification!).mockReturnValueOnce(of(null));
+    vi.mocked(classificationServiceSpy.deleteClassification!).mockReturnValueOnce(of(''));
     const showSuccessSpy = vi.spyOn(TestBed.inject(NotificationService), 'showSuccess');
     component.removeClassificationConfirmation();
     expect(showSuccessSpy).toHaveBeenCalledWith('CLASSIFICATION_REMOVE', { classificationKey: 'KEY01' });
