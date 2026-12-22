@@ -109,12 +109,14 @@ class FieldLengthValidatorTest {
   @Test
   void should_CheckEveryLimit_When_ValidatingAnObject() {
     FieldLengthValidator validator = new FieldLengthValidator(DB.H2);
+    TestLimit[] limits = TestLimit.values();
+    String[] validValues = {"abcd", "ab"};
+    String[] invalidValues = {"abcd", "abc"};
 
-    assertThatCode(() -> validator.validate(new String[] {"abcd", "ab"}, TestLimit.values()))
-        .doesNotThrowAnyException();
-    assertThatThrownBy(() -> validator.validate(null, TestLimit.values()))
+    assertThatCode(() -> validator.validate(validValues, limits)).doesNotThrowAnyException();
+    assertThatThrownBy(() -> validator.validate(null, limits))
         .isInstanceOf(NullPointerException.class);
-    assertThatThrownBy(() -> validator.validate(new String[] {"abcd", "abc"}, TestLimit.values()))
+    assertThatThrownBy(() -> validator.validate(invalidValues, limits))
         .isInstanceOfSatisfying(
             InvalidFieldLengthException.class, e -> assertThat(e.getField()).isEqualTo("name"));
   }
