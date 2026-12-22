@@ -56,6 +56,7 @@ class PojoTest {
                       // These are records, they have a getter per definition
                       && !javaClass.getSimpleName().equals("DurationPrioHolder")
                       && !javaClass.getSimpleName().equals("CustomHoliday")
+                      && !javaClass.getSimpleName().equals("GuardedCompletion")
                       && !javaClass.getSimpleName().equals("TaskPatch")
                       && !javaClass.getSimpleName().equals("DomainFixtures")
                       && !javaClass.getSimpleName().equals("GenerationSummary")

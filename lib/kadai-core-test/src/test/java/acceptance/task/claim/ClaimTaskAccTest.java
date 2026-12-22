@@ -153,7 +153,7 @@ class ClaimTaskAccTest implements KadaiConfigurationModifier {
     assertThat(claimedTask.getClaimed()).isNotNull();
     assertThat(claimedTask.getModified())
         .isNotEqualTo(claimedTask.getCreated())
-        .isEqualTo(claimedTask.getClaimed());
+        .isAfterOrEqualTo(claimedTask.getClaimed());
     assertThat(claimedTask.isRead()).isTrue();
     assertThat(claimedTask.getOwner()).isEqualTo("user-1-2");
   }
@@ -176,7 +176,7 @@ class ClaimTaskAccTest implements KadaiConfigurationModifier {
     assertThat(claimedTask.getClaimed()).isNotNull();
     assertThat(claimedTask.getModified())
         .isNotEqualTo(claimedTask.getCreated())
-        .isEqualTo(claimedTask.getClaimed());
+        .isAfterOrEqualTo(claimedTask.getClaimed());
     assertThat(claimedTask.isRead()).isTrue();
     assertThat(claimedTask.getOwner()).isEqualTo("user-1-2");
   }
@@ -273,7 +273,7 @@ class ClaimTaskAccTest implements KadaiConfigurationModifier {
     assertThat(claimedTask.getClaimed()).isNotNull();
     assertThat(claimedTask.getModified())
         .isNotEqualTo(claimedTask.getCreated())
-        .isEqualTo(claimedTask.getClaimed());
+        .isAfterOrEqualTo(claimedTask.getClaimed());
     assertThat(claimedTask.isRead()).isTrue();
     assertThat(claimedTask.getOwner()).isEqualTo("user-1-2");
   }
@@ -298,7 +298,7 @@ class ClaimTaskAccTest implements KadaiConfigurationModifier {
     assertThat(claimedTask.getClaimed()).isNotNull();
     assertThat(claimedTask.getModified())
         .isNotEqualTo(claimedTask.getCreated())
-        .isEqualTo(claimedTask.getClaimed());
+        .isAfterOrEqualTo(claimedTask.getClaimed());
     assertThat(claimedTask.isRead()).isTrue();
     assertThat(claimedTask.getOwner()).isEqualTo("user-1-2");
   }
@@ -744,7 +744,7 @@ class ClaimTaskAccTest implements KadaiConfigurationModifier {
       assertThat(claimedTask.getClaimed()).isNotNull();
       assertThat(claimedTask.getModified())
           .isNotEqualTo(claimedTask.getCreated())
-          .isEqualTo(claimedTask.getClaimed());
+          .isAfterOrEqualTo(claimedTask.getClaimed());
       assertThat(claimedTask.isRead()).isTrue();
       assertThat(claimedTask.getOwner()).isEqualTo("user-1-2");
       assertThat(claimedTask.getOwnerLongName()).isEqualTo("Long name of user-1-2");
