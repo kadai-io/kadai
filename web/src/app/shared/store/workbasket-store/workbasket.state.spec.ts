@@ -248,10 +248,12 @@ describe('WorkbasketState', () => {
       routerMock.events.next(
         new NavigationEnd(1, '/kadai/administration/workbaskets', '/kadai/administration/workbaskets')
       );
-      expect(routerMock.navigate).toHaveBeenCalledWith(['/kadai/administration/workbaskets'], {
-        queryParams: { tab: null },
-        queryParamsHandling: 'merge'
-      });
+      await vi.waitFor(() =>
+        expect(routerMock.navigate).toHaveBeenCalledWith(['/kadai/administration/workbaskets'], {
+          queryParams: { tab: null },
+          queryParamsHandling: 'merge'
+        })
+      );
     });
   });
 

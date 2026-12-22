@@ -20,7 +20,8 @@ import { Component, ElementRef, inject, OnInit, signal, viewChild } from '@angul
 import { Store } from '@ngxs/store';
 import { Observable, Subject } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
-import { detailOutletParams, WORKBASKETS_URL, whenNoNavigationRuns } from 'app/administration/administration.routes';
+import { detailOutletParams, WORKBASKETS_URL } from 'app/administration/administration.routes';
+import { whenNoNavigationRuns } from 'app/shared/util/when-no-navigation-runs';
 import { take, takeUntil } from 'rxjs/operators';
 import { ACTION } from 'app/shared/models/action';
 import { WorkbasketAndAction, WorkbasketSelectors } from 'app/shared/store/workbasket-store/workbasket.selectors';
@@ -65,11 +66,15 @@ export class WorkbasketOverviewComponent implements OnInit {
         this.store.dispatch(new SelectWorkbasket(selectedWorkbasket.workbasketId));
       } else if (action === ACTION.CREATE || action === ACTION.COPY) {
         // an unsaved new or copied workbasket stays open, so the url shows it again
-        whenNoNavigationRuns(this.router, () =>
-          this.router.navigate([WORKBASKETS_URL, { outlets: { detail: ['new-workbasket'] } }], {
-            queryParamsHandling: 'merge'
-          })
-        );
+        whenNoNavigationRuns(this.router, () => {
+          const currentAction = this.store.selectSnapshot(WorkbasketSelectors.selectedWorkbasketAndAction).action;
+          const isStillOpen = currentAction === ACTION.CREATE || currentAction === ACTION.COPY;
+          if (isStillOpen && this.router.url.startsWith(WORKBASKETS_URL)) {
+            this.router.navigate([WORKBASKETS_URL, { outlets: { detail: ['new-workbasket'] } }], {
+              queryParamsHandling: 'merge'
+            });
+          }
+        });
       }
     });
     detailOutletParams(this.route, this.router)

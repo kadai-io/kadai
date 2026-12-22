@@ -21,10 +21,10 @@ import { WorkbasketOverviewComponent } from './workbasket-overview.component';
 import { DebugElement } from '@angular/core';
 import { Actions, ofActionCompleted, ofActionDispatched, provideStore, Store } from '@ngxs/store';
 import { DomainState } from 'app/shared/store/domain-store/domain.state';
-import { firstValueFrom, Observable, of } from 'rxjs';
+import { firstValueFrom, Observable, of, Subject } from 'rxjs';
 import { WorkbasketState } from 'app/shared/store/workbasket-store/workbasket.state';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, NavigationCancel, Router } from '@angular/router';
 import { CreateWorkbasket, SelectWorkbasket } from 'app/shared/store/workbasket-store/workbasket.actions';
 import { FilterState } from 'app/shared/store/filter-store/filter.state';
 import { EngineConfigurationState } from 'app/shared/store/engine-configuration-store/engine-configuration.state';
@@ -94,7 +94,9 @@ describe('WorkbasketOverviewComponent', () => {
   });
 
   it('should show an unsaved new workbasket in the url again when coming back to the workbaskets', () => {
-    const navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    vi.spyOn(router, 'url', 'get').mockReturnValue('/kadai/administration/workbaskets');
     store.reset({
       ...store.snapshot(),
       workbasket: { ...workbasketReadStateMock, selectedWorkbasket: {}, action: ACTION.CREATE }
@@ -107,6 +109,30 @@ describe('WorkbasketOverviewComponent', () => {
       ['/kadai/administration/workbaskets', { outlets: { detail: ['new-workbasket'] } }],
       { queryParamsHandling: 'merge' }
     );
+  });
+
+  it('should not show the new workbasket again when it was closed before the running navigation ended', async () => {
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    vi.spyOn(router, 'url', 'get').mockReturnValue('/kadai/administration/workbaskets');
+    const currentNavigationSpy = vi
+      .spyOn(router, 'currentNavigation')
+      .mockReturnValue({} as ReturnType<Router['currentNavigation']>);
+    store.reset({
+      ...store.snapshot(),
+      workbasket: { ...workbasketReadStateMock, selectedWorkbasket: {}, action: ACTION.CREATE }
+    });
+    const url = mockActivatedRoute.url;
+    mockActivatedRoute.url = of([{ path: 'workbaskets' }]);
+    component.ngOnInit();
+    mockActivatedRoute.url = url;
+
+    store.reset({ ...store.snapshot(), workbasket: { ...workbasketReadStateMock, action: ACTION.READ } });
+    currentNavigationSpy.mockReturnValue(null);
+    (router.events as Subject<unknown>).next(new NavigationCancel(1, '/kadai/administration/workbaskets', ''));
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(navigateSpy).not.toHaveBeenCalled();
   });
 
   it('should not create a new workbasket over one that is being copied', () => {

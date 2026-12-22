@@ -18,8 +18,8 @@
 
 import { ActivatedRoute, NavigationEnd, NavigationStart, Params, Router } from '@angular/router';
 import { Subject } from 'rxjs';
-import { describe, expect, it, vi } from 'vitest';
-import { detailOutletParams, whenNoNavigationRuns } from './administration.routes';
+import { describe, expect, it } from 'vitest';
+import { detailOutletParams } from './administration.routes';
 
 describe('detailOutletParams', () => {
   const setUp = () => {
@@ -65,24 +65,5 @@ describe('detailOutletParams', () => {
     const { events, emitted } = setUp();
     events.next(new NavigationStart(1, '/'));
     expect(emitted).toEqual([{}]);
-  });
-});
-
-describe('whenNoNavigationRuns', () => {
-  it('should navigate right away when no navigation runs', () => {
-    const navigate = vi.fn();
-    whenNoNavigationRuns({ currentNavigation: () => null } as unknown as Router, navigate);
-    expect(navigate).toHaveBeenCalled();
-  });
-
-  it('should navigate once the running navigation ended', () => {
-    const events = new Subject<unknown>();
-    const navigate = vi.fn();
-    whenNoNavigationRuns({ currentNavigation: () => ({}), events } as unknown as Router, navigate);
-    events.next(new NavigationStart(1, '/'));
-    expect(navigate).not.toHaveBeenCalled();
-    events.next(new NavigationEnd(1, '/', '/'));
-    events.next(new NavigationEnd(2, '/', '/'));
-    expect(navigate).toHaveBeenCalledTimes(1);
   });
 });

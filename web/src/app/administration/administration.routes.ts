@@ -19,7 +19,7 @@
 import { inject } from '@angular/core';
 import { ActivatedRoute, NavigationEnd, Params, Router, Routes } from '@angular/router';
 
-import { catchError, distinctUntilChanged, filter, map, startWith, take } from 'rxjs/operators';
+import { catchError, distinctUntilChanged, filter, map, startWith } from 'rxjs/operators';
 import { Observable, of } from 'rxjs';
 import { Store } from '@ngxs/store';
 import { FetchDomains } from 'app/shared/store/domain-store/domain.actions';
@@ -35,20 +35,6 @@ export function detailOutletParams(route: ActivatedRoute, router: Router): Obser
     map(() => route.children.find((child) => child.outlet === 'detail')?.snapshot.params ?? {}),
     distinctUntilChanged((previous, current) => previous['id'] === current['id'])
   );
-}
-
-// a navigation started while another one runs would cancel it, so it waits until the running one ended
-export function whenNoNavigationRuns(router: Router, navigate: () => void): void {
-  if (!router.currentNavigation()) {
-    navigate();
-    return;
-  }
-  router.events
-    .pipe(
-      filter((event) => event instanceof NavigationEnd),
-      take(1)
-    )
-    .subscribe(() => navigate());
 }
 
 const domainGuard = () => {

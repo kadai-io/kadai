@@ -24,6 +24,7 @@ import { Observable, of } from 'rxjs';
 import { filter, tap } from 'rxjs/operators';
 import { DomainService } from 'app/shared/services/domain/domain.service';
 import { FetchDomains, SelectDomain } from './domain.actions';
+import { whenNoNavigationRuns } from 'app/shared/util/when-no-navigation-runs';
 
 // the backend models the master domain as the empty string (SharedConstants.MASTER_DOMAIN)
 export const MASTER_DOMAIN = '';
@@ -77,10 +78,7 @@ export class DomainState implements NgxsOnInit {
   @Action(SelectDomain)
   selectDomain(ctx: StateContext<DomainStateModel>, { domain }: SelectDomain): void {
     ctx.patchState({ selectedDomain: domain });
-    // a navigation started now would cancel the running one, which writes the domain when it ends
-    if (!this.router.currentNavigation()) {
-      this.writeDomainToUrl(domain);
-    }
+    whenNoNavigationRuns(this.router, () => this.writeDomainToUrl(ctx.getState().selectedDomain));
   }
 
   private writeDomainToUrl(domain: string | undefined): void {
