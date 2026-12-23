@@ -27,7 +27,9 @@ import io.kadai.user.api.models.UserSummary;
 import io.kadai.user.internal.models.UserImpl;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.apache.ibatis.exceptions.PersistenceException;
 import org.apache.ibatis.session.RowBounds;
 
@@ -157,8 +159,15 @@ public class UserQueryImpl implements UserQuery {
       this.columnName = columnName;
       this.orderBy.clear();
       this.addOrderCriteria(columnName.toString(), sortDirection);
-      return kadaiEngine.getSqlSession().selectList(LINK_TO_VALUE_MAPPER, this);
+      List<String> values = kadaiEngine.getSqlSession().selectList(LINK_TO_VALUE_MAPPER, this);
+      if (columnName == UserQueryColumnName.DATA && isDb2()) {
+        return distinctAndSorted(values, sortDirection);
+      }
+      return values;
     } finally {
+      // e.g. group_id is not a column of USER_INFO, so a later list() must not order by it
+      this.orderBy.clear();
+      this.orderColumns.clear();
       kadaiEngine.returnConnection();
     }
   }
@@ -244,6 +253,20 @@ public class UserQueryImpl implements UserQuery {
 
   public void setOrgLevel4In(String[] orgLevel4In) {
     this.orgLevel4In = orgLevel4In;
+  }
+
+  private boolean isDb2() {
+    // same condition as in UserQuerySqlProvider#queryUserColumnValues
+    return "db2".equals(kadaiEngine.getSqlSession().getConfiguration().getDatabaseId());
+  }
+
+  private static List<String> distinctAndSorted(List<String> values, SortDirection sortDirection) {
+    // Db2 treats NULL as the largest value
+    Comparator<String> order = Comparator.nullsLast(Comparator.naturalOrder());
+    return values.stream()
+        .distinct()
+        .sorted(sortDirection == SortDirection.DESCENDING ? order.reversed() : order)
+        .collect(Collectors.toCollection(ArrayList::new));
   }
 
   private UserQuery addOrderCriteria(String columnName, SortDirection sortDirection) {

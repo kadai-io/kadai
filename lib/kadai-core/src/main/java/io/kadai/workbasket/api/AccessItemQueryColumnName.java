@@ -25,7 +25,7 @@ import io.kadai.common.api.QueryColumnName;
  * io.kadai.workbasket.internal.WorkbasketQueryMapper#queryWorkbasketAccessItemColumnValues}.
  */
 public enum AccessItemQueryColumnName implements QueryColumnName {
-  ID("id"),
+  ID("wba.id"),
   WORKBASKET_ID("workbasket_id"),
   WORKBASKET_KEY("wb.key"),
   ACCESS_ID("access_id");

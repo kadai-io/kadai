@@ -28,8 +28,8 @@ import io.kadai.user.internal.UserQueryImpl;
  */
 public enum UserQueryColumnName implements QueryColumnName {
   USER_ID("user_id"),
-  GROUPS("groups"),
-  PERMISSIONS("permissions"),
+  GROUPS("group_id"),
+  PERMISSIONS("permission_id"),
   FIRST_NAME("first_name"),
   LAST_NAME("last_name"),
   FULL_NAME("full_name"),
