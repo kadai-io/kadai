@@ -39,13 +39,17 @@ import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.MethodOrderer.OrderAnnotation;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.Links;
@@ -55,6 +59,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
@@ -464,5 +469,67 @@ class ClassificationDefinitionControllerIntTest {
         .body(body)
         .retrieve()
         .toEntity(Void.class);
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      quoteCharacter = '`',
+      textBlock =
+          """
+          {"classifications":[null]}   | 'classifications' must not contain null elements
+          {"classifications":null}     | 'classifications' must not be null
+          {}                           | 'classifications' must not be null
+          null                         | 'file' must not be null
+          """)
+  void should_RejectImport_When_ObjectIsMissing(String fileContent, String expectedMessage) {
+    ThrowingCallable call = () -> importFile(fileContent);
+
+    assertThatThrownBy(call)
+        .isInstanceOf(HttpStatusCodeException.class)
+        .extracting(HttpStatusCodeException.class::cast)
+        .satisfies(ex -> {
+          assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+          assertThat(ex.getResponseBodyAsString())
+              .contains("\"key\":\"INVALID_ARGUMENT\"")
+              .contains(expectedMessage);
+        });
+  }
+
+  @Test
+  void should_ImportNothing_When_OnlyOneClassificationIsMissing() {
+    String fileContent =
+        """
+        {"classifications":[{"key":"notImported","domain":"DOMAIN_A","type":"TASK"},null]}
+        """;
+
+    ThrowingCallable call = () -> importFile(fileContent);
+
+    assertThatThrownBy(call).isInstanceOf(HttpClientErrorException.BadRequest.class);
+    assertThatThrownBy(() -> classificationService.getClassification("notImported", "DOMAIN_A"))
+        .isInstanceOf(ClassificationNotFoundException.class);
+  }
+
+  private void importFile(String content) {
+    MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+    body.add(
+        "file",
+        new ByteArrayResource(content.getBytes(StandardCharsets.UTF_8)) {
+          @Override
+          public String getFilename() {
+            return "import.json";
+          }
+        });
+
+    HttpHeaders headers = RestHelper.generateHeadersForUser("businessadmin");
+    headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+
+    restClient
+        .post()
+        .uri(restHelper.toUrl(RestEndpoints.URL_CLASSIFICATION_DEFINITIONS))
+        .headers(httpHeaders -> httpHeaders.addAll(headers))
+        .body(body)
+        .retrieve()
+        .toBodilessEntity();
   }
 }

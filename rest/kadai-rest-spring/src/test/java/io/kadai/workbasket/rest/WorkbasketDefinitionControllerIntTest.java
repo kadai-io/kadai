@@ -44,8 +44,11 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.Links;
@@ -93,8 +96,7 @@ class WorkbasketDefinitionControllerIntTest {
       restClient
           .delete()
           .uri(restHelper.toUrl(RestEndpoints.URL_WORKBASKET_ID, createdWorkbasketId))
-          .headers(
-              headers -> headers.addAll(RestHelper.generateHeadersForUser("businessadmin")))
+          .headers(headers -> headers.addAll(RestHelper.generateHeadersForUser("businessadmin")))
           .retrieve()
           .toBodilessEntity();
     }
@@ -178,9 +180,7 @@ class WorkbasketDefinitionControllerIntTest {
 
     WorkbasketDefinitionRepresentationModel existingAfterImport =
         executeExportRequestForDomain("DOMAIN_A").getBody().getContent().stream()
-            .filter(
-                candidate ->
-                    candidate.getWorkbasket().getWorkbasketId().equals(existingId))
+            .filter(candidate -> candidate.getWorkbasket().getWorkbasketId().equals(existingId))
             .findFirst()
             .orElseThrow();
     assertThat(existingAfterImport.getWorkbasket().getCreated()).isEqualTo(existingCreated);
@@ -189,9 +189,7 @@ class WorkbasketDefinitionControllerIntTest {
     expectStatusWhenExecutingImportRequestOfWorkbaskets(HttpStatus.NO_CONTENT, definition);
     WorkbasketDefinitionRepresentationModel existingAfterExternalTimestampImport =
         executeExportRequestForDomain("DOMAIN_A").getBody().getContent().stream()
-            .filter(
-                candidate ->
-                    candidate.getWorkbasket().getWorkbasketId().equals(existingId))
+            .filter(candidate -> candidate.getWorkbasket().getWorkbasketId().equals(existingId))
             .findFirst()
             .orElseThrow();
     assertThat(existingAfterExternalTimestampImport.getWorkbasket().getCreated())
@@ -230,15 +228,12 @@ class WorkbasketDefinitionControllerIntTest {
     assertThat(newAfterImport.getWorkbasket().getWorkbasketId())
         .isNotEqualTo(importedOldId)
         .isNotEqualTo(existingId);
-    assertThat(newAfterImport.getWorkbasket().getCreated())
-        .isNotNull()
-        .isNotEqualTo(Instant.EPOCH);
+    assertThat(newAfterImport.getWorkbasket().getCreated()).isNotNull().isNotEqualTo(Instant.EPOCH);
     assertThat(newAfterImport.getWorkbasket().getModified())
         .isNotNull()
         .isNotEqualTo(Instant.EPOCH);
     assertThat(newAfterImport.getDistributionTargets()).containsExactly(existingId);
-    assertThat(newAfterImport.getAuthorizations())
-        .hasSameSizeAs(definition.getAuthorizations());
+    assertThat(newAfterImport.getAuthorizations()).hasSameSizeAs(definition.getAuthorizations());
     for (WorkbasketAccessItemRepresentationModel authorization :
         newAfterImport.getAuthorizations()) {
       assertThat(exportedAccessItemIds).doesNotContain(authorization.getAccessItemId());
@@ -433,5 +428,97 @@ class WorkbasketDefinitionControllerIntTest {
             .retrieve()
             .toEntity(Void.class);
     assertThat(responseImport.getStatusCode()).isEqualTo(expectedStatus);
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      quoteCharacter = '`',
+      textBlock =
+          """
+          {"workbasketDefinitions":[null]} | 'workbasketDefinitions' must not contain null elements
+          {"workbasketDefinitions":null}   | 'workbasketDefinitions' must not be null
+          {}                               | 'workbasketDefinitions' must not be null
+          null                             | 'file' must not be null
+          """)
+  void should_RejectImport_When_DefinitionsAreMissing(String fileContent, String expectedMessage) {
+    ThrowingCallable call = () -> importFile(fileContent);
+
+    assertThatThrownBy(call)
+        .isInstanceOf(HttpStatusCodeException.class)
+        .extracting(HttpStatusCodeException.class::cast)
+        .satisfies(ex -> {
+          assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+          assertThat(ex.getResponseBodyAsString())
+              .contains("\"key\":\"INVALID_ARGUMENT\"")
+              .contains(expectedMessage);
+        });
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      quoteCharacter = '`',
+      textBlock =
+          """
+          {"authorizations":[],"distributionTargets":[]}   | 'workbasket' must not be null
+          {"workbasket":null}                              | 'workbasket' must not be null
+          {"workbasket":<wb>,"authorizations":[null]}      | 'authorizations' must not contain
+          {"workbasket":<wb>,"authorizations":null}        | 'authorizations' must not be null
+          {"workbasket":<wb>,"distributionTargets":[null]} | 'distributionTargets' must not contain
+          {"workbasket":<wb>,"distributionTargets":null}   | 'distributionTargets' must not be null
+          """)
+  void should_ImportNothing_When_SecondDefinitionIsIncomplete(
+      String incompleteDefinition, String expectedMessage) {
+    String validWorkbasket =
+        """
+        {"key":"%s","name":"name","domain":"DOMAIN_A","type":"GROUP"}\
+        """;
+    String fileContent =
+        """
+        {"workbasketDefinitions":[{"workbasket":%s},%s]}
+        """
+            .formatted(
+                validWorkbasket.formatted("notImported"),
+                incompleteDefinition.replace("<wb>", validWorkbasket.formatted("incomplete")));
+
+    ThrowingCallable call = () -> importFile(fileContent);
+
+    assertThatThrownBy(call)
+        .isInstanceOf(HttpStatusCodeException.class)
+        .extracting(HttpStatusCodeException.class::cast)
+        .satisfies(ex -> {
+          assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+          assertThat(ex.getResponseBodyAsString())
+              .contains("\"key\":\"INVALID_ARGUMENT\"")
+              .contains(expectedMessage);
+        });
+    assertThat(executeExportRequestForDomain("DOMAIN_A").getBody().getContent())
+        .extracting(definition -> definition.getWorkbasket().getKey())
+        .isNotEmpty()
+        .doesNotContain("notImported", "incomplete");
+  }
+
+  private void importFile(String content) {
+    MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+    body.add(
+        "file",
+        new ByteArrayResource(content.getBytes(UTF_8)) {
+          @Override
+          public String getFilename() {
+            return "import.json";
+          }
+        });
+
+    HttpHeaders headers = RestHelper.generateHeadersForUser("businessadmin");
+    headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+
+    restClient
+        .post()
+        .uri(restHelper.toUrl(RestEndpoints.URL_WORKBASKET_DEFINITIONS))
+        .headers(httpHeaders -> httpHeaders.addAll(headers))
+        .body(body)
+        .retrieve()
+        .toBodilessEntity();
   }
 }
