@@ -17,11 +17,12 @@
  */
 
 import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { of } from 'rxjs';
-import { MatDialog } from '@angular/material/dialog';
-import { HotToastService } from '@ngneat/hot-toast';
+import { MAT_DIALOG_DATA, MatDialog } from '@angular/material/dialog';
+import { HotToastService, provideHotToastConfig } from '@ngneat/hot-toast';
 import { NotificationService } from './notification.service';
+import { DialogPopUpComponent } from 'app/shared/components/popup/dialog-pop-up.component';
 import { ObtainMessageService } from 'app/shared/services/obtain-message/obtain-message.service';
 
 describe('NotificationService', () => {
@@ -223,5 +224,78 @@ describe('NotificationService', () => {
 
       expect(mockObtainMessageService.getMessage).toHaveBeenCalledWith('DIALOG_KEY', {}, expect.anything());
     });
+  });
+});
+
+describe('NotificationService rendering', () => {
+  const markup = `<a href="https://example.com">Click me</a> <img src='https://example.com/x.png'> &lt;b&gt;`;
+  const dialog = { open: vi.fn() };
+  let service: NotificationService;
+
+  beforeEach(() => {
+    dialog.open.mockReset().mockReturnValue({ beforeClosed: () => of(null) });
+    TestBed.configureTestingModule({
+      providers: [
+        provideHotToastConfig(),
+        { provide: MatDialog, useValue: dialog },
+        { provide: MAT_DIALOG_DATA, useFactory: () => dialog.open.mock.calls[0][1].data }
+      ]
+    });
+    service = TestBed.inject(NotificationService);
+  });
+
+  afterEach(() => {
+    TestBed.inject(HotToastService).close();
+    document.querySelectorAll('hot-toast-container').forEach((container) => container.remove());
+  });
+
+  async function renderedToast(): Promise<HTMLElement> {
+    return vi.waitFor(() => {
+      TestBed.tick();
+      const message = document.querySelector<HTMLElement>('.hot-toast-message dynamic-view');
+      expect(message).not.toBeNull();
+      return message!;
+    });
+  }
+
+  it.each<[string, () => void]>([
+    ['error', () => service.showError('DOMAIN_NOT_FOUND', { domain: markup })],
+    ['success', () => service.showSuccess('TASK_CLAIM', { taskName: markup })],
+    ['information', () => service.showInformation('WORKBASKET_ACCESS_ITEMS_ALREADY_ADDED', { accessIds: markup })]
+  ])('should show markup in a message variable as text in the %s toast', async (_type, show) => {
+    show();
+
+    const toast = await renderedToast();
+    expect(toast.textContent).toContain(`'${markup}'`);
+    expect(toast.querySelector('a, img, b')).toBeNull();
+  });
+
+  it('should show markup in the message as text in the warning toast', async () => {
+    // no warning message has variables
+    vi.spyOn(TestBed.inject(ObtainMessageService), 'getMessage').mockReturnValue(markup);
+
+    service.showWarning('ANY');
+
+    const toast = await renderedToast();
+    expect(toast.textContent).toContain(markup);
+    expect(toast.querySelector('a, img, b')).toBeNull();
+  });
+
+  it('should still show the icon of the information toast', async () => {
+    service.showInformation('EMPTY_WORKBASKET');
+
+    const toast = await renderedToast();
+    expect(toast.querySelector('span.material-icons')?.textContent).toBe('info');
+  });
+
+  it('should show markup in a message variable as text in the dialog', () => {
+    service.showDialog('WORKBASKET_DELETE', { workbasketKey: markup }, vi.fn());
+
+    const fixture = TestBed.createComponent(DialogPopUpComponent);
+    fixture.detectChanges();
+
+    const content: HTMLElement = fixture.nativeElement.querySelector('mat-dialog-content');
+    expect(content.textContent).toContain(`'${markup}'`);
+    expect(content.querySelector('a, img, b')).toBeNull();
   });
 });
