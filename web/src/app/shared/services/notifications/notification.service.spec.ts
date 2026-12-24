@@ -261,23 +261,13 @@ describe('NotificationService rendering', () => {
   it.each<[string, () => void]>([
     ['error', () => service.showError('DOMAIN_NOT_FOUND', { domain: markup })],
     ['success', () => service.showSuccess('TASK_CLAIM', { taskName: markup })],
-    ['information', () => service.showInformation('WORKBASKET_ACCESS_ITEMS_ALREADY_ADDED', { accessIds: markup })]
+    ['information', () => service.showInformation('WORKBASKET_ACCESS_ITEMS_ALREADY_ADDED', { accessIds: markup })],
+    ['warning', () => service.showWarning('SETTINGS_INVALID_DATA', { setting: markup })]
   ])('should show markup in a message variable as text in the %s toast', async (_type, show) => {
     show();
 
     const toast = await renderedToast();
     expect(toast.textContent).toContain(`'${markup}'`);
-    expect(toast.querySelector('a, img, b')).toBeNull();
-  });
-
-  it('should show markup in the message as text in the warning toast', async () => {
-    // no warning message has variables
-    vi.spyOn(TestBed.inject(ObtainMessageService), 'getMessage').mockReturnValue(markup);
-
-    service.showWarning('ANY');
-
-    const toast = await renderedToast();
-    expect(toast.textContent).toContain(markup);
     expect(toast.querySelector('a, img, b')).toBeNull();
   });
 
