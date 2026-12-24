@@ -112,6 +112,13 @@ public interface InternalKadaiEngine {
   SqlSession getSqlSession();
 
   /**
+   * Retrieve the validator that checks values against the length of their database columns.
+   *
+   * @return the FieldLengthValidator for the database KADAI runs on
+   */
+  FieldLengthValidator getFieldLengthValidator();
+
+  /**
    * Retrieve KadaiEngine.
    *
    * @return The nested KadaiEngine.

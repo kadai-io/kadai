@@ -98,6 +98,7 @@ class TaskCommentServiceImpl {
           || kadaiEngine.getEngine().isUserInRole(KadaiRole.TASK_ADMIN)) {
 
         checkModifiedHasNotChanged(originalTaskComment, taskCommentImplToUpdate);
+        validateFieldLengths(taskCommentImplToUpdate);
 
         taskCommentImplToUpdate.setModified(Instant.now());
 
@@ -134,6 +135,7 @@ class TaskCommentServiceImpl {
       validateNoneExistingTaskCommentId(taskCommentImplToCreate.getId());
 
       initDefaultTaskCommentValues(taskCommentImplToCreate);
+      validateFieldLengths(taskCommentImplToCreate);
 
       taskCommentMapper.insert(taskCommentImplToCreate);
 
@@ -155,6 +157,7 @@ class TaskCommentServiceImpl {
     if (text == null || text.isEmpty()) {
       throw new InvalidArgumentException("text must not be null/empty");
     }
+    kadaiEngine.getFieldLengthValidator().validateValue(TaskCommentFieldLimit.TEXT_FIELD, text);
 
     try {
       kadaiEngine.openConnection();
@@ -308,6 +311,10 @@ class TaskCommentServiceImpl {
               + " NULL while creating a TaskComment.");
     }
     taskCommentImplToCreate.setCreator(creator);
+  }
+
+  private void validateFieldLengths(TaskComment taskComment) {
+    kadaiEngine.getFieldLengthValidator().validate(taskComment, TaskCommentFieldLimit.values());
   }
 
   private void validateNoneExistingTaskCommentId(String taskCommentId)
