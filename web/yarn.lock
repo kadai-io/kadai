@@ -3343,12 +3343,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"chart.js@npm:4.6.3":
-  version: 4.6.3
-  resolution: "chart.js@npm:4.6.3"
+"chart.js@npm:4.6.4":
+  version: 4.6.4
+  resolution: "chart.js@npm:4.6.4"
   dependencies:
     "@kurkle/color": "npm:^0.6.6"
-  checksum: 10c0/b2e533a447c8b52a524da6b04277834297115f621314dee5552f73227e397218723de84bfca721fbb7cf7e7b9f4925b52be0314fe4dd5934ebd4adbad94c0b0f
+  checksum: 10c0/06fce7275c0aed9181a4877b99b5beea8095b572e33ab0fcf494843924bf2f2b60b33ab217267648ff216f551de337e1b204dead9fabb0bff1d34684b8a8d83d
   languageName: node
   linkType: hard
 
@@ -5543,7 +5543,7 @@ __metadata:
     "@typescript-eslint/eslint-plugin": "npm:8.77.0"
     "@typescript-eslint/parser": "npm:8.77.0"
     "@vitest/coverage-v8": "npm:5.1.2"
-    chart.js: "npm:4.6.3"
+    chart.js: "npm:4.6.4"
     cypress: "npm:16.6.0"
     eslint: "npm:10.17.0"
     eslint-config-prettier: "npm:10.2.0"
