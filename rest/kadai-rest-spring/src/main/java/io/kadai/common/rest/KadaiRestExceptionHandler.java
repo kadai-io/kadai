@@ -345,13 +345,7 @@ public class KadaiRestExceptionHandler extends ResponseEntityExceptionHandler {
 
   @ExceptionHandler(Exception.class)
   protected ResponseEntity<Object> handleGeneralException(Exception ex, WebRequest req) {
-    ExceptionRepresentationModel errorData =
-        new ExceptionRepresentationModel(
-            ErrorCode.of(ERROR_KEY_UNKNOWN_ERROR), HttpStatus.INTERNAL_SERVER_ERROR, ex, req);
-    logger.error(
-        String.format("Unknown error occurred during processing of rest request: %s", errorData),
-        ex);
-    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorData);
+    return handle(ErrorCode.of(ERROR_KEY_UNKNOWN_ERROR), ex, req, HttpStatus.INTERNAL_SERVER_ERROR);
   }
 
   @Override
@@ -395,7 +389,10 @@ public class KadaiRestExceptionHandler extends ResponseEntityExceptionHandler {
               String.format("Something occurred during processing of rest request: %s", errorData));
     }
 
-    return ResponseEntity.status(status).body(errorData);
+    // server errors are logged with all details above, but their response must not reveal
+    // internal details such as SQL statements, driver messages or method signatures
+    return ResponseEntity.status(status)
+        .body(status.is5xxServerError() ? errorData.withoutExceptionDetails() : errorData);
   }
 
   private List<MalformedQueryParameter> extractMalformedQueryParameters(FieldError fieldError) {

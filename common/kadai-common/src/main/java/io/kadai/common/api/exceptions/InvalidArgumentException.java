@@ -18,6 +18,9 @@
 
 package io.kadai.common.api.exceptions;
 
+import java.io.Serializable;
+import java.util.Map;
+
 /** This exception is thrown when a method is called with an invalid argument. */
 public class InvalidArgumentException extends KadaiRuntimeException {
 
@@ -29,5 +32,17 @@ public class InvalidArgumentException extends KadaiRuntimeException {
 
   public InvalidArgumentException(String msg, Throwable cause) {
     super(msg, ErrorCode.of(ERROR_KEY), cause);
+  }
+
+  /**
+   * Creates an InvalidArgumentException whose {@linkplain ErrorCode} carries message variables.
+   *
+   * @param msg the message
+   * @param messageVariables the message variables of the {@linkplain ErrorCode}
+   * @param cause the cause, may be null
+   */
+  protected InvalidArgumentException(
+      String msg, Map<String, Serializable> messageVariables, Throwable cause) {
+    super(msg, ErrorCode.of(ERROR_KEY, messageVariables), cause);
   }
 }

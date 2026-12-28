@@ -23,7 +23,9 @@ import static org.mockito.Mockito.when;
 import io.kadai.KadaiConfiguration;
 import io.kadai.common.api.KadaiEngine;
 import io.kadai.common.api.exceptions.InvalidArgumentException;
+import io.kadai.common.internal.FieldLengthValidator;
 import io.kadai.common.internal.InternalKadaiEngine;
+import io.kadai.common.internal.configuration.DB;
 import io.kadai.user.api.models.User;
 import io.kadai.user.internal.models.UserImpl;
 import io.kadai.workbasket.api.WorkbasketService;
@@ -60,6 +62,7 @@ class UserRefreshPreparationTest {
     when(kadaiEngine.getConfiguration()).thenReturn(configuration);
     when(kadaiEngine.getWorkbasketService()).thenReturn(workbasketService);
     when(configuration.getMinimalPermissionsToAssignDomains()).thenReturn(Set.of());
+    when(internalKadaiEngine.getFieldLengthValidator()).thenReturn(new FieldLengthValidator(DB.H2));
     userService = new UserServiceImpl(internalKadaiEngine, null);
   }
 
@@ -129,6 +132,24 @@ class UserRefreshPreparationTest {
 
     assertThat(prepared.usersById()).isEmpty();
     assertThat(prepared.rejectedUsers()).isOne();
+  }
+
+  @Test
+  void should_RejectMultiByteName_When_ItsUtf8EncodingExceedsTheColumnOnDb2() {
+    // 17 characters fit into FIRST_NAME VARCHAR(32), but their 34 UTF-8 bytes do not on Db2
+    User multiByte = user("umlaut-user");
+    multiByte.setFirstName("ü".repeat(17));
+    PreparedUserRefreshInput onH2 = userService.prepareUserRefresh(List.of(multiByte));
+    when(internalKadaiEngine.getFieldLengthValidator())
+        .thenReturn(new FieldLengthValidator(DB.DB2));
+    UserServiceImpl db2UserService = new UserServiceImpl(internalKadaiEngine, null);
+
+    PreparedUserRefreshInput onDb2 = db2UserService.prepareUserRefresh(List.of(multiByte));
+
+    assertThat(onH2.usersById()).containsOnlyKeys("umlaut-user");
+    assertThat(onH2.rejectedUsers()).isZero();
+    assertThat(onDb2.usersById()).isEmpty();
+    assertThat(onDb2.rejectedUsers()).isOne();
   }
 
   @Test
