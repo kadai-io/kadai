@@ -26,6 +26,8 @@ import { WorkbasketState } from 'app/shared/store/workbasket-store/workbasket.st
 import { ActivatedRoute } from '@angular/router';
 import { engineConfigurationMock, workbasketReadStateMock } from 'app/shared/store/mock-data/mock-store';
 import { DomainService } from 'app/shared/services/domain/domain.service';
+import { DomainState } from 'app/shared/store/domain-store/domain.state';
+import { SelectDomain } from 'app/shared/store/domain-store/domain.actions';
 import { FilterState } from 'app/shared/store/filter-store/filter.state';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -46,9 +48,7 @@ const activatedRouteMock = {
 };
 
 const domainServiceSpy: Partial<DomainService> = {
-  getSelectedDomainValue: vi.fn().mockReturnValue('A'),
-  getSelectedDomain: vi.fn().mockReturnValue(of('A')),
-  getDomains: vi.fn().mockReturnValue(of('A'))
+  getDomains: vi.fn().mockReturnValue(of(['A']))
 };
 
 const workbasketServiceSpy: Partial<WorkbasketService> = {
@@ -74,7 +74,7 @@ describe('WorkbasketDistributionTargetsComponent', () => {
     await TestBed.configureTestingModule({
       imports: [WorkbasketDistributionTargetsComponent],
       providers: [
-        provideStore([WorkbasketState, FilterState]),
+        provideStore([WorkbasketState, FilterState, DomainState]),
 
         provideHttpClientTesting(),
         { provide: WorkbasketService, useValue: workbasketServiceSpy },
@@ -88,6 +88,7 @@ describe('WorkbasketDistributionTargetsComponent', () => {
     debugElement = fixture.debugElement;
     component = fixture.componentInstance;
     store = TestBed.inject(Store);
+    store.dispatch(new SelectDomain('A'));
     actions$ = TestBed.inject(Actions);
     store.reset({
       ...store.snapshot(),

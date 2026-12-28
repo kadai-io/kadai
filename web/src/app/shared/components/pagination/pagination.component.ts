@@ -110,11 +110,12 @@ export class PaginationComponent implements OnInit, AfterViewInit, OnDestroy {
       const start = pageSize * (page - 1) + 1;
       const end = pageSize * page < length ? pageSize * page : length;
       if (length === 0) {
-        return 'loading...';
+        return this.page() ? '0 of 0' : 'loading...';
       } else {
         return `${start} - ${end} of ${length}`;
       }
     };
+    paginator._intl.changes.next();
     this.pageSelected = 1;
   }
 

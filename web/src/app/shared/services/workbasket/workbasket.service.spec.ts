@@ -21,7 +21,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { of, throwError } from 'rxjs';
 import { WorkbasketService } from './workbasket.service';
-import { DomainService } from 'app/shared/services/domain/domain.service';
+import { RequestInProgressService } from 'app/shared/services/request-in-progress/request-in-progress.service';
 import { Workbasket } from 'app/shared/models/workbasket';
 import { WorkbasketAccessItems } from 'app/shared/models/workbasket-access-items';
 import { WorkbasketAccessItemsRepresentation } from 'app/shared/models/workbasket-access-items-representation';
@@ -32,21 +32,19 @@ describe('WorkbasketService', () => {
   let service: WorkbasketService;
   let httpMock: HttpTestingController;
 
-  const mockDomainService = {
-    getSelectedDomain: vi.fn().mockReturnValue(of('DOMAIN_A')),
-    domainChangedComplete: vi.fn()
+  const mockRequestInProgressService = {
+    setRequestInProgress: vi.fn()
   };
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockDomainService.getSelectedDomain.mockReturnValue(of('DOMAIN_A'));
 
     TestBed.configureTestingModule({
       providers: [
         WorkbasketService,
         { provide: RuntimeConfigService, useValue: { kadaiRestUrl: 'http://test' } },
         provideHttpClientTesting(),
-        { provide: DomainService, useValue: mockDomainService }
+        { provide: RequestInProgressService, useValue: mockRequestInProgressService }
       ]
     });
 
@@ -289,13 +287,12 @@ describe('WorkbasketService', () => {
       req.flush({ workbaskets: [] });
     });
 
-    it('should call domainService.getSelectedDomain when forceRequest is true', () => {
+    it('should end the request in progress when the workbaskets arrive', () => {
       service.getWorkBasketsSummary(true).subscribe();
 
       httpMock.expectOne((r) => r.url.includes('/v1/workbaskets')).flush({ workbaskets: [] });
 
-      expect(mockDomainService.getSelectedDomain).toHaveBeenCalled();
-      expect(mockDomainService.domainChangedComplete).toHaveBeenCalled();
+      expect(mockRequestInProgressService.setRequestInProgress).toHaveBeenCalledWith(false);
     });
 
     it('should return cached observable when forceRequest is false and cache exists', () => {

@@ -24,6 +24,8 @@ import { firstValueFrom, Observable, of } from 'rxjs';
 import { ACTION } from 'app/shared/models/action';
 import { WorkbasketState } from 'app/shared/store/workbasket-store/workbasket.state';
 import { DomainService } from 'app/shared/services/domain/domain.service';
+import { DomainState } from 'app/shared/store/domain-store/domain.state';
+import { SelectDomain } from 'app/shared/store/domain-store/domain.actions';
 import { WorkbasketService } from 'app/shared/services/workbasket/workbasket.service';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import {
@@ -48,8 +50,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ButtonAction } from 'app/administration/models/button-action';
 
 const domainServiceSpy: Partial<DomainService> = {
-  getSelectedDomain: vi.fn().mockReturnValue(of('A')),
-  getSelectedDomainValue: vi.fn().mockReturnValue('A'),
   getDomains: vi.fn().mockReturnValue(of(['A']))
 };
 
@@ -83,7 +83,7 @@ describe('WorkbasketDetailsComponent', () => {
     await TestBed.configureTestingModule({
       imports: [WorkbasketDetailsComponent],
       providers: [
-        provideStore([WorkbasketState, EngineConfigurationState]),
+        provideStore([WorkbasketState, EngineConfigurationState, DomainState]),
         provideRouter([]),
         provideNoopAnimations(),
         {
@@ -96,6 +96,8 @@ describe('WorkbasketDetailsComponent', () => {
     }).compileComponents();
 
     store = TestBed.inject(Store);
+
+    store.dispatch(new SelectDomain('A'));
     store.reset({
       ...store.snapshot(),
       workbasket: workbasketReadStateMock,

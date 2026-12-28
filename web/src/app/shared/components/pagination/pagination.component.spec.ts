@@ -101,7 +101,15 @@ describe('PaginationComponent', () => {
     expect(component.pageNumbers).toEqual([1, 2, 3]);
   });
 
-  it('changeLabel getRangeLabel should return "loading..." when length is 0', () => {
+  it('should show "0 of 0" when the loaded list is empty', () => {
+    fixture.componentRef.setInput('page', { size: 10, totalElements: 0, totalPages: 0, number: 1 });
+    fixture.detectChanges();
+    const label = debugElement.nativeElement.querySelector('.mat-mdc-paginator-range-label');
+    expect(label.textContent.trim()).toBe('0 of 0');
+  });
+
+  it('changeLabel getRangeLabel should return "loading..." when the page is not loaded yet', () => {
+    fixture.componentRef.setInput('page', undefined);
     component.changeLabel();
     const result = component.paginator()!._intl.getRangeLabel(0, 10, 0);
     expect(result).toBe('loading...');

@@ -19,7 +19,7 @@
 import { ClassificationTypesSelectorComponent } from './classification-types-selector.component';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DebugElement } from '@angular/core';
-import { Location } from '@angular/common';
+import { Router } from '@angular/router';
 import { provideLocationMocks } from '@angular/common/testing';
 import { provideStore, Store } from '@ngxs/store';
 import { ClassificationState } from 'app/shared/store/classification-store/classification.state';
@@ -39,6 +39,7 @@ describe('ClassificationTypesSelectorComponent', () => {
   let debugElement: DebugElement;
   let component: ClassificationTypesSelectorComponent;
   let store: Store;
+  let navigateSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -62,6 +63,7 @@ describe('ClassificationTypesSelectorComponent', () => {
     debugElement = fixture.debugElement;
     component = fixture.debugElement.componentInstance;
     store = TestBed.inject(Store);
+    navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     store.reset({
       ...store.snapshot(),
       classification: classificationStateMock
@@ -95,15 +97,15 @@ describe('ClassificationTypesSelectorComponent', () => {
     expect(options[1].nativeElement.textContent.trim()).toBe('DOCUMENT');
   });
 
-  it('should dispatch SetSelectedClassificationType and update location when select is called', () => {
+  it('should dispatch SetSelectedClassificationType and navigate to the classifications when select is called', () => {
     const storeSpy = vi.spyOn(store, 'dispatch');
-    const location = TestBed.inject(Location);
-    const locationSpy = vi.spyOn(location, 'go');
 
     component.select('TASK');
 
     expect(storeSpy).toHaveBeenCalled();
-    expect(locationSpy).toHaveBeenCalled();
+    expect(navigateSpy).toHaveBeenCalledWith(['/kadai/administration/classifications'], {
+      queryParamsHandling: 'merge'
+    });
   });
 
   it('should call select() with the correct classification type when a mat-option is clicked', () => {
@@ -138,8 +140,6 @@ describe('ClassificationTypesSelectorComponent', () => {
 
   it('should dispatch store action and navigate when mat-option is clicked via DOM', () => {
     const storeSpy = vi.spyOn(store, 'dispatch');
-    const location = TestBed.inject(Location);
-    const locationSpy = vi.spyOn(location, 'go');
 
     const dropdownButton = debugElement.nativeElement.querySelector('.types-selector__selected-type');
     dropdownButton.click();
@@ -150,7 +150,9 @@ describe('ClassificationTypesSelectorComponent', () => {
     fixture.detectChanges();
 
     expect(storeSpy).toHaveBeenCalled();
-    expect(locationSpy).toHaveBeenCalled();
+    expect(navigateSpy).toHaveBeenCalledWith(['/kadai/administration/classifications'], {
+      queryParamsHandling: 'merge'
+    });
   });
 
   it('should render one mat-option for each classification type from the store', () => {

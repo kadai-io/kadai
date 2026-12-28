@@ -21,12 +21,14 @@ import { WorkbasketListComponent } from './workbasket-list.component';
 import { DebugElement } from '@angular/core';
 import { Actions, ofActionDispatched, provideStore, Store } from '@ngxs/store';
 import { By } from '@angular/platform-browser';
-import { BehaviorSubject, Observable, of } from 'rxjs';
+import { NEVER, Observable, of } from 'rxjs';
 import { WorkbasketState } from 'app/shared/store/workbasket-store/workbasket.state';
 import { WorkbasketService } from 'app/shared/services/workbasket/workbasket.service';
 import { DeselectWorkbasket, SelectWorkbasket } from 'app/shared/store/workbasket-store/workbasket.actions';
 import { Direction, Sorting, WorkbasketQuerySortParameter } from 'app/shared/models/sorting';
 import { DomainService } from 'app/shared/services/domain/domain.service';
+import { DomainState } from 'app/shared/store/domain-store/domain.state';
+import { SelectDomain } from 'app/shared/store/domain-store/domain.actions';
 import { selectedWorkbasketMock } from 'app/shared/store/mock-data/mock-store';
 import { WorkbasketQueryFilterParameter } from 'app/shared/models/workbasket-query-filter-parameter';
 import { FilterState } from 'app/shared/store/filter-store/filter.state';
@@ -36,8 +38,6 @@ import { ImportExportService } from 'app/administration/services/import-export.s
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { RequestInProgressService } from 'app/shared/services/request-in-progress/request-in-progress.service';
 import { OrientationService } from 'app/shared/services/orientation/orientation.service';
-
-let selectedDomain$: BehaviorSubject<string>;
 
 const workbasketServiceMock: Partial<WorkbasketService> = {
   workbasketSavedTriggered: vi.fn().mockReturnValue(of(1)),
@@ -49,9 +49,7 @@ const workbasketServiceMock: Partial<WorkbasketService> = {
 };
 
 const domainServiceSpy: Partial<DomainService> = {
-  getSelectedDomainValue: vi.fn().mockReturnValue('A'),
-  getSelectedDomain: vi.fn(() => selectedDomain$),
-  getDomains: vi.fn().mockReturnValue(of(['A', 'B']))
+  getDomains: vi.fn().mockReturnValue(of(['A']))
 };
 
 describe('WorkbasketListComponent', () => {
@@ -65,7 +63,7 @@ describe('WorkbasketListComponent', () => {
     await TestBed.configureTestingModule({
       imports: [WorkbasketListComponent],
       providers: [
-        provideStore([WorkbasketState, FilterState]),
+        provideStore([WorkbasketState, FilterState, DomainState]),
         provideRouter([]),
 
         provideHttpClientTesting(),
@@ -79,12 +77,11 @@ describe('WorkbasketListComponent', () => {
         }
       ]
     }).compileComponents();
-
-    selectedDomain$ = new BehaviorSubject<string>('A');
     fixture = TestBed.createComponent(WorkbasketListComponent);
     debugElement = fixture.debugElement;
     component = fixture.componentInstance;
     store = TestBed.inject(Store);
+    store.dispatch(new SelectDomain('A'));
     actions$ = TestBed.inject(Actions);
     fixture.detectChanges();
   });
@@ -117,6 +114,34 @@ describe('WorkbasketListComponent', () => {
     component.selectWorkbasket(mockId);
     expect(actionDispatched).toBe(true);
     expect(component.selectedId()).toBeUndefined();
+  });
+
+  it('should not request the workbaskets while no domain is known', () => {
+    const dispatchSpy = vi.spyOn(store, 'dispatch');
+    component.filterBy = {};
+    component.performRequest();
+    expect(dispatchSpy).not.toHaveBeenCalled();
+  });
+
+  it('should request the workbaskets of a newly selected domain', () => {
+    const getWorkBasketsSummary = workbasketServiceMock.getWorkBasketsSummary as ReturnType<typeof vi.fn>;
+    getWorkBasketsSummary.mockClear();
+    store.dispatch(new SelectDomain('B'));
+    expect(getWorkBasketsSummary).toHaveBeenLastCalledWith(
+      true,
+      expect.objectContaining({ domain: ['B'] }),
+      component.sort,
+      component.pageParameter
+    );
+  });
+
+  it('should keep the request in progress when an outdated request is canceled by a newer one', () => {
+    const getWorkBasketsSummary = workbasketServiceMock.getWorkBasketsSummary as ReturnType<typeof vi.fn>;
+    getWorkBasketsSummary.mockReturnValue(NEVER);
+    component.performRequest();
+    component.performRequest();
+    expect(component.requestInProgressLocal()).toBe(true);
+    getWorkBasketsSummary.mockReturnValue(of({ workbaskets: [] }));
   });
 
   it('should set sort value when performSorting is called', () => {

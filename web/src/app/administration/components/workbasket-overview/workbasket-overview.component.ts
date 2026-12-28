@@ -19,8 +19,11 @@
 import { Component, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { Store } from '@ngxs/store';
 import { Observable, Subject } from 'rxjs';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { detailOutletParams, WORKBASKETS_URL } from 'app/administration/administration.routes';
+import { whenNoNavigationRuns } from 'app/shared/util/when-no-navigation-runs';
 import { take, takeUntil } from 'rxjs/operators';
+import { ACTION } from 'app/shared/models/action';
 import { WorkbasketAndAction, WorkbasketSelectors } from 'app/shared/store/workbasket-store/workbasket.selectors';
 
 import { CreateWorkbasket, SelectWorkbasket } from 'app/shared/store/workbasket-store/workbasket.actions';
@@ -49,31 +52,50 @@ export class WorkbasketOverviewComponent implements OnInit {
   workbasketList = viewChild<ElementRef>('workbasketList');
   toggleButton = viewChild<ElementRef>('toggleButton');
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
   private store = inject(Store);
 
   ngOnInit() {
-    this.route.url.pipe(takeUntil(this.destroy$)).subscribe((params) => {
-      if (params[0].path === 'workbaskets') {
-        this.selectedWorkbasket$.pipe(take(1)).subscribe((workbasket) => {
-          if (typeof workbasket.workbasketId !== 'undefined') {
-            this.store.dispatch(new SelectWorkbasket(workbasket.workbasketId));
+    // restores the selection when coming back to the workbaskets, later navigations are handled by the params below
+    this.route.url.pipe(take(1), takeUntil(this.destroy$)).subscribe((params) => {
+      if (params[0].path !== 'workbaskets') {
+        return;
+      }
+      const { selectedWorkbasket, action } = this.store.selectSnapshot(WorkbasketSelectors.selectedWorkbasketAndAction);
+      if (selectedWorkbasket?.workbasketId !== undefined) {
+        this.store.dispatch(new SelectWorkbasket(selectedWorkbasket.workbasketId));
+      } else if (action === ACTION.CREATE || action === ACTION.COPY) {
+        // an unsaved new or copied workbasket stays open, so the url shows it again
+        whenNoNavigationRuns(this.router, () => {
+          const currentAction = this.store.selectSnapshot(WorkbasketSelectors.selectedWorkbasketAndAction).action;
+          const isStillOpen = currentAction === ACTION.CREATE || currentAction === ACTION.COPY;
+          if (isStillOpen && this.router.url.startsWith(WORKBASKETS_URL)) {
+            this.router.navigate([WORKBASKETS_URL, { outlets: { detail: ['new-workbasket'] } }], {
+              queryParamsHandling: 'merge'
+            });
           }
         });
       }
     });
-    if (this.route.firstChild) {
-      this.route.firstChild.params.pipe(takeUntil(this.destroy$)).subscribe((params) => {
+    detailOutletParams(this.route, this.router)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((params) => {
         this.routerParams = params;
         if (this.routerParams.id) {
           this.showDetail.set(true);
+          // the state navigates here itself after it selected, created or copied a workbasket
+          const { selectedWorkbasket, action } = this.store.selectSnapshot(
+            WorkbasketSelectors.selectedWorkbasketAndAction
+          );
           if (this.routerParams.id === 'new-workbasket') {
-            this.store.dispatch(new CreateWorkbasket());
-          } else {
+            if (action !== ACTION.CREATE && action !== ACTION.COPY) {
+              this.store.dispatch(new CreateWorkbasket());
+            }
+          } else if (selectedWorkbasket?.workbasketId !== this.routerParams.id) {
             this.store.dispatch(new SelectWorkbasket(this.routerParams.id));
           }
         }
       });
-    }
     this.selectedWorkbasketAndAction$.pipe(takeUntil(this.destroy$)).subscribe((state) => {
       this.showDetail.set(!!state.selectedWorkbasket || state.action === 1);
     });

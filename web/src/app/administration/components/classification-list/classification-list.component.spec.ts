@@ -18,10 +18,13 @@
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component, DebugElement, input } from '@angular/core';
+import { Router } from '@angular/router';
 import { Actions, ofActionDispatched, provideStore, Store } from '@ngxs/store';
 import { ImportExportService } from 'app/administration/services/import-export.service';
 import { ClassificationState } from 'app/shared/store/classification-store/classification.state';
 import { DomainService } from 'app/shared/services/domain/domain.service';
+import { DomainState } from 'app/shared/store/domain-store/domain.state';
+import { SelectDomain } from 'app/shared/store/domain-store/domain.actions';
 import { ClassificationListComponent } from './classification-list.component';
 import { classificationStateMock, engineConfigurationMock } from 'app/shared/store/mock-data/mock-store';
 import { firstValueFrom, Observable, of } from 'rxjs';
@@ -45,10 +48,7 @@ class MockSvgIconComponent {
 }
 
 const domainServiceSpy: Partial<DomainService> = {
-  getSelectedDomainValue: vi.fn().mockReturnValue('A'),
-  getSelectedDomain: vi.fn().mockReturnValue(of('A')),
-  getDomains: vi.fn().mockReturnValue(of('A')),
-  domainChangedComplete: vi.fn()
+  getDomains: vi.fn().mockReturnValue(of(['A']))
 };
 
 const requestInProgressServiceSpy: Partial<RequestInProgressService> = {
@@ -61,13 +61,14 @@ describe('ClassificationListComponent', () => {
   let debugElement: DebugElement;
   let component: ClassificationListComponent;
   let store: Store;
+  let navigateSpy: ReturnType<typeof vi.spyOn>;
   let actions$: Observable<any>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ClassificationListComponent],
       providers: [
-        provideStore([ClassificationState, EngineConfigurationState]),
+        provideStore([ClassificationState, EngineConfigurationState, DomainState]),
 
         provideHttpClientTesting(),
         { provide: DomainService, useValue: domainServiceSpy },
@@ -84,6 +85,8 @@ describe('ClassificationListComponent', () => {
     debugElement = fixture.debugElement;
     component = fixture.debugElement.componentInstance;
     store = TestBed.inject(Store);
+    navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    store.dispatch(new SelectDomain('A'));
     actions$ = TestBed.inject(Actions);
     store.reset({
       ...store.snapshot(),
@@ -91,6 +94,14 @@ describe('ClassificationListComponent', () => {
       engineConfiguration: engineConfigurationMock
     });
     fixture.detectChanges();
+  });
+
+  it('should start a new classification and open it in the detail outlet', () => {
+    component.addClassification();
+    expect(navigateSpy).toHaveBeenCalledWith(
+      ['/kadai/administration/classifications', { outlets: { detail: ['new-classification'] } }],
+      { queryParamsHandling: 'merge' }
+    );
   });
 
   it('should create component', () => {
@@ -371,6 +382,7 @@ describe('ClassificationListComponent — HTML template coverage without overrid
   let debugElement: DebugElement;
   let component: ClassificationListComponent;
   let store: Store;
+  let navigateSpy: ReturnType<typeof vi.spyOn>;
   let httpController: HttpTestingController;
 
   const classificationCategoriesServiceSpy: Partial<ClassificationCategoriesService> = {
@@ -381,7 +393,7 @@ describe('ClassificationListComponent — HTML template coverage without overrid
     await TestBed.configureTestingModule({
       imports: [ClassificationListComponent],
       providers: [
-        provideStore([ClassificationState, EngineConfigurationState]),
+        provideStore([ClassificationState, EngineConfigurationState, DomainState]),
         provideHttpClientTesting(),
         provideNoopAnimations(),
         { provide: DomainService, useValue: domainServiceSpy },
@@ -394,6 +406,8 @@ describe('ClassificationListComponent — HTML template coverage without overrid
     debugElement = fixture.debugElement;
     component = fixture.componentInstance;
     store = TestBed.inject(Store);
+    navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    store.dispatch(new SelectDomain('A'));
     httpController = TestBed.inject(HttpTestingController);
     store.reset({
       ...store.snapshot(),

@@ -39,6 +39,9 @@ import {
 import { ClassificationCategoriesService } from 'app/shared/services/classification-categories/classification-categories.service';
 import { ClassificationsService } from 'app/shared/services/classifications/classifications.service';
 import { DomainService } from 'app/shared/services/domain/domain.service';
+import { DomainState } from 'app/shared/store/domain-store/domain.state';
+import { SelectDomain } from 'app/shared/store/domain-store/domain.actions';
+import { RequestInProgressService } from 'app/shared/services/request-in-progress/request-in-progress.service';
 import { ClassificationSelectors } from './classification.selectors';
 
 const mockClassificationTypes = {
@@ -79,6 +82,7 @@ describe('ClassificationState', () => {
   let categoriesServiceMock: Partial<ClassificationCategoriesService>;
   let classificationsServiceMock: Partial<ClassificationsService>;
   let domainServiceMock: Partial<DomainService>;
+  let requestInProgressServiceMock: { setRequestInProgress: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
     categoriesServiceMock = {
@@ -94,17 +98,18 @@ describe('ClassificationState', () => {
     };
 
     domainServiceMock = {
-      getSelectedDomain: vi.fn().mockReturnValue(of('DOMAIN_A')),
-      getSelectedDomainValue: vi.fn().mockReturnValue('DOMAIN_A'),
-      domainChangedComplete: vi.fn()
+      getDomains: vi.fn().mockReturnValue(of(['DOMAIN_A']))
     };
 
+    requestInProgressServiceMock = { setRequestInProgress: vi.fn() };
+
     await TestBed.configureTestingModule({
-      imports: [NgxsModule.forRoot([ClassificationState])],
+      imports: [NgxsModule.forRoot([ClassificationState, DomainState])],
       providers: [
         { provide: ClassificationCategoriesService, useValue: categoriesServiceMock },
         { provide: ClassificationsService, useValue: classificationsServiceMock },
-        { provide: DomainService, useValue: domainServiceMock }
+        { provide: DomainService, useValue: domainServiceMock },
+        { provide: RequestInProgressService, useValue: requestInProgressServiceMock }
       ]
     }).compileComponents();
 
@@ -112,6 +117,7 @@ describe('ClassificationState', () => {
 
     store.reset({
       ...store.snapshot(),
+      domain: { domains: ['DOMAIN_A'], selectedDomain: 'DOMAIN_A' },
       classification: { ...initialClassificationState }
     });
   });
@@ -260,11 +266,23 @@ describe('ClassificationState', () => {
   });
 
   describe('GetClassifications', () => {
-    it('should call getSelectedDomain from DomainService', async () => {
+    it('should wait for a selected domain before requesting the classifications', () => {
+      store.reset({ ...store.snapshot(), domain: { domains: [], selectedDomain: undefined } });
+      store.dispatch(new GetClassifications());
+      expect(classificationsServiceMock.getClassifications).not.toHaveBeenCalled();
+
+      store.dispatch(new SelectDomain('DOMAIN_B'));
+
+      expect(classificationsServiceMock.getClassifications).toHaveBeenCalledWith(
+        { domain: ['DOMAIN_B'], type: ['TASK'] },
+        { 'sort-by': 'KEY', order: 'ASCENDING' }
+      );
+    });
+
+    it('should get the classifications of the selected domain', async () => {
       await store.dispatch(new GetClassifications()).toPromise();
 
-      expect(domainServiceMock.getSelectedDomain).toHaveBeenCalled();
-      expect(domainServiceMock.domainChangedComplete).toHaveBeenCalled();
+      expect(requestInProgressServiceMock.setRequestInProgress).toHaveBeenCalledWith(false);
       expect(classificationsServiceMock.getClassifications).toHaveBeenCalledWith(
         { domain: ['DOMAIN_A'], type: ['TASK'] },
         { 'sort-by': 'KEY', order: 'ASCENDING' }

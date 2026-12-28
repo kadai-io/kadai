@@ -39,7 +39,8 @@ import { filter, map, takeUntil } from 'rxjs/operators';
 import { Store } from '@ngxs/store';
 import { EngineConfigurationSelectors } from 'app/shared/store/engine-configuration-store/engine-configuration.selectors';
 
-import { Location } from '@angular/common';
+import { Router } from '@angular/router';
+import { CLASSIFICATIONS_URL } from 'app/administration/administration.routes';
 import { NotificationService } from 'app/shared/services/notifications/notification.service';
 import { Classification } from 'app/shared/models/classification';
 import { ClassificationsService } from 'app/shared/services/classifications/classifications.service';
@@ -98,7 +99,7 @@ export class KadaiTreeComponent implements AfterViewInit, AfterViewChecked, OnDe
   };
   private elementRef = inject(ElementRef);
   private classificationsService = inject(ClassificationsService);
-  private location = inject(Location);
+  private router = inject(Router);
   private store = inject(Store);
   private notificationsService = inject(NotificationService);
   private classificationTreeService = inject(ClassificationTreeService);
@@ -192,14 +193,18 @@ export class KadaiTreeComponent implements AfterViewInit, AfterViewChecked, OnDe
     const id = treeNode.node.data.classificationId;
     this.selectNodeId.set(id);
     this.requestInProgressService.setRequestInProgress(true);
-    this.store.dispatch(new SelectClassification(id));
-    this.location.go(this.location.path().replace(/(classifications).*/g, `classifications/(detail:${id})`));
+    // the url follows the selection, so the overview doesn't select the classification a second time
+    this.store
+      .dispatch(new SelectClassification(id))
+      .subscribe(() =>
+        this.router.navigate([CLASSIFICATIONS_URL, { outlets: { detail: [id] } }], { queryParamsHandling: 'merge' })
+      );
   }
 
   onDeactivate(event: any) {
     if (!event.treeModel.activeNodes.length) {
       this.store.dispatch(new DeselectClassification());
-      this.location.go(this.location.path().replace(/(classifications).*/g, 'classifications'));
+      this.router.navigate([CLASSIFICATIONS_URL], { queryParamsHandling: 'merge' });
     }
   }
 
