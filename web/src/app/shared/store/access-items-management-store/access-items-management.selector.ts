@@ -19,6 +19,7 @@
 import { Selector } from '@ngxs/store';
 import { AccessItemsManagementState, AccessItemsManagementStateModel } from './access-items-management.state';
 import { AccessId } from 'app/shared/models/access-id';
+import { WorkbasketAccessItems } from 'app/shared/models/workbasket-access-items';
 
 export class AccessItemsManagementSelector {
   @Selector([AccessItemsManagementState])
@@ -29,5 +30,10 @@ export class AccessItemsManagementSelector {
   @Selector([AccessItemsManagementState])
   static permissions(state: AccessItemsManagementStateModel): AccessId[] {
     return state.permissions;
+  }
+
+  @Selector([AccessItemsManagementState])
+  static accessItems(state: AccessItemsManagementStateModel): WorkbasketAccessItems[] {
+    return state.accessItemsResource?.accessItems ?? [];
   }
 }
