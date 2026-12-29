@@ -482,6 +482,43 @@ class QueryTaskHistoryAccTest extends AbstractAccTest {
     assertThat(returnedList).hasSize(2);
   }
 
+  @Test
+  void should_ListLongNames_When_QueryingForUserId() {
+    assertThat(
+            taskHistoryService
+                .createTaskHistoryQuery()
+                .userIdIn("user-1-2")
+                .listValues(TaskHistoryQueryColumnName.USER_LONG_NAME, null))
+        .containsExactly("Eifrig, Elena - (user-1-2)");
+    assertThat(
+            taskHistoryService
+                .createTaskHistoryQuery()
+                .userIdLike("%-1-2")
+                .listValues(TaskHistoryQueryColumnName.USER_LONG_NAME, null))
+        .containsExactly("Eifrig, Elena - (user-1-2)");
+    assertThat(
+            taskHistoryService
+                .createTaskHistoryQuery()
+                .userIdIn("user-1-2")
+                .userIdLike("%-1-2")
+                .listValues(TaskHistoryQueryColumnName.TASK_OWNER_LONG_NAME, null))
+        .containsExactly("Mustermann, Max - (user-1-1)");
+  }
+
+  @Test
+  void should_ListValuesForUserId_When_PropertyEnabled() throws Exception {
+    createKadaiEngineWithNewConfig(true);
+
+    List<String> userIds =
+        taskHistoryService
+            .createTaskHistoryQuery()
+            .userIdIn("user-1-2")
+            .userIdLike("%-1-2")
+            .listValues(TaskHistoryQueryColumnName.USER_ID, null);
+
+    assertThat(userIds).containsExactly("user-1-2");
+  }
+
   @WithAccessId(user = "user-1-1")
   @Test
   void should_SetUserLongNameOfTask_When_PropertyEnabled() throws Exception {

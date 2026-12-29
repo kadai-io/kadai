@@ -34,6 +34,8 @@ import static io.kadai.testapi.DefaultTestEntities.defaultTestClassification;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.kadai.classification.api.ClassificationCustomField;
+import io.kadai.classification.api.ClassificationQuery;
+import io.kadai.classification.api.ClassificationQueryColumnName;
 import io.kadai.classification.api.ClassificationService;
 import io.kadai.classification.api.models.Classification;
 import io.kadai.classification.api.models.ClassificationSummary;
@@ -540,6 +542,23 @@ class ClassificationQueryFilteringAccTest {
         classificationService.getClassification(classificationSummary.getKey(), "").asSummary();
     assertThat(classificationSummaryList)
         .containsExactlyInAnyOrder(classificationSummary, masterClassificationSummary);
+  }
+
+  @WithAccessId(user = "businessadmin")
+  @Test
+  void should_CountAndListValues_When_QueryingForApplicationEntryPointIn() throws Exception {
+    String testIdentifier = UUID.randomUUID().toString();
+    ClassificationSummary classificationSummary =
+        defaultTestClassification()
+            .applicationEntryPoint(testIdentifier)
+            .buildAndStoreAsSummary(classificationService);
+    ClassificationQuery query =
+        classificationService.createClassificationQuery().applicationEntryPointIn(testIdentifier);
+
+    // the classification and its master classification
+    assertThat(query.count()).isEqualTo(2);
+    assertThat(query.listValues(ClassificationQueryColumnName.KEY, null))
+        .containsExactly(classificationSummary.getKey());
   }
 
   @WithAccessId(user = "businessadmin")

@@ -38,7 +38,7 @@ public enum ClassificationQueryColumnName implements QueryColumnName {
   NAME("name"),
   DESCRIPTION("description"),
   PRIORITY("priority"),
-  SERVICELEVEL("serviceLevel"),
+  SERVICE_LEVEL("service_level"),
   APPLICATION_ENTRY_POINT("application_entry_point"),
   CUSTOM_1("custom_1"),
   CUSTOM_2("custom_2"),
