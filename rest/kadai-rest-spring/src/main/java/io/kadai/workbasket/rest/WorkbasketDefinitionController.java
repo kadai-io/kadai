@@ -26,6 +26,7 @@ import io.kadai.common.api.exceptions.InvalidArgumentException;
 import io.kadai.common.api.exceptions.LogicalDuplicateInPayloadException;
 import io.kadai.common.api.exceptions.NotAuthorizedException;
 import io.kadai.common.rest.RestEndpoints;
+import io.kadai.common.rest.util.RequestBodyValidator;
 import io.kadai.workbasket.api.WorkbasketQuery;
 import io.kadai.workbasket.api.WorkbasketService;
 import io.kadai.workbasket.api.exceptions.NotAuthorizedOnWorkbasketException;
@@ -126,6 +127,7 @@ public class WorkbasketDefinitionController implements WorkbasketDefinitionApi {
           NotAuthorizedException {
     WorkbasketDefinitionCollectionRepresentationModel definitions =
         jsonMapper.readValue(file.getInputStream(), new TypeReference<>() {});
+    verifyNoMissingObjects(definitions);
 
     // key: logical ID
     // value: system ID (in database)
@@ -162,18 +164,7 @@ public class WorkbasketDefinitionController implements WorkbasketDefinitionApi {
       // Since we would have a n² runtime when doing a lookup and updating the access items we
       // decided to
       // simply delete all existing accessItems and create new ones.
-      boolean authenticated =
-          definition.getAuthorizations().stream()
-              .anyMatch(access ->
-                  (access.getWorkbasketId().equals(importedWb.getId()))
-                      && (access.getWorkbasketKey().equals(importedWb.getKey())));
-      if (!authenticated && !definition.getAuthorizations().isEmpty()) {
-        throw new InvalidArgumentException(
-            "The given Authentications for Workbasket "
-                + importedWb.getId()
-                + " don't match in WorkbasketId and WorkbasketKey. "
-                + "Please provide consistent WorkbasketDefinitions");
-      }
+      verifyAuthorizationsMatchWorkbasket(definition.getAuthorizations(), importedWb);
       for (WorkbasketAccessItem accessItem : workbasketService.getWorkbasketAccessItems(newId)) {
         workbasketService.deleteWorkbasketAccessItem(accessItem.getId());
       }
@@ -207,6 +198,45 @@ public class WorkbasketDefinitionController implements WorkbasketDefinitionApi {
           idConversion.get(definition.getWorkbasket().getWorkbasketId()), distributionTargets);
     }
     return ResponseEntity.noContent().build();
+  }
+
+  private static void verifyNoMissingObjects(
+      WorkbasketDefinitionCollectionRepresentationModel definitions)
+      throws InvalidArgumentException {
+    RequestBodyValidator.requireNonNull(definitions, "file");
+    RequestBodyValidator.requireNonNullElements(definitions.getContent(), "workbasketDefinitions");
+    for (WorkbasketDefinitionRepresentationModel definition : definitions.getContent()) {
+      RequestBodyValidator.requireNonNull(definition.getWorkbasket(), "workbasket");
+      RequestBodyValidator.requireNonNullElements(definition.getAuthorizations(), "authorizations");
+      RequestBodyValidator.requireNonNullElements(
+          definition.getDistributionTargets(), "distributionTargets");
+    }
+  }
+
+  // One matching authorization is enough, the others may omit the reference to the Workbasket.
+  private static void verifyAuthorizationsMatchWorkbasket(
+      Collection<WorkbasketAccessItemRepresentationModel> authorizations, Workbasket importedWb)
+      throws InvalidArgumentException {
+    boolean authenticated =
+        authorizations.stream()
+            .anyMatch(access ->
+                access.getWorkbasketId() != null
+                    && access.getWorkbasketId().equals(importedWb.getId())
+                    && access.getWorkbasketKey() != null
+                    && access.getWorkbasketKey().equals(importedWb.getKey()));
+    if (authenticated || authorizations.isEmpty()) {
+      return;
+    }
+    for (WorkbasketAccessItemRepresentationModel access : authorizations) {
+      RequestBodyValidator.requireNonNull(access.getWorkbasketId(), "authorizations.workbasketId");
+      RequestBodyValidator.requireNonNull(
+          access.getWorkbasketKey(), "authorizations.workbasketKey");
+    }
+    throw new InvalidArgumentException(
+        "The given Authentications for Workbasket "
+            + importedWb.getId()
+            + " don't match in WorkbasketId and WorkbasketKey. "
+            + "Please provide consistent WorkbasketDefinitions");
   }
 
   private Workbasket prepareWorkbasketForImport(Workbasket importedWb) {

@@ -27,6 +27,7 @@ import io.kadai.common.rest.QueryPagingParameter;
 import io.kadai.common.rest.QuerySortParameter;
 import io.kadai.common.rest.RestEndpoints;
 import io.kadai.common.rest.util.QueryParamsValidator;
+import io.kadai.common.rest.util.RequestBodyValidator;
 import io.kadai.workbasket.api.WorkbasketQuery;
 import io.kadai.workbasket.api.WorkbasketService;
 import io.kadai.workbasket.api.exceptions.NotAuthorizedOnWorkbasketException;
@@ -223,6 +224,9 @@ public class WorkbasketController implements WorkbasketApi {
     if (workbasketAccessItemRepModels == null) {
       throw new InvalidArgumentException("Can't create something with NULL body-value.");
     }
+    // A missing list is not treated as empty, because that would remove all access items.
+    RequestBodyValidator.requireNonNullElements(
+        workbasketAccessItemRepModels.getContent(), "accessItems");
 
     List<WorkbasketAccessItem> wbAccessItems =
         workbasketAccessItemRepModels.getContent().stream()
