@@ -46,6 +46,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
@@ -497,6 +498,77 @@ class WorkbasketDefinitionControllerIntTest {
         .extracting(definition -> definition.getWorkbasket().getKey())
         .isNotEmpty()
         .doesNotContain("notImported", "incomplete");
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      quoteCharacter = '`',
+      textBlock =
+          """
+          {"accessId":"a"}                         | 'authorizations.workbasketId' must not be null
+          {"accessId":"a","workbasketKey":"noRef"} | 'authorizations.workbasketId' must not be null
+          {"accessId":"a","workbasketId":"WBI:1"}  | 'authorizations.workbasketKey' must not be null
+          """)
+  void should_ImportNothing_When_AuthorizationDoesNotReferenceWorkbasket(
+      String authorization, String expectedMessage) {
+    String fileContent =
+        """
+        {"workbasketDefinitions":[{
+          "workbasket":{
+            "workbasketId":"WBI:1","key":"noRef","name":"n","domain":"DOMAIN_A","type":"GROUP"},
+          "authorizations":[%s]
+        }]}
+        """
+            .formatted(authorization);
+
+    ThrowingCallable call = () -> importFile(fileContent);
+
+    assertThatThrownBy(call)
+        .isInstanceOf(HttpStatusCodeException.class)
+        .extracting(HttpStatusCodeException.class::cast)
+        .satisfies(ex -> {
+          assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+          assertThat(ex.getResponseBodyAsString())
+              .contains("\"key\":\"INVALID_ARGUMENT\"")
+              .contains(expectedMessage);
+        });
+    assertThat(executeExportRequestForDomain("DOMAIN_A").getBody().getContent())
+        .extracting(definition -> definition.getWorkbasket().getKey())
+        .isNotEmpty()
+        .doesNotContain("noRef");
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "{\"accessId\":\"a\"},{\"accessId\":\"b\",%s}",
+        "{\"accessId\":\"b\",%s},{\"accessId\":\"a\"}"
+      })
+  void should_ImportAllAuthorizations_When_OnlyOneReferencesWorkbasket(String authorizations) {
+    String fileContent =
+        """
+        {"workbasketDefinitions":[{
+          "workbasket":{
+            "workbasketId":"WBI:1","key":"oneRef","name":"n","domain":"DOMAIN_A","type":"GROUP"},
+          "authorizations":[%s]
+        }]}
+        """
+            .formatted(
+                authorizations.formatted(
+                    "\"workbasketId\":\"WBI:1\",\"workbasketKey\":\"oneRef\""));
+
+    importFile(fileContent);
+
+    WorkbasketDefinitionRepresentationModel imported =
+        executeExportRequestForDomain("DOMAIN_A").getBody().getContent().stream()
+            .filter(definition -> definition.getWorkbasket().getKey().equals("oneRef"))
+            .findFirst()
+            .orElseThrow();
+    createdWorkbasketId = imported.getWorkbasket().getWorkbasketId();
+    assertThat(imported.getAuthorizations())
+        .extracting(WorkbasketAccessItemRepresentationModel::getAccessId)
+        .containsExactlyInAnyOrder("a", "b");
   }
 
   private void importFile(String content) {
