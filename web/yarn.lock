@@ -173,9 +173,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@angular/cdk@npm:22.3.4":
-  version: 22.3.4
-  resolution: "@angular/cdk@npm:22.3.4"
+"@angular/cdk@npm:22.3.5":
+  version: 22.3.5
+  resolution: "@angular/cdk@npm:22.3.5"
   dependencies:
     parse5: "npm:^8.0.0"
     tslib: "npm:^2.3.0"
@@ -185,7 +185,7 @@ __metadata:
     "@angular/forms": ^22.0.0 || ^23.0.0
     "@angular/platform-browser": ^22.0.0 || ^23.0.0
     rxjs: ^6.5.3 || ^7.4.0
-  checksum: 10c0/59ec7aae3cb9ee3bacac28873d4bbc7ba421704954db8be17069fdf8f96f54d30fd3744554eabaabd60e443fbae0a3830126ae8c5a825612622fa5db2ebbacd3
+  checksum: 10c0/858aa4d7fa6bb5914bec489375ae5efd087a6864bc293e561d3e2601e60af8a585a3f621471999f2fd0bb34a17046295dab4467f239d65b021dca43d7a3c1dae
   languageName: node
   linkType: hard
 
@@ -293,19 +293,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@angular/material@npm:22.3.4":
-  version: 22.3.4
-  resolution: "@angular/material@npm:22.3.4"
+"@angular/material@npm:22.3.5":
+  version: 22.3.5
+  resolution: "@angular/material@npm:22.3.5"
   dependencies:
     tslib: "npm:^2.3.0"
   peerDependencies:
-    "@angular/cdk": 22.3.4
+    "@angular/cdk": 22.3.5
     "@angular/common": ^22.0.0 || ^23.0.0
     "@angular/core": ^22.0.0 || ^23.0.0
     "@angular/forms": ^22.0.0 || ^23.0.0
     "@angular/platform-browser": ^22.0.0 || ^23.0.0
     rxjs: ^6.5.3 || ^7.4.0
-  checksum: 10c0/638c34138066deb6340f33ac7a56da497bef825b7039de0cef3a30b92692e6cdb3cf76d1d1a11cc5cc0131cd5a7a17389b1368b654213dd2fe8d67b4be82653e
+  checksum: 10c0/e52574424390b1c9975aee96be15e47252b6f91feaf1fd994da89391e1382897e62de4b4c170bc43adf6ab3fe1329ce3971a0ee3c8e9318e92212fcd4afc4e0a
   languageName: node
   linkType: hard
 
@@ -5521,14 +5521,14 @@ __metadata:
     "@ali-hm/angular-tree-component": "npm:22.3.1"
     "@angular/animations": "npm:22.3.4"
     "@angular/build": "npm:22.3.2"
-    "@angular/cdk": "npm:22.3.4"
+    "@angular/cdk": "npm:22.3.5"
     "@angular/cli": "npm:22.3.2"
     "@angular/common": "npm:22.3.4"
     "@angular/compiler": "npm:22.3.4"
     "@angular/compiler-cli": "npm:22.3.4"
     "@angular/core": "npm:22.3.4"
     "@angular/forms": "npm:22.3.4"
-    "@angular/material": "npm:22.3.4"
+    "@angular/material": "npm:22.3.5"
     "@angular/platform-browser": "npm:22.3.4"
     "@angular/platform-browser-dynamic": "npm:22.3.4"
     "@angular/router": "npm:22.3.4"
