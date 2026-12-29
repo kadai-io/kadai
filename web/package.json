@@ -37,7 +37,7 @@
     "@ngxs/store": "22.0.0",
     "chart.js": "4.6.3",
     "material-icons": "1.13.14",
-    "ng2-charts": "11.0.0",
+    "ng2-charts": "12.0.0",
     "rxjs": "7.8.2",
     "tslib": "2.9.1"
   },
