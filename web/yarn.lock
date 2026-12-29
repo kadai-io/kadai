@@ -5552,7 +5552,7 @@ __metadata:
     globals: "npm:17.15.1"
     jsdom: "npm:31.3.0"
     material-icons: "npm:1.13.14"
-    ng2-charts: "npm:11.0.0"
+    ng2-charts: "npm:12.0.0"
     prettier: "npm:3.10.3"
     rxjs: "npm:7.8.2"
     sass: "npm:2.3.0"
@@ -6050,20 +6050,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ng2-charts@npm:11.0.0":
-  version: 11.0.0
-  resolution: "ng2-charts@npm:11.0.0"
+"ng2-charts@npm:12.0.0":
+  version: 12.0.0
+  resolution: "ng2-charts@npm:12.0.0"
   dependencies:
     es-toolkit: "npm:^1.39.7"
     tslib: "npm:^2.3.0"
   peerDependencies:
-    "@angular/cdk": ">=22.0.0"
     "@angular/common": ">=22.0.0"
     "@angular/core": ">=22.0.0"
     "@angular/platform-browser": ">=22.0.0"
     chart.js: ^3.4.0 || ^4.0.0
     rxjs: ^6.5.3 || ^7.4.0
-  checksum: 10c0/61038a4b264800cbc403743bc063a01d0ee2865ad0b2897025b0490d4fa4b3f5e59e60223c27437f161249470cdb41694fac039717f98537c08f8ecbf0f3bd6e
+  checksum: 10c0/9e797f59753d23f1d74dec3b7a58b217d6796652d301074d88654359c7abaa716bb4c069ab5a31d73cd6a7f2a70e4ca841c33ab55884648efad60fd71ccdc69d
   languageName: node
   linkType: hard
 
