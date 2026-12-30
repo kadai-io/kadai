@@ -379,8 +379,6 @@ public class TaskCommentQueryImpl implements TaskCommentQuery {
         + taskService
         + ", queryColumnName="
         + queryColumnName
-        + ", valueSortDirection="
-        + valueSortDirection
         + ", idIn="
         + Arrays.toString(idIn)
         + ", idNotIn="

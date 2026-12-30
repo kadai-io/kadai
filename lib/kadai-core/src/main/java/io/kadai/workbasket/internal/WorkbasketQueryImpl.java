@@ -738,8 +738,6 @@ public class WorkbasketQueryImpl implements WorkbasketQuery {
   public String toString() {
     return "WorkbasketQueryImpl [columnName="
         + columnName
-        + ", valueSortDirection="
-        + valueSortDirection
         + ", accessId="
         + Arrays.toString(accessIds)
         + ", idIn="
