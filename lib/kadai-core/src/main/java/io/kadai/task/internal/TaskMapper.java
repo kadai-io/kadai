@@ -236,14 +236,17 @@ public interface TaskMapper {
    * Locks the given Tasks until the end of the transaction. Whatever is read about them afterwards
    * can't be changed by someone else before it is written.
    *
+   * <p>DB2 gets no FOR UPDATE, since the statement takes far too long with it for many ids (19 s
+   * instead of 42 ms for 5,000 Tasks). The isolation clause locks the rows as well.
+   *
    * @param taskIds the ids of the Tasks to lock
    * @return the ids and current states of the locked Tasks
    */
   @Select(
       "<script>SELECT ID, STATE FROM TASK "
           + "WHERE ID IN(<foreach item='item' collection='taskIds' separator=',' >#{item}</foreach>) "
-          + "FOR UPDATE "
-          + "<if test=\"_databaseId == 'db2'\">WITH RS USE AND KEEP UPDATE LOCKS </if>"
+          + "<if test=\"_databaseId == 'db2'\">WITH RS USE AND KEEP UPDATE LOCKS</if>"
+          + "<if test=\"_databaseId != 'db2'\">FOR UPDATE</if>"
           + "</script>")
   @Options(flushCache = FlushCachePolicy.TRUE)
   @Result(property = "taskId", column = "ID")
