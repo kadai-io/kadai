@@ -52,6 +52,7 @@ public class WorkbasketQueryImpl implements WorkbasketQuery {
   private final List<String> orderBy;
   private final List<String> orderColumns;
   private WorkbasketQueryColumnName columnName;
+  private SortDirection valueSortDirection;
   private String[] accessIds;
   private String[] idIn;
   private WorkbasketPermission[] permissions;
@@ -448,7 +449,7 @@ public class WorkbasketQueryImpl implements WorkbasketQuery {
       kadaiEngine.openConnection();
       this.columnName = columnName;
       handleCallerRolesAndAccessIds();
-      this.orderBy.clear();
+      this.valueSortDirection = sortDirection == null ? SortDirection.ASCENDING : sortDirection;
       result = kadaiEngine.getSqlSession().selectList(LINK_TO_VALUEMAPPER, this);
       return result;
     } finally {
@@ -656,6 +657,10 @@ public class WorkbasketQueryImpl implements WorkbasketQuery {
 
   public WorkbasketQueryColumnName getColumnName() {
     return columnName;
+  }
+
+  public SortDirection getValueSortDirection() {
+    return valueSortDirection;
   }
 
   public boolean isJoinWithAccessList() {

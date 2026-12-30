@@ -56,6 +56,7 @@ public class TaskCommentQueryImpl implements TaskCommentQuery {
   private final List<String> orderBy;
   private final List<String> orderColumns;
   private TaskCommentQueryColumnName queryColumnName;
+  private SortDirection valueSortDirection;
   private String[] idIn;
   private String[] idNotIn;
   private String[] idLike;
@@ -198,10 +199,7 @@ public class TaskCommentQueryImpl implements TaskCommentQuery {
     checkTaskPermission();
     setupAccessIds();
     queryColumnName = columnName;
-    // TO-DO: order?
-    if (columnName == TaskCommentQueryColumnName.CREATOR_FULL_NAME) {
-      joinWithUserInfo = true;
-    }
+    valueSortDirection = sortDirection == null ? SortDirection.ASCENDING : sortDirection;
 
     return kadaiEngine.executeInDatabaseConnection(
         () -> kadaiEngine.getSqlSession().selectList(LINK_TO_VALUE_MAPPER, this));
@@ -227,6 +225,10 @@ public class TaskCommentQueryImpl implements TaskCommentQuery {
 
   public TaskCommentQueryColumnName getQueryColumnName() {
     return queryColumnName;
+  }
+
+  public SortDirection getValueSortDirection() {
+    return valueSortDirection;
   }
 
   public String[] getIdIn() {
@@ -295,6 +297,10 @@ public class TaskCommentQueryImpl implements TaskCommentQuery {
 
   public boolean isIncludeLongName() {
     return joinWithUserInfo;
+  }
+
+  public boolean isJoinWithUserInfoForColumnValues() {
+    return queryColumnName == TaskCommentQueryColumnName.CREATOR_FULL_NAME;
   }
 
   public void setIncludeLongName(boolean joinWithUserInfo) {
