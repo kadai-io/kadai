@@ -231,8 +231,7 @@ public class TaskServiceImpl implements TaskService {
       List<String> changedTasks = new ArrayList<>();
       if (!tasksWithPermissions.isEmpty()) {
         changedTasks = tasksWithPermissions.stream().map(TaskSummary::getId).toList();
-        taskMapper.updateTasks(
-            changedTasks, updated, fieldSelector, Instant.now().truncatedTo(ChronoUnit.MILLIS));
+        taskMapper.updateTasks(changedTasks, updated, fieldSelector);
         if (LOGGER.isDebugEnabled()) {
           LOGGER.debug("updateTasks() updated the following tasks: {} ", changedTasks);
         }
@@ -253,8 +252,7 @@ public class TaskServiceImpl implements TaskService {
       throws TaskNotFoundException,
           InvalidOwnerException,
           NotAuthorizedOnWorkbasketException,
-          InvalidTaskStateException,
-          ConcurrencyException {
+          InvalidTaskStateException {
     return claim(taskId, false);
   }
 
@@ -263,8 +261,7 @@ public class TaskServiceImpl implements TaskService {
       throws TaskNotFoundException,
           InvalidOwnerException,
           NotAuthorizedOnWorkbasketException,
-          InvalidTaskStateException,
-          ConcurrencyException {
+          InvalidTaskStateException {
     return claim(taskId, true);
   }
 
@@ -273,17 +270,13 @@ public class TaskServiceImpl implements TaskService {
       throws TaskNotFoundException,
           InvalidOwnerException,
           NotAuthorizedOnWorkbasketException,
-          InvalidTaskStateException,
-          ConcurrencyException {
+          InvalidTaskStateException {
     return this.cancelClaim(taskId, false, false);
   }
 
   @Override
   public Task forceCancelClaim(String taskId)
-      throws TaskNotFoundException,
-          InvalidTaskStateException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+      throws TaskNotFoundException, InvalidTaskStateException, NotAuthorizedOnWorkbasketException {
     try {
       return this.cancelClaim(taskId, true, false);
     } catch (InvalidOwnerException e) {
@@ -296,17 +289,13 @@ public class TaskServiceImpl implements TaskService {
       throws TaskNotFoundException,
           InvalidOwnerException,
           NotAuthorizedOnWorkbasketException,
-          InvalidTaskStateException,
-          ConcurrencyException {
+          InvalidTaskStateException {
     return this.cancelClaim(taskId, false, keepOwner);
   }
 
   @Override
   public Task forceCancelClaim(String taskId, boolean keepOwner)
-      throws TaskNotFoundException,
-          InvalidTaskStateException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+      throws TaskNotFoundException, InvalidTaskStateException, NotAuthorizedOnWorkbasketException {
     try {
       return this.cancelClaim(taskId, true, keepOwner);
     } catch (InvalidOwnerException e) {
@@ -319,8 +308,7 @@ public class TaskServiceImpl implements TaskService {
       throws InvalidTaskStateException,
           TaskNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
     return requestReview(taskId, null, null, false);
   }
 
@@ -329,8 +317,7 @@ public class TaskServiceImpl implements TaskService {
       throws InvalidTaskStateException,
           TaskNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
     if ((workbasketId == null || workbasketId.isEmpty())) {
       throw new InvalidArgumentException("WorkbasketId must not be null or empty");
     }
@@ -344,8 +331,7 @@ public class TaskServiceImpl implements TaskService {
           TaskNotFoundException,
           WorkbasketNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
     return requestReviewWithWorkbasketId(
         taskId, workbasketService.getWorkbasket(workbasketKey, domain).getId(), ownerId);
   }
@@ -355,8 +341,7 @@ public class TaskServiceImpl implements TaskService {
       throws InvalidTaskStateException,
           TaskNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
     return requestReview(taskId, null, null, true);
   }
 
@@ -365,8 +350,7 @@ public class TaskServiceImpl implements TaskService {
       throws InvalidTaskStateException,
           TaskNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
     if (workbasketId == null || workbasketId.isEmpty()) {
       throw new InvalidArgumentException("WorkbasketId must not be null or empty");
     }
@@ -380,8 +364,7 @@ public class TaskServiceImpl implements TaskService {
           TaskNotFoundException,
           WorkbasketNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
     return forceRequestReviewWithWorkbasketId(
         taskId, workbasketService.getWorkbasket(workbasketKey, domain).getId(), ownerId);
   }
@@ -391,8 +374,7 @@ public class TaskServiceImpl implements TaskService {
       throws InvalidTaskStateException,
           TaskNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
     return requestChanges(taskId, null, null, false);
   }
 
@@ -401,8 +383,7 @@ public class TaskServiceImpl implements TaskService {
       throws InvalidTaskStateException,
           TaskNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
     if ((workbasketId == null || workbasketId.isEmpty())) {
       throw new InvalidArgumentException("WorkbasketId must not be null or empty");
     }
@@ -416,8 +397,7 @@ public class TaskServiceImpl implements TaskService {
           TaskNotFoundException,
           WorkbasketNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
     return requestChangesWithWorkbasketId(
         taskId, workbasketService.getWorkbasket(workbasketKey, domain).getId(), ownerId);
   }
@@ -427,8 +407,7 @@ public class TaskServiceImpl implements TaskService {
       throws InvalidTaskStateException,
           TaskNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
     return requestChanges(taskId, null, null, true);
   }
 
@@ -438,8 +417,7 @@ public class TaskServiceImpl implements TaskService {
       throws InvalidTaskStateException,
           TaskNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
     if (workbasketId == null || workbasketId.isEmpty()) {
       throw new InvalidArgumentException("WorkbasketId must not be null or empty");
     }
@@ -453,8 +431,7 @@ public class TaskServiceImpl implements TaskService {
           TaskNotFoundException,
           WorkbasketNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
     return forceRequestChangesWithWorkbasketId(
         taskId, workbasketService.getWorkbasket(workbasketKey, domain).getId(), ownerId);
   }
@@ -464,8 +441,7 @@ public class TaskServiceImpl implements TaskService {
       throws TaskNotFoundException,
           InvalidOwnerException,
           NotAuthorizedOnWorkbasketException,
-          InvalidTaskStateException,
-          ConcurrencyException {
+          InvalidTaskStateException {
     return completeTask(taskId, false);
   }
 
@@ -474,8 +450,7 @@ public class TaskServiceImpl implements TaskService {
       throws TaskNotFoundException,
           InvalidOwnerException,
           NotAuthorizedOnWorkbasketException,
-          InvalidTaskStateException,
-          ConcurrencyException {
+          InvalidTaskStateException {
     return completeTask(taskId, true);
   }
 
@@ -589,8 +564,7 @@ public class TaskServiceImpl implements TaskService {
           WorkbasketNotFoundException,
           NotAuthorizedOnWorkbasketException,
           InvalidTaskStateException,
-          TransferCheckException,
-          ConcurrencyException {
+          TransferCheckException {
     return taskTransferrer.transfer(taskId, destinationWorkbasketId, setTransferFlag);
   }
 
@@ -600,8 +574,7 @@ public class TaskServiceImpl implements TaskService {
           WorkbasketNotFoundException,
           NotAuthorizedOnWorkbasketException,
           InvalidTaskStateException,
-          TransferCheckException,
-          ConcurrencyException {
+          TransferCheckException {
     return taskTransferrer.transfer(taskId, workbasketKey, domain, setTransferFlag);
   }
 
@@ -612,8 +585,7 @@ public class TaskServiceImpl implements TaskService {
           WorkbasketNotFoundException,
           NotAuthorizedOnWorkbasketException,
           InvalidTaskStateException,
-          TransferCheckException,
-          ConcurrencyException {
+          TransferCheckException {
     return taskTransferrer.transferWithOwner(
         taskId, destinationWorkbasketId, owner, setTransferFlag);
   }
@@ -625,8 +597,7 @@ public class TaskServiceImpl implements TaskService {
           WorkbasketNotFoundException,
           NotAuthorizedOnWorkbasketException,
           InvalidTaskStateException,
-          TransferCheckException,
-          ConcurrencyException {
+          TransferCheckException {
     return taskTransferrer.transferWithOwner(taskId, workbasketKey, domain, owner, setTransferFlag);
   }
 
@@ -636,11 +607,10 @@ public class TaskServiceImpl implements TaskService {
     TaskImpl task;
     try {
       kadaiEngine.openConnection();
-      // checks existence and authorization
-      getTask(taskId);
-      // only IS_READ and MODIFIED are written, so no concurrent modification can be overwritten
-      taskMapper.setRead(taskId, isRead, Instant.now().truncatedTo(ChronoUnit.MILLIS));
       task = (TaskImpl) getTask(taskId);
+      task.setRead(isRead);
+      task.setModified(Instant.now());
+      taskMapper.update(task);
       if (LOGGER.isDebugEnabled()) {
         LOGGER.debug("Method setTaskRead() set read property of Task '{}' to {} ", task, isRead);
       }
@@ -722,7 +692,6 @@ public class TaskServiceImpl implements TaskService {
     try {
       kadaiEngine.openConnection();
       TaskImpl oldTaskImpl = (TaskImpl) getTask(newTaskImpl.getId());
-      final ExpectedTaskModification expected = ExpectedTaskModification.of(oldTaskImpl);
 
       checkConcurrencyAndSetModified(newTaskImpl, oldTaskImpl);
       if (!checkEditTasksPerm(oldTaskImpl)) {
@@ -735,8 +704,8 @@ public class TaskServiceImpl implements TaskService {
       verifyServerOwnedTaskFieldsUnchanged(oldTaskImpl, newTaskImpl);
       restoreFieldsNotUpdatedByTaskMapper(oldTaskImpl, newTaskImpl);
 
-      attachmentHandler.prepareAttachmentsOnTaskUpdate(newTaskImpl);
-      objectReferenceHandler.prepareObjectReferencesOnTaskUpdate(newTaskImpl);
+      attachmentHandler.insertAndDeleteAttachmentsOnTaskUpdate(newTaskImpl, oldTaskImpl);
+      objectReferenceHandler.insertAndDeleteObjectReferencesOnTaskUpdate(newTaskImpl, oldTaskImpl);
       ObjectReferenceImpl.validate(
           newTaskImpl.getPrimaryObjRef(), "primary ObjectReference", "Task");
 
@@ -746,12 +715,7 @@ public class TaskServiceImpl implements TaskService {
           .calculatePriorityOfTask(newTaskImpl)
           .ifPresent(newTaskImpl::setPriority);
 
-      // the Task is written first, so that nothing is written if it was modified concurrently
-      if (!isUpdatedIfUnmodified(newTaskImpl, expected)) {
-        throw new ConcurrencyException(newTaskImpl.getId());
-      }
-      attachmentHandler.persistAttachmentsOnTaskUpdate(newTaskImpl, oldTaskImpl);
-      objectReferenceHandler.persistObjectReferencesOnTaskUpdate(newTaskImpl, oldTaskImpl);
+      taskMapper.update(newTaskImpl);
 
       if (LOGGER.isDebugEnabled()) {
         LOGGER.debug("Method updateTask() updated task '{}' for user '{}'.", task.getId(), userId);
@@ -870,11 +834,30 @@ public class TaskServiceImpl implements TaskService {
       throws TaskNotFoundException,
           NotAuthorizedOnWorkbasketException,
           InvalidTaskStateException,
-          ReopenTaskWithCallbackException,
-          ConcurrencyException {
+          ReopenTaskWithCallbackException {
+    TaskImpl task;
     try {
       kadaiEngine.openConnection();
       String userId = kadaiEngine.getEngine().getCurrentUserContext().getUserId();
+      task = (TaskImpl) getTask(taskId);
+      if (!checkEditTasksPerm(task)) {
+        throw new NotAuthorizedOnWorkbasketException(
+            userId, task.getWorkbasketSummary().getId(), WorkbasketPermission.EDITTASKS);
+      }
+
+      final TaskImpl oldTask = duplicateTaskExactly(task);
+
+      final TaskState[] nonFinalEndStates =
+          Arrays.stream(END_STATES).filter(not(TaskState::isFinalState)).toArray(TaskState[]::new);
+
+      if (!task.getState().in(nonFinalEndStates)) {
+        throw new InvalidTaskStateException(oldTask.getId(), oldTask.getState(), nonFinalEndStates);
+      }
+
+      if (oldTask.getCallbackState() != null && oldTask.getCallbackState() != CallbackState.NONE) {
+        throw new ReopenTaskWithCallbackException(oldTask.getId());
+      }
+
       String userLongName = null;
       if (kadaiEngine.getEngine().getConfiguration().isAddAdditionalUserInfo()) {
         User user = userMapper.findById(userId);
@@ -882,55 +865,24 @@ public class TaskServiceImpl implements TaskService {
           userLongName = user.getLongName();
         }
       }
-      for (int attempt = 1; ; attempt++) {
-        TaskImpl task = (TaskImpl) getTask(taskId);
-        if (!checkEditTasksPerm(task)) {
-          throw new NotAuthorizedOnWorkbasketException(
-              userId, task.getWorkbasketSummary().getId(), WorkbasketPermission.EDITTASKS);
-        }
 
-        final TaskImpl oldTask = duplicateTaskExactly(task);
-        final ExpectedTaskModification expected = ExpectedTaskModification.of(task);
-
-        final TaskState[] nonFinalEndStates =
-            Arrays.stream(END_STATES)
-                .filter(not(TaskState::isFinalState))
-                .toArray(TaskState[]::new);
-
-        if (!task.getState().in(nonFinalEndStates)) {
-          throw new InvalidTaskStateException(
-              oldTask.getId(), oldTask.getState(), nonFinalEndStates);
-        }
-
-        if (oldTask.getCallbackState() != null
-            && oldTask.getCallbackState() != CallbackState.NONE) {
-          throw new ReopenTaskWithCallbackException(oldTask.getId());
-        }
-
-        Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
-        reopenActionsOnTask(
-            task,
-            userId,
-            userLongName,
-            now,
-            TaskModifiedTimestamps.next(now, task.getModified()));
-        if (isUpdatedIfUnmodified(task, expected)) {
-          if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("Task '{}' reopened by user '{}'.", task.getId(), userId);
-          }
-
-          eventPublisher.publishing(() ->
-              new TaskReopenedEvent(
-                  IdGenerator.generateWithPrefix(IdGenerator.ID_PREFIX_TASK_HISTORY_EVENT),
-                  task,
-                  ObjectAttributeChangeDetector.determineChangesInAttributes(oldTask, task)));
-          return task;
-        }
-        TaskModifiedTimestamps.checkRetry(taskId, attempt, "reopen");
+      reopenActionsOnTask(task, userId, userLongName, Instant.now());
+      checkStateIsUpdated(
+          taskMapper.updateState(task, nonFinalEndStates, null), taskId, nonFinalEndStates);
+      if (LOGGER.isDebugEnabled()) {
+        LOGGER.debug("Task '{}' reopened by user '{}'.", task.getId(), userId);
       }
+
+      eventPublisher.publishing(() ->
+          new TaskReopenedEvent(
+              IdGenerator.generateWithPrefix(IdGenerator.ID_PREFIX_TASK_HISTORY_EVENT),
+              task,
+              ObjectAttributeChangeDetector.determineChangesInAttributes(oldTask, task)));
     } finally {
       kadaiEngine.returnConnection();
     }
+
+    return task;
   }
 
   @Override
@@ -1147,27 +1099,22 @@ public class TaskServiceImpl implements TaskService {
         return bulkLog;
       }
 
-      List<String> remainingTaskIds = taskIds.stream().distinct().toList();
-      for (int attempt = 1; !remainingTaskIds.isEmpty(); attempt++) {
-        List<TaskSummaryImpl> taskSummaries =
-            filterNotExistingTaskIds(remainingTaskIds, bulkLog)
-                .filter(
-                    addErrorToBulkLog(
-                        summary -> {
-                          if (summary.getState().isEndState()) {
-                            throw new InvalidTaskStateException(
-                                summary.getId(),
-                                summary.getState(),
-                                EnumUtil.allValuesExceptFor(END_STATES));
-                          }
-                        },
-                        bulkLog))
-                .toList();
+      Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
+      Stream<TaskSummaryImpl> filteredSummaries =
+          lockAndFilterNotExistingTaskIds(taskIds, bulkLog)
+              .filter(
+                  addErrorToBulkLog(
+                      summary -> {
+                        if (summary.getState().isEndState()) {
+                          throw new InvalidTaskStateException(
+                              summary.getId(),
+                              summary.getState(),
+                              EnumUtil.allValuesExceptFor(END_STATES));
+                        }
+                      },
+                      bulkLog));
 
-        remainingTaskIds =
-            selectTaskIdsToRetry(
-                updateTasksToBeTerminated(taskSummaries), attempt, bulkLog, "terminate");
-      }
+      updateTasksToBeTerminated(filteredSummaries, now);
 
       return bulkLog;
     } finally {
@@ -1202,11 +1149,7 @@ public class TaskServiceImpl implements TaskService {
       List<String> changedTasks = new ArrayList<>();
       if (!tasksWithPermissions.isEmpty()) {
         changedTasks = tasksWithPermissions.stream().map(TaskSummary::getId).toList();
-        taskMapper.updateTasks(
-            changedTasks,
-            updatedTask,
-            fieldSelector,
-            Instant.now().truncatedTo(ChronoUnit.MILLIS));
+        taskMapper.updateTasks(changedTasks, updatedTask, fieldSelector);
         if (LOGGER.isDebugEnabled()) {
           LOGGER.debug("updateTasks() updated the following tasks: {} ", changedTasks);
         }
@@ -1224,46 +1167,43 @@ public class TaskServiceImpl implements TaskService {
 
   @Override
   public Task cancelTask(String taskId)
-      throws TaskNotFoundException,
-          NotAuthorizedOnWorkbasketException,
-          InvalidTaskStateException,
-          ConcurrencyException {
+      throws TaskNotFoundException, NotAuthorizedOnWorkbasketException, InvalidTaskStateException {
+
+    TaskImpl cancelledTask;
+
     try {
       kadaiEngine.openConnection();
       if (taskId == null || taskId.isEmpty()) {
         throw new TaskNotFoundException(taskId);
       }
-      for (int attempt = 1; ; attempt++) {
-        TaskImpl cancelledTask = (TaskImpl) getTask(taskId);
-        final ExpectedTaskModification expected = ExpectedTaskModification.of(cancelledTask);
-        TaskState state = cancelledTask.getState();
-        if (state.isEndState()) {
-          throw new InvalidTaskStateException(
-              taskId, state, EnumUtil.allValuesExceptFor(END_STATES));
-        }
-
-        terminateCancelCommonActions(cancelledTask, CANCELLED);
-        cancelledTask =
-            (TaskImpl) taskEndstatePreprocessorManager.processTaskBeforeEndstate(cancelledTask);
-        if (isUpdatedIfUnmodified(cancelledTask, expected)) {
-          if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug(
-                "Task '{}' cancelled by user '{}'.",
-                cancelledTask.getId(),
-                kadaiEngine.getEngine().getCurrentUserContext().getUserId());
-          }
-          final TaskImpl finalCancelledTask = cancelledTask;
-          eventPublisher.publishing(() ->
-              new TaskCancelledEvent(
-                  IdGenerator.generateWithPrefix(IdGenerator.ID_PREFIX_TASK_HISTORY_EVENT),
-                  finalCancelledTask));
-          return cancelledTask;
-        }
-        TaskModifiedTimestamps.checkRetry(taskId, attempt, "cancel");
+      cancelledTask = (TaskImpl) getTask(taskId);
+      TaskState state = cancelledTask.getState();
+      final TaskState[] nonEndStates = EnumUtil.allValuesExceptFor(END_STATES);
+      if (state.isEndState()) {
+        throw new InvalidTaskStateException(taskId, state, nonEndStates);
       }
+
+      terminateCancelCommonActions(cancelledTask, CANCELLED);
+      cancelledTask =
+          (TaskImpl) taskEndstatePreprocessorManager.processTaskBeforeEndstate(cancelledTask);
+      checkStateIsUpdated(
+          taskMapper.updateState(cancelledTask, nonEndStates, null), taskId, nonEndStates);
+      if (LOGGER.isDebugEnabled()) {
+        LOGGER.debug(
+            "Task '{}' cancelled by user '{}'.",
+            cancelledTask.getId(),
+            kadaiEngine.getEngine().getCurrentUserContext().getUserId());
+      }
+      final TaskImpl finalCancelledTask = cancelledTask;
+      eventPublisher.publishing(() ->
+          new TaskCancelledEvent(
+              IdGenerator.generateWithPrefix(IdGenerator.ID_PREFIX_TASK_HISTORY_EVENT),
+              finalCancelledTask));
     } finally {
       kadaiEngine.returnConnection();
     }
+
+    return cancelledTask;
   }
 
   @Override
@@ -1354,36 +1294,15 @@ public class TaskServiceImpl implements TaskService {
 
     try {
       kadaiEngine.openConnection();
-      int updatedTasks = 0;
-      Collection<String> remainingTaskIds = taskIds;
-      for (int attempt = 1; !remainingTaskIds.isEmpty(); attempt++) {
-        Pair<List<MinimalTaskSummary>, BulkLog> existingAndAuthorizedTasks =
-            getMinimalTaskSummaries(remainingTaskIds);
-        bulkLog.addAllErrors(existingAndAuthorizedTasks.getRight());
-        Pair<List<MinimalTaskSummary>, BulkLog> tasksToUpdate =
-            filterOutTasksWhichAreInInvalidState(existingAndAuthorizedTasks.getLeft());
-        bulkLog.addAllErrors(tasksToUpdate.getRight());
+      Pair<List<MinimalTaskSummary>, BulkLog> existingAndAuthorizedTasks =
+          getMinimalTaskSummaries(taskIds);
+      bulkLog.addAllErrors(existingAndAuthorizedTasks.getRight());
+      Pair<List<String>, BulkLog> taskIdsToUpdate =
+          filterOutTasksWhichAreInInvalidState(existingAndAuthorizedTasks.getLeft());
+      bulkLog.addAllErrors(taskIdsToUpdate.getRight());
 
-        Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
-        Set<String> updatedTaskIds =
-            GuardedTaskBatchUpdate.execute(
-                kadaiEngine,
-                tasksToUpdate.getLeft(),
-                (mapper, task) ->
-                    mapper.updateOwnerIfUnmodified(
-                        owner,
-                        TaskModifiedTimestamps.next(now, task.getModified()),
-                        ExpectedTaskModification.of(task.getTaskId(), task.getModified())));
-        updatedTasks += updatedTaskIds.size();
-        remainingTaskIds =
-            selectTaskIdsToRetry(
-                tasksToUpdate.getLeft().stream()
-                    .map(MinimalTaskSummary::getTaskId)
-                    .filter(not(updatedTaskIds::contains))
-                    .toList(),
-                attempt,
-                bulkLog,
-                "set the owner of");
+      if (!taskIdsToUpdate.getLeft().isEmpty()) {
+        taskMapper.setOwnerOfTasks(owner, taskIdsToUpdate.getLeft(), Instant.now());
       }
 
       if (LOGGER.isDebugEnabled()) {
@@ -1391,7 +1310,7 @@ public class TaskServiceImpl implements TaskService {
             "Received the Request to set owner on {} tasks, actually modified tasks = {}"
                 + ", could not set owner on {} tasks.",
             taskIds.size(),
-            updatedTasks,
+            taskIdsToUpdate.getLeft().size(),
             bulkLog.getFailedIds().size());
       }
 
@@ -1428,47 +1347,45 @@ public class TaskServiceImpl implements TaskService {
       throws TaskNotFoundException,
           NotAuthorizedException,
           NotAuthorizedOnWorkbasketException,
-          InvalidTaskStateException,
-          ConcurrencyException {
+          InvalidTaskStateException {
 
     kadaiEngine.getEngine().checkRoleMembership(KadaiRole.ADMIN, KadaiRole.TASK_ADMIN);
+
+    TaskImpl terminatedTask;
 
     try {
       kadaiEngine.openConnection();
       if (taskId == null || taskId.isEmpty()) {
         throw new TaskNotFoundException(taskId);
       }
-      for (int attempt = 1; ; attempt++) {
-        TaskImpl terminatedTask = (TaskImpl) getTask(taskId);
-        final ExpectedTaskModification expected = ExpectedTaskModification.of(terminatedTask);
-        TaskState state = terminatedTask.getState();
-        if (state.isEndState()) {
-          throw new InvalidTaskStateException(
-              taskId, state, EnumUtil.allValuesExceptFor(END_STATES));
-        }
-
-        terminateCancelCommonActions(terminatedTask, TERMINATED);
-        terminatedTask =
-            (TaskImpl) taskEndstatePreprocessorManager.processTaskBeforeEndstate(terminatedTask);
-        if (isUpdatedIfUnmodified(terminatedTask, expected)) {
-          if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug(
-                "Task '{}' terminated by user '{}'.",
-                terminatedTask.getId(),
-                kadaiEngine.getEngine().getCurrentUserContext().getUserId());
-          }
-          final TaskImpl finalTerminatedTask = terminatedTask;
-          eventPublisher.publishing(() ->
-              new TaskTerminatedEvent(
-                  IdGenerator.generateWithPrefix(IdGenerator.ID_PREFIX_TASK_HISTORY_EVENT),
-                  finalTerminatedTask));
-          return terminatedTask;
-        }
-        TaskModifiedTimestamps.checkRetry(taskId, attempt, "terminate");
+      terminatedTask = (TaskImpl) getTask(taskId);
+      TaskState state = terminatedTask.getState();
+      final TaskState[] nonEndStates = EnumUtil.allValuesExceptFor(END_STATES);
+      if (state.isEndState()) {
+        throw new InvalidTaskStateException(taskId, state, nonEndStates);
       }
+
+      terminateCancelCommonActions(terminatedTask, TERMINATED);
+      terminatedTask =
+          (TaskImpl) taskEndstatePreprocessorManager.processTaskBeforeEndstate(terminatedTask);
+      checkStateIsUpdated(
+          taskMapper.updateState(terminatedTask, nonEndStates, null), taskId, nonEndStates);
+      if (LOGGER.isDebugEnabled()) {
+        LOGGER.debug(
+            "Task '{}' cancelled by user '{}'.",
+            terminatedTask.getId(),
+            kadaiEngine.getEngine().getCurrentUserContext().getUserId());
+      }
+      final TaskImpl finalTerminatedTask = terminatedTask;
+      eventPublisher.publishing(() ->
+          new TaskTerminatedEvent(
+              IdGenerator.generateWithPrefix(IdGenerator.ID_PREFIX_TASK_HISTORY_EVENT),
+              finalTerminatedTask));
+
     } finally {
       kadaiEngine.returnConnection();
     }
+    return terminatedTask;
   }
 
   public List<String> findTasksIdsAffectedByClassificationChange(String classificationId) {
@@ -1775,18 +1692,53 @@ public class TaskServiceImpl implements TaskService {
     };
   }
 
+  /**
+   * Returns the states from which a Task gets into the same state as from the given one if it is
+   * claimed, unclaimed or transferred.
+   *
+   * @param state the state of the Task
+   * @return the given state and its (un)claimed counterpart
+   */
+  static TaskState[] getStatesWithSameTargetState(TaskState state) {
+    return state.in(READY_FOR_REVIEW, IN_REVIEW)
+        ? new TaskState[] {READY_FOR_REVIEW, IN_REVIEW}
+        : new TaskState[] {READY, CLAIMED};
+  }
+
+  void checkStateIsUpdated(int updatedTasks, String taskId, TaskState... expectedStates)
+      throws TaskNotFoundException, NotAuthorizedOnWorkbasketException, InvalidTaskStateException {
+    // the UPDATE does not match if someone else changed the state after the Task had been read
+    if (updatedTasks == 0) {
+      throw new InvalidTaskStateException(taskId, getTask(taskId).getState(), expectedStates);
+    }
+  }
+
+  private void checkStateOfOwnedTaskIsUpdated(
+      int updatedTasks, String taskId, TaskState... expectedStates)
+      throws TaskNotFoundException,
+          NotAuthorizedOnWorkbasketException,
+          InvalidOwnerException,
+          InvalidTaskStateException {
+    // the state is still as expected, so someone else must have claimed the Task in the meantime
+    if (updatedTasks == 0 && getTask(taskId).getState().in(expectedStates)) {
+      throw new InvalidOwnerException(
+          kadaiEngine.getEngine().getCurrentUserContext().getUserId(), taskId);
+    }
+    checkStateIsUpdated(updatedTasks, taskId, expectedStates);
+  }
+
   private static void terminateCancelCommonActions(TaskImpl task, TaskState targetState) {
-    Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
-    task.setModified(TaskModifiedTimestamps.next(now, task.getModified()));
+    Instant now = Instant.now();
+    task.setModified(now);
     task.setCompleted(now);
     task.setState(targetState);
   }
 
   private static void claimActionsOnTask(
-      TaskSummaryImpl task, String userId, String userLongName, Instant now, Instant modified) {
+      TaskSummaryImpl task, String userId, String userLongName, Instant now) {
     task.setOwner(userId);
     task.setOwnerLongName(userLongName);
-    task.setModified(modified);
+    task.setModified(now);
     task.setClaimed(now);
     task.setRead(true);
     if (Set.of(READY_FOR_REVIEW, IN_REVIEW).contains(task.getState())) {
@@ -1797,12 +1749,12 @@ public class TaskServiceImpl implements TaskService {
   }
 
   private static void cancelClaimActionsOnTask(
-      TaskSummaryImpl task, Instant modified, boolean keepOwner) {
+      TaskSummaryImpl task, Instant now, boolean keepOwner) {
     if (!keepOwner) {
       task.setOwner(null);
       task.setOwnerLongName(null);
     }
-    task.setModified(modified);
+    task.setModified(now);
     task.setClaimed(null);
     task.setRead(true);
     if (task.getState() == IN_REVIEW) {
@@ -1813,10 +1765,10 @@ public class TaskServiceImpl implements TaskService {
   }
 
   private void reopenActionsOnTask(
-      TaskSummaryImpl task, String userId, String userLongName, Instant now, Instant modified) {
+      TaskSummaryImpl task, String userId, String userLongName, Instant now) {
     task.setOwner(userId);
     task.setOwnerLongName(userLongName);
-    task.setModified(modified);
+    task.setModified(now);
     task.setClaimed(now);
     task.setState(CLAIMED);
     task.setCompleted(null);
@@ -1827,10 +1779,9 @@ public class TaskServiceImpl implements TaskService {
     }
   }
 
-  private static void completeActionsOnTask(
-      TaskSummaryImpl task, String userId, Instant now, Instant modified) {
+  private static void completeActionsOnTask(TaskSummaryImpl task, String userId, Instant now) {
     task.setCompleted(now);
-    task.setModified(modified);
+    task.setModified(now);
     task.setState(TaskState.COMPLETED);
     task.setOwner(userId);
   }
@@ -1941,9 +1892,9 @@ public class TaskServiceImpl implements TaskService {
     return task.getClaimed() == null || !task.getState().isClaimedState();
   }
 
-  private Pair<List<MinimalTaskSummary>, BulkLog> filterOutTasksWhichAreInInvalidState(
+  private Pair<List<String>, BulkLog> filterOutTasksWhichAreInInvalidState(
       Collection<MinimalTaskSummary> minimalTaskSummaries) {
-    List<MinimalTaskSummary> filteredTasks = new ArrayList<>(minimalTaskSummaries.size());
+    List<String> filteredTasks = new ArrayList<>(minimalTaskSummaries.size());
     BulkLog bulkLog = new BulkLog();
 
     for (MinimalTaskSummary taskSummary : minimalTaskSummaries) {
@@ -1953,7 +1904,7 @@ public class TaskServiceImpl implements TaskService {
             new InvalidTaskStateException(
                 taskSummary.getTaskId(), taskSummary.getTaskState(), READY, READY_FOR_REVIEW));
       } else {
-        filteredTasks.add(taskSummary);
+        filteredTasks.add(taskSummary.getTaskId());
       }
     }
     return Pair.of(filteredTasks, bulkLog);
@@ -2001,26 +1952,42 @@ public class TaskServiceImpl implements TaskService {
       }
       BulkOperationResults<String, KadaiException> bulkLog = new BulkOperationResults<>();
 
-      String userId = kadaiEngine.getEngine().getCurrentUserContext().getUserId();
-      String userLongName = null;
-      if (forced && kadaiEngine.getEngine().getConfiguration().isAddAdditionalUserInfo()) {
-        User user = userMapper.findById(userId);
-        if (user != null) {
-          userLongName = user.getLongName();
+      Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
+      Stream<TaskSummaryImpl> filteredSummaries =
+          lockAndFilterNotExistingTaskIds(taskIds, bulkLog)
+              .filter(task -> task.getState() != TaskState.COMPLETED)
+              .filter(
+                  addErrorToBulkLog(TaskServiceImpl::checkIfTaskIsTerminatedOrCancelled, bulkLog));
+      if (!forced) {
+        filteredSummaries =
+            filteredSummaries.filter(
+                addErrorToBulkLog(this::checkPreconditionsForCompleteTask, bulkLog));
+      } else {
+        String userId = kadaiEngine.getEngine().getCurrentUserContext().getUserId();
+        String userLongName;
+        if (kadaiEngine.getEngine().getConfiguration().isAddAdditionalUserInfo()) {
+          User user = userMapper.findById(userId);
+          if (user != null) {
+            userLongName = user.getLongName();
+          } else {
+            userLongName = null;
+          }
+        } else {
+          userLongName = null;
         }
+        filteredSummaries =
+            filteredSummaries.filter(
+                addErrorToBulkLog(
+                    summary -> {
+                      if (taskIsNotClaimed(summary)) {
+                        checkPreconditionsForClaimTask(summary, true);
+                        claimActionsOnTask(summary, userId, userLongName, now);
+                      }
+                    },
+                    bulkLog));
       }
 
-      List<String> remainingTaskIds = taskIds.stream().distinct().toList();
-      for (int attempt = 1; !remainingTaskIds.isEmpty(); attempt++) {
-        List<TaskSummaryImpl> taskSummaries =
-            selectTasksToComplete(remainingTaskIds, forced, bulkLog);
-        remainingTaskIds =
-            selectTaskIdsToRetry(
-                updateTasksToBeCompleted(taskSummaries, forced, userId, userLongName),
-                attempt,
-                bulkLog,
-                "complete");
-      }
+      updateTasksToBeCompleted(filteredSummaries, now);
 
       return bulkLog;
     } finally {
@@ -2028,66 +1995,12 @@ public class TaskServiceImpl implements TaskService {
     }
   }
 
-  private List<TaskSummaryImpl> selectTasksToComplete(
-      List<String> taskIds, boolean forced, BulkOperationResults<String, KadaiException> bulkLog) {
-    Stream<TaskSummaryImpl> filteredSummaries =
-        filterNotExistingTaskIds(taskIds, bulkLog)
-            .filter(task -> task.getState() != TaskState.COMPLETED)
-            .filter(
-                addErrorToBulkLog(TaskServiceImpl::checkIfTaskIsTerminatedOrCancelled, bulkLog));
-    if (!forced) {
-      filteredSummaries =
-          filteredSummaries.filter(
-              addErrorToBulkLog(this::checkPreconditionsForCompleteTask, bulkLog));
-    } else {
-      filteredSummaries =
-          filteredSummaries.filter(
-              addErrorToBulkLog(
-                  summary -> {
-                    if (taskIsNotClaimed(summary)) {
-                      checkPreconditionsForClaimTask(summary, true);
-                    }
-                  },
-                  bulkLog));
-    }
-    return filteredSummaries.toList();
-  }
-
-  /**
-   * Determines which of the Tasks that have been modified concurrently during a bulk update are to
-   * be updated in another attempt. If the maximum number of attempts has been reached, a {@link
-   * ConcurrencyException} is added to the bulk log for each of them instead.
-   *
-   * @param concurrentlyModifiedTaskIds the ids of the Tasks which have not been updated, because
-   *     they have been modified concurrently
-   * @param attempt the number of the attempt which has just been made
-   * @param bulkLog the bulk log to add the errors to
-   * @param operation a description of the update for logging
-   * @return the ids of the Tasks to update in another attempt
-   */
-  static List<String> selectTaskIdsToRetry(
-      List<String> concurrentlyModifiedTaskIds,
-      int attempt,
-      BulkOperationResults<String, KadaiException> bulkLog,
-      String operation) {
-    if (concurrentlyModifiedTaskIds.isEmpty()) {
-      return concurrentlyModifiedTaskIds;
-    }
-    if (attempt >= TaskModifiedTimestamps.MAX_UPDATE_ATTEMPTS) {
-      concurrentlyModifiedTaskIds.forEach(
-          id -> bulkLog.addError(id, new ConcurrencyException(id)));
-      return List.of();
-    }
-    LOGGER.debug(
-        "Tasks {} were modified concurrently. Retrying to {} them.",
-        concurrentlyModifiedTaskIds,
-        operation);
-    return concurrentlyModifiedTaskIds;
-  }
-
-  private Stream<TaskSummaryImpl> filterNotExistingTaskIds(
+  private Stream<TaskSummaryImpl> lockAndFilterNotExistingTaskIds(
       List<String> taskIds, BulkOperationResults<String, KadaiException> bulkLog) {
 
+    if (!taskIds.isEmpty()) {
+      taskMapper.lockTasks(taskIds);
+    }
     Map<String, TaskSummaryImpl> taskSummaryMap =
         getTasksToChange(taskIds).stream()
             .collect(Collectors.toMap(TaskSummary::getId, TaskSummaryImpl.class::cast));
@@ -2106,16 +2019,15 @@ public class TaskServiceImpl implements TaskService {
 
   private void checkConcurrencyAndSetModified(TaskImpl newTaskImpl, TaskImpl oldTaskImpl)
       throws ConcurrencyException {
-    // Every write of MODIFIED moves it forward by at least 1ms (see TaskModifiedTimestamps). Thus,
-    // a Task modified after the caller read it has a different MODIFIED, even within the same
-    // millisecond. Modifications after oldTaskImpl was read are detected by the guarded UPDATE.
+    // TODO: not safe to rely only on different timestamps.
+    // With fast execution below 1ms there will be no concurrencyException
     if (oldTaskImpl.getModified() != null
             && !oldTaskImpl.getModified().equals(newTaskImpl.getModified())
         || !Objects.equals(oldTaskImpl.getClaimed(), newTaskImpl.getClaimed())
         || !Objects.equals(oldTaskImpl.getState(), newTaskImpl.getState())) {
       throw new ConcurrencyException(newTaskImpl.getId());
     }
-    newTaskImpl.setModified(TaskModifiedTimestamps.next(Instant.now(), oldTaskImpl.getModified()));
+    newTaskImpl.setModified(Instant.now());
   }
 
   private void verifyServerOwnedTaskFieldsUnchanged(
@@ -2153,116 +2065,86 @@ public class TaskServiceImpl implements TaskService {
       throws TaskNotFoundException,
           InvalidOwnerException,
           NotAuthorizedOnWorkbasketException,
-          InvalidTaskStateException,
-          ConcurrencyException {
+          InvalidTaskStateException {
+    TaskImpl task;
     try {
       kadaiEngine.openConnection();
-      for (int attempt = 1; ; attempt++) {
-        TaskImpl task = (TaskImpl) getTask(taskId);
-        final ExpectedTaskModification expected = ExpectedTaskModification.of(task);
+      task = (TaskImpl) getTask(taskId);
 
-        final TaskImpl oldTask = duplicateTaskExactly(task);
-        Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
+      final TaskImpl oldTask = duplicateTaskExactly(task);
+      Instant now = Instant.now();
 
-        checkPreconditionsForClaimTask(task, forceClaim);
+      checkPreconditionsForClaimTask(task, forceClaim);
 
-        String userId = kadaiEngine.getEngine().getCurrentUserContext().getUserId();
-        String userLongName = null;
-        if (kadaiEngine.getEngine().getConfiguration().isAddAdditionalUserInfo()) {
-          User user = userMapper.findById(userId);
-          if (user != null) {
-            userLongName = user.getLongName();
-          }
+      String userId = kadaiEngine.getEngine().getCurrentUserContext().getUserId();
+      String userLongName = null;
+      if (kadaiEngine.getEngine().getConfiguration().isAddAdditionalUserInfo()) {
+        User user = userMapper.findById(userId);
+        if (user != null) {
+          userLongName = user.getLongName();
         }
+      }
 
-        claimActionsOnTask(
-            task, userId, userLongName, now, TaskModifiedTimestamps.next(now, task.getModified()));
-        if (taskMapper.updateClaimIfUnmodified(task, expected) > 0) {
-          if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("Task '{}' claimed by user '{}'.", task.getId(), userId);
-          }
-          publishClaimedEvent(oldTask, task);
-          return task;
-        }
-        TaskModifiedTimestamps.checkRetry(taskId, attempt, "claim");
+      final TaskState[] expectedStates = getStatesWithSameTargetState(task.getState());
+      claimActionsOnTask(task, userId, userLongName, now);
+      checkStateOfOwnedTaskIsUpdated(
+          taskMapper.updateClaim(task, expectedStates, forceClaim ? null : userId),
+          taskId,
+          expectedStates);
+      if (LOGGER.isDebugEnabled()) {
+        LOGGER.debug("Task '{}' claimed by user '{}'.", task.getId(), userId);
+      }
+
+      if (Set.of(READY_FOR_REVIEW, IN_REVIEW).contains(task.getState())) {
+        eventPublisher.publishing(() ->
+            new TaskClaimedReviewEvent(
+                IdGenerator.generateWithPrefix(IdGenerator.ID_PREFIX_TASK_HISTORY_EVENT),
+                task,
+                ObjectAttributeChangeDetector.determineChangesInAttributes(oldTask, task)));
+      } else {
+        eventPublisher.publishing(() ->
+            new TaskClaimedEvent(
+                IdGenerator.generateWithPrefix(IdGenerator.ID_PREFIX_TASK_HISTORY_EVENT),
+                task,
+                ObjectAttributeChangeDetector.determineChangesInAttributes(oldTask, task)));
       }
     } finally {
       kadaiEngine.returnConnection();
     }
-  }
-
-  /**
-   * Updates all updatable columns of the given Task, if it has not been modified since it was
-   * read.
-   *
-   * @param task the Task to update
-   * @param expected the expected modification state of the Task, taken when it was read
-   * @return true, if the Task has been updated; false, if it was modified concurrently
-   */
-  private boolean isUpdatedIfUnmodified(TaskImpl task, ExpectedTaskModification expected) {
-    return taskMapper.updateIfUnmodified(
-            task,
-            expected,
-            expected.isPriorityChangedIn(task),
-            expected.isClassificationCategoryChangedIn(task))
-        > 0;
-  }
-
-  private void publishClaimedEvent(TaskImpl oldTask, TaskImpl task) {
-    if (Set.of(READY_FOR_REVIEW, IN_REVIEW).contains(task.getState())) {
-      eventPublisher.publishing(() ->
-          new TaskClaimedReviewEvent(
-              IdGenerator.generateWithPrefix(IdGenerator.ID_PREFIX_TASK_HISTORY_EVENT),
-              task,
-              ObjectAttributeChangeDetector.determineChangesInAttributes(oldTask, task)));
-    } else {
-      eventPublisher.publishing(() ->
-          new TaskClaimedEvent(
-              IdGenerator.generateWithPrefix(IdGenerator.ID_PREFIX_TASK_HISTORY_EVENT),
-              task,
-              ObjectAttributeChangeDetector.determineChangesInAttributes(oldTask, task)));
-    }
+    return task;
   }
 
   private Task requestReview(String taskId, String workbasketId, String ownerId, boolean force)
       throws TaskNotFoundException,
           InvalidTaskStateException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
     String userId = kadaiEngine.getEngine().getCurrentUserContext().getUserId();
     TaskImpl task;
     try {
       kadaiEngine.openConnection();
-      ExpectedTaskModification expected;
-      TaskImpl oldTask;
-      for (int attempt = 1; ; attempt++) {
-        task = (TaskImpl) getTask(taskId);
-        task = (TaskImpl) beforeRequestReviewManager.beforeRequestReview(task);
-        // the SPI may have modified the Task itself and returns it as stored then
-        expected = ExpectedTaskModification.of(task);
+      task = (TaskImpl) getTask(taskId);
+      task = (TaskImpl) beforeRequestReviewManager.beforeRequestReview(task);
 
-        oldTask = duplicateTaskExactly(task);
+      final TaskImpl oldTask = duplicateTaskExactly(task);
 
-        final TaskState[] allowedStates =
-            force ? EnumUtil.allValuesExceptFor(END_STATES) : CLAIMED_STATES;
-        if (task.getState().isEndState() || (!force && taskIsNotClaimed(task))) {
-          throw new InvalidTaskStateException(task.getId(), task.getState(), allowedStates);
-        }
-        if (!force && !task.getOwner().equals(userId)) {
-          throw new InvalidOwnerException(userId, task.getId());
-        }
-
-        task.setState(READY_FOR_REVIEW);
-        task.setOwner(ownerId);
-        task.setModified(TaskModifiedTimestamps.next(Instant.now(), expected.getModifiedFrom()));
-
-        if (taskMapper.updateStateAndOwnerIfUnmodified(task, expected) > 0) {
-          break;
-        }
-        TaskModifiedTimestamps.checkRetry(taskId, attempt, "request a review for");
+      final TaskState[] allowedStates =
+          force ? EnumUtil.allValuesExceptFor(END_STATES) : CLAIMED_STATES;
+      if (task.getState().isEndState() || (!force && taskIsNotClaimed(task))) {
+        throw new InvalidTaskStateException(task.getId(), task.getState(), allowedStates);
       }
-      final TaskImpl finalOldTask = oldTask;
+      if (!force && !task.getOwner().equals(userId)) {
+        throw new InvalidOwnerException(userId, task.getId());
+      }
+
+      task.setState(READY_FOR_REVIEW);
+      task.setOwner(ownerId);
+      task.setModified(Instant.now());
+
+      checkStateOfOwnedTaskIsUpdated(
+          taskMapper.requestReview(task, allowedStates, force ? null : userId),
+          taskId,
+          allowedStates);
       if (LOGGER.isDebugEnabled()) {
         LOGGER.debug("Requested review for Task '{}' by user '{}'.", task.getId(), userId);
       }
@@ -2272,8 +2154,7 @@ public class TaskServiceImpl implements TaskService {
           new TaskRequestReviewEvent(
               IdGenerator.generateWithPrefix(IdGenerator.ID_PREFIX_TASK_HISTORY_EVENT),
               eventTask,
-              ObjectAttributeChangeDetector.determineChangesInAttributes(
-                  finalOldTask, eventTask)));
+              ObjectAttributeChangeDetector.determineChangesInAttributes(oldTask, eventTask)));
 
       task = (TaskImpl) afterRequestReviewManager.afterRequestReview(task, workbasketId, ownerId);
     } finally {
@@ -2286,43 +2167,33 @@ public class TaskServiceImpl implements TaskService {
       throws InvalidTaskStateException,
           TaskNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
     String userId = kadaiEngine.getEngine().getCurrentUserContext().getUserId();
     TaskImpl task;
     try {
       kadaiEngine.openConnection();
-      ExpectedTaskModification expected;
-      TaskImpl oldTask;
-      for (int attempt = 1; ; attempt++) {
-        task = (TaskImpl) getTask(taskId);
-        task = (TaskImpl) beforeRequestChangesManager.beforeRequestChanges(task);
-        // the SPI may have modified the Task itself and returns it as stored then
-        expected = ExpectedTaskModification.of(task);
+      task = (TaskImpl) getTask(taskId);
+      task = (TaskImpl) beforeRequestChangesManager.beforeRequestChanges(task);
 
-        oldTask = duplicateTaskExactly(task);
+      final TaskImpl oldTask = duplicateTaskExactly(task);
 
-        if (force && task.getState().isEndState()) {
-          throw new InvalidTaskStateException(
-              task.getId(), task.getState(), EnumUtil.allValuesExceptFor(END_STATES));
-        }
-        if (!force && task.getState() != IN_REVIEW) {
-          throw new InvalidTaskStateException(task.getId(), task.getState(), IN_REVIEW);
-        }
-        if (!force && !task.getOwner().equals(userId)) {
-          throw new InvalidOwnerException(userId, task.getId());
-        }
-
-        task.setState(READY);
-        task.setOwner(ownerId);
-        task.setModified(TaskModifiedTimestamps.next(Instant.now(), expected.getModifiedFrom()));
-
-        if (taskMapper.updateStateAndOwnerIfUnmodified(task, expected) > 0) {
-          break;
-        }
-        TaskModifiedTimestamps.checkRetry(taskId, attempt, "request changes for");
+      final TaskState[] allowedStates =
+          force ? EnumUtil.allValuesExceptFor(END_STATES) : new TaskState[] {IN_REVIEW};
+      if (!task.getState().in(allowedStates)) {
+        throw new InvalidTaskStateException(task.getId(), task.getState(), allowedStates);
       }
-      final TaskImpl finalOldTask = oldTask;
+      if (!force && !task.getOwner().equals(userId)) {
+        throw new InvalidOwnerException(userId, task.getId());
+      }
+
+      task.setState(READY);
+      task.setOwner(ownerId);
+      task.setModified(Instant.now());
+
+      checkStateOfOwnedTaskIsUpdated(
+          taskMapper.requestChanges(task, allowedStates, force ? null : userId),
+          taskId,
+          allowedStates);
       if (LOGGER.isDebugEnabled()) {
         LOGGER.debug("Requested changes for Task '{}' by user '{}'.", task.getId(), userId);
       }
@@ -2332,8 +2203,7 @@ public class TaskServiceImpl implements TaskService {
           new TaskRequestChangesEvent(
               IdGenerator.generateWithPrefix(IdGenerator.ID_PREFIX_TASK_HISTORY_EVENT),
               eventTask,
-              ObjectAttributeChangeDetector.determineChangesInAttributes(
-                  finalOldTask, eventTask)));
+              ObjectAttributeChangeDetector.determineChangesInAttributes(oldTask, eventTask)));
 
       task = (TaskImpl) afterRequestChangesManager.afterRequestChanges(task, workbasketId, ownerId);
     } finally {
@@ -2387,99 +2257,95 @@ public class TaskServiceImpl implements TaskService {
       throws TaskNotFoundException,
           InvalidOwnerException,
           NotAuthorizedOnWorkbasketException,
-          InvalidTaskStateException,
-          ConcurrencyException {
+          InvalidTaskStateException {
     String userId = kadaiEngine.getEngine().getCurrentUserContext().getUserId();
+    TaskImpl task;
     try {
       kadaiEngine.openConnection();
-      for (int attempt = 1; ; attempt++) {
-        TaskImpl task = (TaskImpl) getTask(taskId);
-        final TaskImpl oldTask = duplicateTaskExactly(task);
-        final ExpectedTaskModification expected = ExpectedTaskModification.of(task);
+      task = (TaskImpl) getTask(taskId);
+      final TaskImpl oldTask = duplicateTaskExactly(task);
 
-        TaskState state = task.getState();
-        if (!checkEditTasksPerm(task)) {
-          throw new NotAuthorizedOnWorkbasketException(
-              kadaiEngine.getEngine().getCurrentUserContext().getUserId(),
-              task.getWorkbasketSummary().getId(),
-              WorkbasketPermission.EDITTASKS);
-        }
-        if (state.isEndState()) {
-          throw new InvalidTaskStateException(
-              taskId, state, EnumUtil.allValuesExceptFor(END_STATES));
-        }
-        if (state.isClaimedState() && !forceUnclaim && !userId.equals(task.getOwner())) {
-          throw new InvalidOwnerException(userId, taskId);
-        }
-        cancelClaimActionsOnTask(
-            task, TaskModifiedTimestamps.next(Instant.now(), task.getModified()), keepOwner);
-        if (taskMapper.updateClaimIfUnmodified(task, expected) > 0) {
-          if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("Task '{}' unclaimed by user '{}'.", task.getId(), userId);
-          }
-
-          eventPublisher.publishing(() ->
-              new TaskClaimCancelledEvent(
-                  IdGenerator.generateWithPrefix(IdGenerator.ID_PREFIX_TASK_HISTORY_EVENT),
-                  task,
-                  ObjectAttributeChangeDetector.determineChangesInAttributes(oldTask, task)));
-          return task;
-        }
-        TaskModifiedTimestamps.checkRetry(taskId, attempt, "cancel the claim of");
+      TaskState state = task.getState();
+      if (!checkEditTasksPerm(task)) {
+        throw new NotAuthorizedOnWorkbasketException(
+            kadaiEngine.getEngine().getCurrentUserContext().getUserId(),
+            task.getWorkbasketSummary().getId(),
+            WorkbasketPermission.EDITTASKS);
       }
+      if (state.isEndState()) {
+        throw new InvalidTaskStateException(taskId, state, EnumUtil.allValuesExceptFor(END_STATES));
+      }
+      if (state.isClaimedState() && !forceUnclaim && !userId.equals(task.getOwner())) {
+        throw new InvalidOwnerException(userId, taskId);
+      }
+      Instant now = Instant.now();
+      cancelClaimActionsOnTask(task, now, keepOwner);
+      final TaskState[] expectedStates = getStatesWithSameTargetState(state);
+      checkStateOfOwnedTaskIsUpdated(
+          taskMapper.updateClaim(task, expectedStates, forceUnclaim ? null : userId),
+          taskId,
+          expectedStates);
+      if (LOGGER.isDebugEnabled()) {
+        LOGGER.debug("Task '{}' unclaimed by user '{}'.", task.getId(), userId);
+      }
+
+      eventPublisher.publishing(() ->
+          new TaskClaimCancelledEvent(
+              IdGenerator.generateWithPrefix(IdGenerator.ID_PREFIX_TASK_HISTORY_EVENT),
+              task,
+              ObjectAttributeChangeDetector.determineChangesInAttributes(oldTask, task)));
     } finally {
       kadaiEngine.returnConnection();
     }
+    return task;
   }
 
   private Task completeTask(String taskId, boolean isForced)
       throws TaskNotFoundException,
           InvalidOwnerException,
           NotAuthorizedOnWorkbasketException,
-          InvalidTaskStateException,
-          ConcurrencyException {
+          InvalidTaskStateException {
     String userId = kadaiEngine.getEngine().getCurrentUserContext().getUserId();
+    TaskImpl task;
     try {
       kadaiEngine.openConnection();
-      for (int attempt = 1; ; attempt++) {
-        TaskImpl task = (TaskImpl) this.getTask(taskId);
-        if (reviewRequiredManager.reviewRequired(task)) {
-          return requestReview(taskId);
-        }
-
-        if (task.getState() == TaskState.COMPLETED) {
-          return task;
-        }
-
-        checkIfTaskIsTerminatedOrCancelled(task);
-
-        if (!isForced) {
-          checkPreconditionsForCompleteTask(task);
-        } else if (taskIsNotClaimed(task)) {
-          task = (TaskImpl) this.forceClaim(taskId);
-        }
-        final ExpectedTaskModification expected = ExpectedTaskModification.of(task);
-
-        Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
-        completeActionsOnTask(
-            task, userId, now, TaskModifiedTimestamps.next(now, task.getModified()));
-        task = (TaskImpl) taskEndstatePreprocessorManager.processTaskBeforeEndstate(task);
-        if (isUpdatedIfUnmodified(task, expected)) {
-          if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("Task '{}' completed by user '{}'.", task.getId(), userId);
-          }
-          final TaskImpl finalTask = task;
-          eventPublisher.publishing(() ->
-              new TaskCompletedEvent(
-                  IdGenerator.generateWithPrefix(IdGenerator.ID_PREFIX_TASK_HISTORY_EVENT),
-                  finalTask));
-          return task;
-        }
-        TaskModifiedTimestamps.checkRetry(taskId, attempt, "complete");
+      task = (TaskImpl) this.getTask(taskId);
+      if (reviewRequiredManager.reviewRequired(task)) {
+        return requestReview(taskId);
       }
+
+      if (task.getState() == TaskState.COMPLETED) {
+        return task;
+      }
+
+      checkIfTaskIsTerminatedOrCancelled(task);
+
+      if (!isForced) {
+        checkPreconditionsForCompleteTask(task);
+      } else if (taskIsNotClaimed(task)) {
+        task = (TaskImpl) this.forceClaim(taskId);
+      }
+
+      final TaskState[] expectedStates =
+          isForced ? EnumUtil.allValuesExceptFor(END_STATES) : CLAIMED_STATES;
+      final String expectedOwner = isForced ? null : task.getOwner();
+      Instant now = Instant.now();
+      completeActionsOnTask(task, userId, now);
+      task = (TaskImpl) taskEndstatePreprocessorManager.processTaskBeforeEndstate(task);
+      checkStateOfOwnedTaskIsUpdated(
+          taskMapper.updateState(task, expectedStates, expectedOwner), taskId, expectedStates);
+      if (LOGGER.isDebugEnabled()) {
+        LOGGER.debug("Task '{}' completed by user '{}'.", task.getId(), userId);
+      }
+      final TaskImpl finalTask = task;
+      eventPublisher.publishing(() ->
+          new TaskCompletedEvent(
+              IdGenerator.generateWithPrefix(IdGenerator.ID_PREFIX_TASK_HISTORY_EVENT), finalTask));
+
     } finally {
       kadaiEngine.returnConnection();
     }
+    return task;
   }
 
   private void deleteTask(String taskId, boolean forceDelete)
@@ -2736,99 +2602,58 @@ public class TaskServiceImpl implements TaskService {
     }
   }
 
-  /**
-   * Completes the given Tasks unless they have been modified since they were read. If forced, the
-   * Tasks which are not claimed are claimed by the current user as well.
-   *
-   * @param taskSummaries the Tasks to complete, as they were read
-   * @param forced whether the completion is forced
-   * @param userId the id of the user who completes the Tasks
-   * @param userLongName the long name of the user who completes the Tasks
-   * @return the ids of the Tasks which were modified concurrently and therefore not completed
-   */
-  private List<String> updateTasksToBeCompleted(
-      List<TaskSummaryImpl> taskSummaries, boolean forced, String userId, String userLongName) {
-    Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
-    List<GuardedCompletion> completions =
-        taskSummaries.stream()
+  private void updateTasksToBeCompleted(Stream<TaskSummaryImpl> taskSummaries, Instant now) {
+
+    List<TaskSummary> taskSummaryList =
+        taskSummaries
             .map(summary -> {
-              ExpectedTaskModification expected =
-                  ExpectedTaskModification.of(summary.getId(), summary.getModified());
-              Instant modified = TaskModifiedTimestamps.next(now, summary.getModified());
-              boolean claimed = forced && taskIsNotClaimed(summary);
-              if (claimed) {
-                claimActionsOnTask(summary, userId, userLongName, now, modified);
-              }
-              completeActionsOnTask(summary, userId, now, modified);
-              return new GuardedCompletion(summary, expected, claimed);
+              completeActionsOnTask(
+                  summary, kadaiEngine.getEngine().getCurrentUserContext().getUserId(), now);
+              return (TaskSummary) summary;
             })
             .toList();
 
-    Set<String> completedTaskIds =
-        GuardedTaskBatchUpdate.execute(
-            kadaiEngine,
-            completions,
-            (mapper, completion) ->
-                mapper.updateCompletionIfUnmodified(
-                    completion.task(), completion.claimed(), completion.expected()));
+    List<String> taskIds = taskSummaryList.stream().map(TaskSummary::getId).toList();
 
-    if (!completedTaskIds.isEmpty()) {
-      createTasksCompletedEvents(
-          taskSummaries.stream().filter(t -> completedTaskIds.contains(t.getId())).toList());
+    List<String> updateClaimedTaskIds =
+        taskSummaryList.stream()
+            .filter(summary -> now.equals(summary.getClaimed()))
+            .map(TaskSummary::getId)
+            .toList();
+
+    TaskSummary claimedReference =
+        taskSummaryList.stream()
+            .filter(summary -> updateClaimedTaskIds.contains(summary.getId()))
+            .findFirst()
+            .orElse(null);
+
+    if (!taskSummaryList.isEmpty()) {
+      taskMapper.updateCompleted(taskIds, taskSummaryList.get(0));
+      if (!updateClaimedTaskIds.isEmpty()) {
+        taskMapper.updateClaimed(updateClaimedTaskIds, claimedReference);
+      }
+      createTasksCompletedEvents(taskSummaryList);
     }
-    return taskSummaries.stream()
-        .map(TaskSummary::getId)
-        .filter(not(completedTaskIds::contains))
-        .toList();
   }
 
-  /**
-   * Terminates the given Tasks unless they have been modified since they were read.
-   *
-   * @param taskSummaries the Tasks to terminate, as they were read
-   * @return the ids of the Tasks which were modified concurrently and therefore not terminated
-   */
-  private List<String> updateTasksToBeTerminated(List<TaskSummaryImpl> taskSummaries) {
-    Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
-    List<Pair<TaskSummaryImpl, ExpectedTaskModification>> terminations =
-        taskSummaries.stream()
+  private void updateTasksToBeTerminated(Stream<TaskSummaryImpl> taskSummaries, Instant now) {
+    List<TaskSummary> taskSummaryList =
+        taskSummaries
             .map(summary -> {
-              final ExpectedTaskModification expected =
-                  ExpectedTaskModification.of(summary.getId(), summary.getModified());
-              summary.setModified(TaskModifiedTimestamps.next(now, summary.getModified()));
+              summary.setModified(now);
               summary.setCompleted(now);
               summary.setState(TERMINATED);
-              return Pair.of(summary, expected);
+              return (TaskSummary) summary;
             })
             .toList();
 
-    Set<String> terminatedTaskIds =
-        GuardedTaskBatchUpdate.execute(
-            kadaiEngine,
-            terminations,
-            (mapper, termination) ->
-                mapper.updateTerminationIfUnmodified(
-                    termination.getLeft(), termination.getRight()));
+    List<String> taskIds = taskSummaryList.stream().map(TaskSummary::getId).toList();
 
-    if (!terminatedTaskIds.isEmpty()) {
-      createTasksTerminatedEvents(
-          taskSummaries.stream().filter(t -> terminatedTaskIds.contains(t.getId())).toList());
+    if (!taskSummaryList.isEmpty()) {
+      taskMapper.updateTerminated(taskIds, taskSummaryList.get(0));
+      createTasksTerminatedEvents(taskSummaryList);
     }
-    return taskSummaries.stream()
-        .map(TaskSummary::getId)
-        .filter(not(terminatedTaskIds::contains))
-        .toList();
   }
-
-  /**
-   * The completion of a Task in bulk.
-   *
-   * @param task the completed Task
-   * @param expected the expected modification state of the Task, taken when it was read
-   * @param claimed whether the Task has been claimed by the completion
-   */
-  private record GuardedCompletion(
-      TaskSummaryImpl task, ExpectedTaskModification expected, boolean claimed) {}
 
   private void createTasksTerminatedEvents(List<? extends TaskSummary> taskSummaries) {
     eventPublisher.publishingAll(() ->

@@ -378,7 +378,7 @@ class CompleteTaskAccTest implements KadaiConfigurationModifier {
         .isAfterOrEqualTo(before)
         .isBeforeOrEqualTo(Instant.now())
         .isAfterOrEqualTo(claimedTask.getCreated())
-        .isBeforeOrEqualTo(claimedTask.getModified());
+        .isEqualTo(claimedTask.getModified());
   }
 
   @WithAccessId(user = "user-1-1")
@@ -399,7 +399,7 @@ class CompleteTaskAccTest implements KadaiConfigurationModifier {
         .isAfterOrEqualTo(before)
         .isBeforeOrEqualTo(Instant.now())
         .isAfterOrEqualTo(claimedTask.getCreated())
-        .isBeforeOrEqualTo(claimedTask.getModified());
+        .isEqualTo(claimedTask.getModified());
   }
 
   @WithAccessId(user = "user-1-1")
@@ -839,7 +839,7 @@ class CompleteTaskAccTest implements KadaiConfigurationModifier {
     assertThat(completedTask.getOwner()).isEqualTo(currentUserContext.getUserId());
     assertThat(completedTask.getCompleted())
         .isNotNull()
-        .isBeforeOrEqualTo(completedTask.getModified())
+        .isEqualTo(completedTask.getModified())
         .isNotEqualTo(completedTask.getCreated())
         .isAfterOrEqualTo(before);
   }

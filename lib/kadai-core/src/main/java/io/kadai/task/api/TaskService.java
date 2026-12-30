@@ -187,15 +187,12 @@ public interface TaskService {
    * @throws InvalidOwnerException if the {@linkplain Task} with taskId is claimed by some else
    * @throws NotAuthorizedOnWorkbasketException if the current user has no {@linkplain
    *     WorkbasketPermission#READ} for the {@linkplain Workbasket} the {@linkplain Task} is in
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to claim it
    */
   Task claim(String taskId)
       throws TaskNotFoundException,
           InvalidOwnerException,
           NotAuthorizedOnWorkbasketException,
-          InvalidTaskStateException,
-          ConcurrencyException;
+          InvalidTaskStateException;
 
   /**
    * Claim an existing {@linkplain Task} for the current user even if it is already claimed by
@@ -209,15 +206,12 @@ public interface TaskService {
    * @throws InvalidOwnerException cannot be thrown
    * @throws NotAuthorizedOnWorkbasketException if the current user has no {@linkplain
    *     WorkbasketPermission#READ} for the {@linkplain Workbasket} the {@linkplain Task} is in
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to claim it
    */
   Task forceClaim(String taskId)
       throws TaskNotFoundException,
           InvalidOwnerException,
           NotAuthorizedOnWorkbasketException,
-          InvalidTaskStateException,
-          ConcurrencyException;
+          InvalidTaskStateException;
 
   /**
    * Selects and claims the first {@linkplain Task} which is returned by the {@linkplain TaskQuery}.
@@ -245,15 +239,12 @@ public interface TaskService {
    * @throws InvalidOwnerException if the {@linkplain Task} is claimed by another user
    * @throws NotAuthorizedOnWorkbasketException if the current user has no {@linkplain
    *     WorkbasketPermission#READ} for the {@linkplain Workbasket} the {@linkplain Task} is in
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to cancel its claim
    */
   Task cancelClaim(String taskId)
       throws TaskNotFoundException,
           InvalidOwnerException,
           NotAuthorizedOnWorkbasketException,
-          InvalidTaskStateException,
-          ConcurrencyException;
+          InvalidTaskStateException;
 
   /**
    * Cancel the claim of an existing {@linkplain Task} if it was claimed by the current user before.
@@ -269,15 +260,12 @@ public interface TaskService {
    * @throws InvalidOwnerException if the {@linkplain Task} is claimed by another user
    * @throws NotAuthorizedOnWorkbasketException if the current user has no {@linkplain
    *     WorkbasketPermission#READ} for the {@linkplain Workbasket} the {@linkplain Task} is in
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to cancel its claim
    */
   Task cancelClaim(String taskId, boolean keepOwner)
       throws TaskNotFoundException,
           InvalidOwnerException,
           NotAuthorizedOnWorkbasketException,
-          InvalidTaskStateException,
-          ConcurrencyException;
+          InvalidTaskStateException;
 
   /**
    * Cancel the claim of an existing {@linkplain Task} even if it was claimed by another user.
@@ -292,14 +280,9 @@ public interface TaskService {
    *     TaskState#END_STATES}
    * @throws NotAuthorizedOnWorkbasketException if the current user has no {@linkplain
    *     WorkbasketPermission#READ} for the {@linkplain Workbasket} the {@linkplain Task} is in
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to cancel its claim
    */
   Task forceCancelClaim(String taskId, boolean keepOwner)
-      throws TaskNotFoundException,
-          NotAuthorizedOnWorkbasketException,
-          InvalidTaskStateException,
-          ConcurrencyException;
+      throws TaskNotFoundException, NotAuthorizedOnWorkbasketException, InvalidTaskStateException;
 
   /**
    * Cancel the claim of an existing {@linkplain Task} even if it was claimed by another user.
@@ -312,14 +295,9 @@ public interface TaskService {
    *     TaskState#END_STATES}
    * @throws NotAuthorizedOnWorkbasketException if the current user has no {@linkplain
    *     WorkbasketPermission#READ} for the {@linkplain Workbasket} the {@linkplain Task} is in
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to cancel its claim
    */
   Task forceCancelClaim(String taskId)
-      throws TaskNotFoundException,
-          NotAuthorizedOnWorkbasketException,
-          InvalidTaskStateException,
-          ConcurrencyException;
+      throws TaskNotFoundException, NotAuthorizedOnWorkbasketException, InvalidTaskStateException;
 
   /**
    * Request review for an existing {@linkplain Task} that is in {@linkplain TaskState#CLAIMED}.
@@ -332,15 +310,12 @@ public interface TaskService {
    * @throws InvalidOwnerException if the {@linkplain Task} is claimed by another user
    * @throws NotAuthorizedOnWorkbasketException if the current user has no {@linkplain
    *     WorkbasketPermission#READ} for the {@linkplain Workbasket} the {@linkplain Task} is in
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to request a review for it
    */
   Task requestReview(String taskId)
       throws InvalidTaskStateException,
           TaskNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException;
+          NotAuthorizedOnWorkbasketException;
 
   /**
    * Request review for an existing {@linkplain Task} that is in {@linkplain TaskState#CLAIMED},
@@ -359,15 +334,12 @@ public interface TaskService {
    * @throws InvalidOwnerException if the {@linkplain Task} is claimed by another user
    * @throws NotAuthorizedOnWorkbasketException if the current user has no {@linkplain
    *     WorkbasketPermission#READ} for the {@linkplain Workbasket} the {@linkplain Task} is in
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to request a review for it
    */
   Task requestReviewWithWorkbasketId(String taskId, String workbasketId, String ownerId)
       throws InvalidTaskStateException,
           TaskNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException;
+          NotAuthorizedOnWorkbasketException;
 
   /**
    * Request review for an existing {@linkplain Task} that is in {@linkplain TaskState#CLAIMED},
@@ -389,8 +361,6 @@ public interface TaskService {
    * @throws InvalidOwnerException if the {@linkplain Task} is claimed by another user
    * @throws NotAuthorizedOnWorkbasketException if the current user has no {@linkplain
    *     WorkbasketPermission#READ} for the {@linkplain Workbasket} the {@linkplain Task} is in
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to request a review for it
    */
   Task requestReviewWithWorkbasketKeyAndDomain(
       String taskId, String workbasketKey, String domain, String ownerId)
@@ -398,8 +368,7 @@ public interface TaskService {
           TaskNotFoundException,
           WorkbasketNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException;
+          NotAuthorizedOnWorkbasketException;
 
   /**
    * Request review for an existing {@linkplain Task} even if the current user is not the
@@ -413,15 +382,12 @@ public interface TaskService {
    * @throws InvalidOwnerException cannot be thrown
    * @throws NotAuthorizedOnWorkbasketException if the current user has no {@linkplain
    *     WorkbasketPermission#READ} for the {@linkplain Workbasket} the {@linkplain Task} is in
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to request a review for it
    */
   Task forceRequestReview(String taskId)
       throws InvalidTaskStateException,
           TaskNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException;
+          NotAuthorizedOnWorkbasketException;
 
   /**
    * Force request review for an existing {@linkplain Task}, specifying a target {@linkplain
@@ -442,15 +408,12 @@ public interface TaskService {
    * @throws InvalidOwnerException cannot be thrown
    * @throws NotAuthorizedOnWorkbasketException if the current user has no {@linkplain
    *     WorkbasketPermission#READ} for the {@linkplain Workbasket} the {@linkplain Task} is in
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to request a review for it
    */
   Task forceRequestReviewWithWorkbasketId(String taskId, String workbasketId, String ownerId)
       throws InvalidTaskStateException,
           TaskNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException;
+          NotAuthorizedOnWorkbasketException;
 
   /**
    * Force request review for an existing {@linkplain Task}, specifying a target {@linkplain
@@ -473,8 +436,6 @@ public interface TaskService {
    * @throws InvalidOwnerException cannot be thrown
    * @throws NotAuthorizedOnWorkbasketException if the current user has no {@linkplain
    *     WorkbasketPermission#READ} for the {@linkplain Workbasket} the {@linkplain Task} is in
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to request a review for it
    */
   Task forceRequestReviewWithWorkbasketKeyAndDomain(
       String taskId, String workbasketKey, String domain, String ownerId)
@@ -482,8 +443,7 @@ public interface TaskService {
           TaskNotFoundException,
           WorkbasketNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException;
+          NotAuthorizedOnWorkbasketException;
 
   /**
    * Request changes for an existing {@linkplain Task} that is in {@linkplain TaskState#IN_REVIEW}.
@@ -498,15 +458,12 @@ public interface TaskService {
    * @throws InvalidOwnerException if the {@linkplain Task} is claimed by another user
    * @throws NotAuthorizedOnWorkbasketException if the current user has no {@linkplain
    *     WorkbasketPermission#READ} for the {@linkplain Workbasket} the {@linkplain Task} is in
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to request changes for it
    */
   Task requestChanges(String taskId)
       throws InvalidTaskStateException,
           TaskNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException;
+          NotAuthorizedOnWorkbasketException;
 
   /**
    * Request changes for an existing {@linkplain Task} that is in {@linkplain TaskState#IN_REVIEW},
@@ -526,15 +483,12 @@ public interface TaskService {
    * @throws InvalidOwnerException if the {@linkplain Task} is claimed by another user
    * @throws NotAuthorizedOnWorkbasketException if the current user has no {@linkplain
    *     WorkbasketPermission#READ} for the {@linkplain Workbasket} the {@linkplain Task} is in
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to request changes for it
    */
   Task requestChangesWithWorkbasketId(String taskId, String workbasketId, String ownerId)
       throws InvalidTaskStateException,
           TaskNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException;
+          NotAuthorizedOnWorkbasketException;
 
   /**
    * Request changes for an existing {@linkplain Task} that is in {@linkplain TaskState#IN_REVIEW},
@@ -557,8 +511,6 @@ public interface TaskService {
    * @throws InvalidOwnerException if the {@linkplain Task} is claimed by another user
    * @throws NotAuthorizedOnWorkbasketException if the current user has no {@linkplain
    *     WorkbasketPermission#READ} for the {@linkplain Workbasket} the {@linkplain Task} is in
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to request changes for it
    */
   Task requestChangesWithWorkbasketKeyAndDomain(
       String taskId, String workbasketKey, String domain, String ownerId)
@@ -566,8 +518,7 @@ public interface TaskService {
           TaskNotFoundException,
           WorkbasketNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException;
+          NotAuthorizedOnWorkbasketException;
 
   /**
    * Request changes for an existing {@linkplain Task} even if the current user is not the
@@ -583,15 +534,12 @@ public interface TaskService {
    * @throws InvalidOwnerException cannot be thrown
    * @throws NotAuthorizedOnWorkbasketException if the current user has no {@linkplain
    *     WorkbasketPermission#READ} for the {@linkplain Workbasket} the {@linkplain Task} is in
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to request changes for it
    */
   Task forceRequestChanges(String taskId)
       throws InvalidTaskStateException,
           TaskNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException;
+          NotAuthorizedOnWorkbasketException;
 
   /**
    * Force request changes for an existing {@linkplain Task}, specifying a target {@linkplain
@@ -613,15 +561,12 @@ public interface TaskService {
    * @throws InvalidOwnerException cannot be thrown
    * @throws NotAuthorizedOnWorkbasketException if the current user has no {@linkplain
    *     WorkbasketPermission#READ} for the {@linkplain Workbasket} the {@linkplain Task} is in
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to request changes for it
    */
   Task forceRequestChangesWithWorkbasketId(String taskId, String workbasketId, String ownerId)
       throws InvalidTaskStateException,
           TaskNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException;
+          NotAuthorizedOnWorkbasketException;
 
   /**
    * Force request changes for an existing {@linkplain Task}, specifying a target {@linkplain
@@ -645,8 +590,6 @@ public interface TaskService {
    * @throws InvalidOwnerException cannot be thrown
    * @throws NotAuthorizedOnWorkbasketException if the current user has no {@linkplain
    *     WorkbasketPermission#READ} for the {@linkplain Workbasket} the {@linkplain Task} is in
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to request changes for it
    */
   Task forceRequestChangesWithWorkbasketKeyAndDomain(
       String taskId, String workbasketKey, String domain, String ownerId)
@@ -654,8 +597,7 @@ public interface TaskService {
           TaskNotFoundException,
           WorkbasketNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException;
+          NotAuthorizedOnWorkbasketException;
 
   /**
    * Complete a claimed {@linkplain Task} as {@linkplain Task#getOwner() owner} or {@linkplain
@@ -674,15 +616,12 @@ public interface TaskService {
    *     the {@linkplain Task} or {@linkplain KadaiRole#ADMIN}
    * @throws NotAuthorizedOnWorkbasketException if the current user has no {@linkplain
    *     WorkbasketPermission#READ} for the {@linkplain Workbasket} the {@linkplain Task} is in
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to complete it
    */
   Task completeTask(String taskId)
       throws TaskNotFoundException,
           InvalidOwnerException,
           NotAuthorizedOnWorkbasketException,
-          InvalidTaskStateException,
-          ConcurrencyException;
+          InvalidTaskStateException;
 
   /**
    * Completes a {@linkplain Task} and updates {@linkplain Task#getState() state} and timestamps in
@@ -701,15 +640,12 @@ public interface TaskService {
    *     the {@linkplain Task} or {@linkplain KadaiRole#ADMIN}
    * @throws NotAuthorizedOnWorkbasketException if the current user has no {@linkplain
    *     WorkbasketPermission#READ} for the {@linkplain Workbasket} the {@linkplain Task} is in
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to complete it
    */
   Task forceCompleteTask(String taskId)
       throws TaskNotFoundException,
           InvalidOwnerException,
           NotAuthorizedOnWorkbasketException,
-          InvalidTaskStateException,
-          ConcurrencyException;
+          InvalidTaskStateException;
 
   /**
    * Completes a List of {@linkplain Task Tasks}.
@@ -753,14 +689,9 @@ public interface TaskService {
    *     TaskState#READY} or {@linkplain TaskState#CLAIMED}
    * @throws NotAuthorizedOnWorkbasketException if the current user has no {@linkplain
    *     WorkbasketPermission#READ} for the {@linkplain Workbasket} the {@linkplain Task} is in
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to cancel it
    */
   Task cancelTask(String taskId)
-      throws TaskNotFoundException,
-          NotAuthorizedOnWorkbasketException,
-          InvalidTaskStateException,
-          ConcurrencyException;
+      throws TaskNotFoundException, NotAuthorizedOnWorkbasketException, InvalidTaskStateException;
 
   /**
    * Terminates a {@linkplain Task}. Termination is an administrative action to complete a
@@ -777,15 +708,12 @@ public interface TaskService {
    *     or {@linkplain KadaiRole#TASK_ADMIN}
    * @throws NotAuthorizedOnWorkbasketException If the current user doesn't have the correct
    *     permission
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to terminate it
    */
   Task terminateTask(String taskId)
       throws TaskNotFoundException,
           NotAuthorizedException,
           NotAuthorizedOnWorkbasketException,
-          InvalidTaskStateException,
-          ConcurrencyException;
+          InvalidTaskStateException;
 
   /**
    * Force terminates each existing {@linkplain Task} in the given List, independent of the
@@ -826,8 +754,7 @@ public interface TaskService {
           WorkbasketNotFoundException,
           NotAuthorizedOnWorkbasketException,
           InvalidTaskStateException,
-          TransferCheckException,
-          ConcurrencyException {
+          TransferCheckException {
     return transfer(taskId, destinationWorkbasketId, true);
   }
 
@@ -853,16 +780,13 @@ public interface TaskService {
    *     TaskState#END_STATES}
    * @throws TransferCheckException if a {@linkplain
    *     io.kadai.spi.task.api.BeforeTransferTaskProvider} denies the transfer
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to transfer it
    */
   Task transfer(String taskId, String destinationWorkbasketId, boolean setTransferFlag)
       throws TaskNotFoundException,
           WorkbasketNotFoundException,
           NotAuthorizedOnWorkbasketException,
           InvalidTaskStateException,
-          TransferCheckException,
-          ConcurrencyException;
+          TransferCheckException;
 
   /**
    * Transfers a {@linkplain Task} to another {@linkplain Workbasket} while always setting
@@ -883,8 +807,7 @@ public interface TaskService {
           WorkbasketNotFoundException,
           NotAuthorizedOnWorkbasketException,
           InvalidTaskStateException,
-          TransferCheckException,
-          ConcurrencyException {
+          TransferCheckException {
     return transfer(taskId, workbasketKey, domain, true);
   }
 
@@ -912,16 +835,13 @@ public interface TaskService {
    *     TaskState#END_STATES}
    * @throws TransferCheckException if a {@link io.kadai.spi.task.api.BeforeTransferTaskProvider
    *     BeforeTransferTaskProvider} denies the transfer
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to transfer it
    */
   Task transfer(String taskId, String workbasketKey, String domain, boolean setTransferFlag)
       throws TaskNotFoundException,
           WorkbasketNotFoundException,
           NotAuthorizedOnWorkbasketException,
           InvalidTaskStateException,
-          TransferCheckException,
-          ConcurrencyException;
+          TransferCheckException;
 
   /**
    * Transfers a {@linkplain Task} to another {@linkplain Workbasket} and sets the owner of the
@@ -942,8 +862,7 @@ public interface TaskService {
           WorkbasketNotFoundException,
           NotAuthorizedOnWorkbasketException,
           InvalidTaskStateException,
-          TransferCheckException,
-          ConcurrencyException {
+          TransferCheckException {
     return transferWithOwner(taskId, destinationWorkbasketId, owner, true);
   }
 
@@ -971,8 +890,6 @@ public interface TaskService {
    *     TaskState#END_STATES}
    * @throws TransferCheckException if a {@link io.kadai.spi.task.api.BeforeTransferTaskProvider
    *     BeforeTransferTaskProvider} denies the transfer
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to transfer it
    */
   Task transferWithOwner(
       String taskId, String destinationWorkbasketId, String owner, boolean setTransferFlag)
@@ -980,8 +897,7 @@ public interface TaskService {
           WorkbasketNotFoundException,
           NotAuthorizedOnWorkbasketException,
           InvalidTaskStateException,
-          TransferCheckException,
-          ConcurrencyException;
+          TransferCheckException;
 
   /**
    * Transfers a {@linkplain Task} to another {@linkplain Workbasket} and sets the owner of the
@@ -1004,8 +920,7 @@ public interface TaskService {
           WorkbasketNotFoundException,
           NotAuthorizedOnWorkbasketException,
           InvalidTaskStateException,
-          TransferCheckException,
-          ConcurrencyException {
+          TransferCheckException {
     return transferWithOwner(taskId, workbasketKey, domain, owner, true);
   }
 
@@ -1035,8 +950,6 @@ public interface TaskService {
    *     TaskState#END_STATES}
    * @throws TransferCheckException if a {@link io.kadai.spi.task.api.BeforeTransferTaskProvider
    *     BeforeTransferTaskProvider} denies the transfer
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to transfer it
    */
   Task transferWithOwner(
       String taskId, String workbasketKey, String domain, String owner, boolean setTransferFlag)
@@ -1044,8 +957,7 @@ public interface TaskService {
           WorkbasketNotFoundException,
           NotAuthorizedOnWorkbasketException,
           InvalidTaskStateException,
-          TransferCheckException,
-          ConcurrencyException;
+          TransferCheckException;
 
   /**
    * Transfers a List of {@linkplain Task Tasks} to another {@linkplain Workbasket} while always
@@ -1073,12 +985,6 @@ public interface TaskService {
    * Task#isTransferred() isTransferred} if setTransferFlag is true. Exceptions will be thrown if
    * the caller got no {@linkplain WorkbasketPermission} on the target or if the target {@linkplain
    * Workbasket} doesn't exist. Other Exceptions will be stored and returned in the end.
-   *
-   * <p>If a {@linkplain io.kadai.spi.task.api.BeforeTransferTaskProvider
-   * BeforeTransferTaskProvider} denies the transfer of any of the {@linkplain Task Tasks}, none of
-   * them is transferred. {@linkplain Task Tasks} which are modified concurrently are checked and
-   * transferred again, see {@linkplain
-   * io.kadai.spi.task.api.BeforeTransferTaskProvider#checkTransferAllowed}.
    *
    * @param destinationWorkbasketId {@linkplain Workbasket#getId() id} of the target {@linkplain
    *     Workbasket}
@@ -1124,12 +1030,6 @@ public interface TaskService {
    * Task#isTransferred() isTransferred} if setTransferFlag is true. Exceptions will be thrown if
    * the caller got no {@linkplain WorkbasketPermission} on the target {@linkplain Workbasket} or if
    * it doesn't exist. Other Exceptions will be stored and returned in the end.
-   *
-   * <p>If a {@linkplain io.kadai.spi.task.api.BeforeTransferTaskProvider
-   * BeforeTransferTaskProvider} denies the transfer of any of the {@linkplain Task Tasks}, none of
-   * them is transferred. {@linkplain Task Tasks} which are modified concurrently are checked and
-   * transferred again, see {@linkplain
-   * io.kadai.spi.task.api.BeforeTransferTaskProvider#checkTransferAllowed}.
    *
    * @param destinationWorkbasketKey target {@linkplain Workbasket#getKey() key}
    * @param destinationWorkbasketDomain target {@linkplain Workbasket#getDomain() domain}
@@ -1181,12 +1081,6 @@ public interface TaskService {
    * Task#isTransferred() isTransferred} if setTransferFlag is true. Exceptions will be thrown if
    * the caller got no {@linkplain WorkbasketPermission} on the target or if the target {@linkplain
    * Workbasket} doesn't exist. Other Exceptions will be stored and returned in the end.
-   *
-   * <p>If a {@linkplain io.kadai.spi.task.api.BeforeTransferTaskProvider
-   * BeforeTransferTaskProvider} denies the transfer of any of the {@linkplain Task Tasks}, none of
-   * them is transferred. {@linkplain Task Tasks} which are modified concurrently are checked and
-   * transferred again, see {@linkplain
-   * io.kadai.spi.task.api.BeforeTransferTaskProvider#checkTransferAllowed}.
    *
    * @param destinationWorkbasketId {@linkplain Workbasket#getId() id} of the target {@linkplain
    *     Workbasket}
@@ -1240,12 +1134,6 @@ public interface TaskService {
    * Task#isTransferred() isTransferred} if setTransferFlag is true. Exceptions will be thrown if
    * the caller got no {@linkplain WorkbasketPermission} on the target {@linkplain Workbasket} or if
    * it doesn't exist. Other Exceptions will be stored and returned in the end.
-   *
-   * <p>If a {@linkplain io.kadai.spi.task.api.BeforeTransferTaskProvider
-   * BeforeTransferTaskProvider} denies the transfer of any of the {@linkplain Task Tasks}, none of
-   * them is transferred. {@linkplain Task Tasks} which are modified concurrently are checked and
-   * transferred again, see {@linkplain
-   * io.kadai.spi.task.api.BeforeTransferTaskProvider#checkTransferAllowed}.
    *
    * @param destinationWorkbasketKey target {@linkplain Workbasket#getKey() key}
    * @param destinationWorkbasketDomain target {@linkplain Workbasket#getDomain() domain}
@@ -1719,15 +1607,12 @@ public interface TaskService {
    * @throws InvalidTaskStateException If the {@linkplain Task#getState() state} of the referenced
    *     {@linkplain Task} isn't one of the non-final end states
    * @throws ReopenTaskWithCallbackException if the {@linkplain Task} has a callback registered
-   * @throws ConcurrencyException if the {@linkplain Task} was modified concurrently on every
-   *     attempt to reopen it
    */
   Task reopen(String taskId)
       throws TaskNotFoundException,
           NotAuthorizedOnWorkbasketException,
           InvalidTaskStateException,
-          ReopenTaskWithCallbackException,
-          ConcurrencyException;
+          ReopenTaskWithCallbackException;
 
   // endregion
 

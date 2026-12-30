@@ -22,6 +22,7 @@ import io.kadai.common.internal.persistence.InstantTypeHandler;
 import io.kadai.common.internal.persistence.MapTypeHandler;
 import io.kadai.common.internal.util.Pair;
 import io.kadai.task.api.CallbackState;
+import io.kadai.task.api.TaskState;
 import io.kadai.task.api.models.TaskSummary;
 import io.kadai.task.internal.models.MinimalTaskSummary;
 import io.kadai.task.internal.models.TaskImpl;
@@ -29,9 +30,11 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Options;
+import org.apache.ibatis.annotations.Options.FlushCachePolicy;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Result;
 import org.apache.ibatis.annotations.Select;
@@ -40,6 +43,30 @@ import org.apache.ibatis.annotations.Update;
 /** This class is the mybatis mapping of task. */
 @SuppressWarnings("checkstyle:LineLength")
 public interface TaskMapper {
+
+  /** Writes all columns which can be changed, except for the Workbasket: only a transfer does. */
+  String UPDATE_TASK =
+      "UPDATE TASK SET CLAIMED = #{task.claimed}, COMPLETED = #{task.completed}, MODIFIED = #{task.modified}, PLANNED = #{task.planned}, RECEIVED = #{task.received}, DUE = #{task.due}, NAME = #{task.name}, DESCRIPTION = #{task.description}, NOTE = #{task.note}, "
+          + " PRIORITY = #{task.priority}, MANUAL_PRIORITY = #{task.manualPriority}, STATE = #{task.state}, CLASSIFICATION_CATEGORY = #{task.classificationSummary.category}, CLASSIFICATION_KEY = #{task.classificationSummary.key}, CLASSIFICATION_ID = #{task.classificationSummary.id}, "
+          + "BUSINESS_PROCESS_ID = #{task.businessProcessId}, PARENT_BUSINESS_PROCESS_ID = #{task.parentBusinessProcessId}, OWNER = #{task.owner}, POR_COMPANY = #{task.primaryObjRef.company}, POR_SYSTEM = #{task.primaryObjRef.system}, "
+          + "POR_INSTANCE = #{task.primaryObjRef.systemInstance}, POR_TYPE = #{task.primaryObjRef.type}, POR_VALUE = #{task.primaryObjRef.value}, IS_READ = #{task.isRead}, IS_TRANSFERRED = #{task.isTransferred}, IS_REOPENED = #{task.isReopened}, "
+          + "CALLBACK_INFO = #{task.callbackInfo,jdbcType=CLOB,javaType=java.util.Map,typeHandler=io.kadai.common.internal.persistence.MapTypeHandler}, "
+          + "CUSTOM_ATTRIBUTES = #{task.customAttributes,jdbcType=CLOB,javaType=java.util.Map,typeHandler=io.kadai.common.internal.persistence.MapTypeHandler}, CUSTOM_1 = #{task.custom1}, CUSTOM_2 = #{task.custom2}, "
+          + "CUSTOM_3 = #{task.custom3}, CUSTOM_4 = #{task.custom4}, CUSTOM_5 = #{task.custom5}, CUSTOM_6 = #{task.custom6}, CUSTOM_7 = #{task.custom7}, CUSTOM_8 = #{task.custom8}, "
+          + "CUSTOM_9 = #{task.custom9}, CUSTOM_10 = #{task.custom10}, CUSTOM_11 = #{task.custom11}, CUSTOM_12 = #{task.custom12}, CUSTOM_13 = #{task.custom13}, CUSTOM_14 = #{task.custom14}, CUSTOM_15 = #{task.custom15}, CUSTOM_16 = #{task.custom16}, "
+          + "CUSTOM_INT_1 = #{task.customInt1}, CUSTOM_INT_2 = #{task.customInt2}, CUSTOM_INT_3 = #{task.customInt3}, CUSTOM_INT_4 = #{task.customInt4}, CUSTOM_INT_5 = #{task.customInt5}, CUSTOM_INT_6 = #{task.customInt6}, CUSTOM_INT_7 = #{task.customInt7}, CUSTOM_INT_8 = #{task.customInt8} "
+          + "WHERE ID = #{task.id}";
+
+  /**
+   * Restricts an UPDATE to the states from which the Task may be changed. Thus, it does not match
+   * if someone else changed the state after the Task had been read.
+   */
+  String EXPECTED_STATE =
+      " AND STATE IN <foreach item='state' separator=',' open='(' close=')' collection='expectedStates'>#{state}</foreach>";
+
+  /** Restricts an UPDATE to Tasks which are claimed by the expected owner or not claimed at all. */
+  String EXPECTED_OWNER =
+      "<if test='expectedOwner != null'> AND (STATE IN ('READY', 'READY_FOR_REVIEW') OR OWNER = #{expectedOwner})</if>";
 
   @Select(
       "<script>SELECT ID, EXTERNAL_ID, CREATED, CLAIMED, COMPLETED, MODIFIED, PLANNED, RECEIVED, DUE, NAME, CREATOR, DESCRIPTION, NOTE, PRIORITY, MANUAL_PRIORITY, STATE, CLASSIFICATION_CATEGORY, CLASSIFICATION_KEY, CLASSIFICATION_ID, WORKBASKET_ID, WORKBASKET_KEY, DOMAIN, BUSINESS_PROCESS_ID, PARENT_BUSINESS_PROCESS_ID, OWNER, POR_COMPANY, POR_SYSTEM, POR_INSTANCE, POR_TYPE, POR_VALUE, IS_READ, IS_TRANSFERRED, IS_REOPENED, CALLBACK_INFO, CALLBACK_STATE, CUSTOM_ATTRIBUTES, "
@@ -133,190 +160,44 @@ public interface TaskMapper {
   @Options(keyProperty = "id", keyColumn = "ID")
   void insert(TaskImpl task);
 
-  /**
-   * The condition which a Task row must fulfill to be updated by a guarded update: it must still
-   * have the {@code MODIFIED} timestamp which was read before, see {@link
-   * ExpectedTaskModification}. Must be used inside a script with the {@link
-   * ExpectedTaskModification} bound to "expected".
-   *
-   * <p>One would normally compare with {@code MODIFIED = ?}. A range is needed instead, because
-   * Tasks hold their timestamps truncated to milliseconds while the database may store {@code
-   * MODIFIED} with a higher precision. See {@link TaskModifiedTimestamps}.
-   */
-  String EXPECTED_MODIFIED_CONDITION =
-      "ID = #{expected.taskId} AND "
-          + "<choose><when test='expected.modifiedFrom == null'>MODIFIED IS NULL</when>"
-          + "<otherwise>MODIFIED &gt;= #{expected.modifiedFrom} "
-          + "AND MODIFIED &lt; #{expected.modifiedUntil}</otherwise></choose>";
+  @Update(UPDATE_TASK)
+  void update(@Param("task") TaskImpl task);
 
-  /**
-   * Sets {@code MODIFIED} of every updated row to the value of the parameter "now", but at least
-   * one millisecond after the {@code MODIFIED} the row had before. This is what {@link
-   * TaskModifiedTimestamps#next(Instant, Instant)} does for guarded updates, computed by the
-   * database for updates which do not read the Tasks before. It ensures that every write is
-   * detected by guarded updates, see {@link TaskModifiedTimestamps}. "now" has to be truncated to
-   * milliseconds. Must be used inside a script.
-   */
-  String SET_NEXT_MODIFIED =
-      "MODIFIED = CASE WHEN MODIFIED &gt;= #{now} THEN "
-          + "<choose>"
-          + "<when test=\"_databaseId == 'db2'\">MODIFIED + 1000 MICROSECONDS</when>"
-          + "<when test=\"_databaseId == 'postgres'\">MODIFIED + INTERVAL '1 millisecond'</when>"
-          + "<otherwise>DATEADD(MILLISECOND, 1, MODIFIED)</otherwise>"
-          + "</choose> ELSE #{now} END";
-
-  /**
-   * Updates all updatable columns of the given Task, if it has not been modified since it was
-   * read.
-   *
-   * <p>{@code PRIORITY} and {@code CLASSIFICATION_CATEGORY} are only written if they are to be
-   * changed: some writers (e.g. the priority job) change them without changing {@code MODIFIED}.
-   * Such a change is not detected by the guard and must not be overwritten with the value read
-   * before.
-   *
-   * @param task the Task to update
-   * @param expected the expected modification state of the Task
-   * @param writePriority whether to write {@code PRIORITY}
-   * @param writeClassificationCategory whether to write {@code CLASSIFICATION_CATEGORY}
-   * @return the number of updated rows, which is 0 if the Task was modified concurrently
-   */
-  @Update(
-      "<script>UPDATE TASK SET CLAIMED = #{task.claimed}, COMPLETED = #{task.completed}, MODIFIED = #{task.modified}, PLANNED = #{task.planned}, RECEIVED = #{task.received}, DUE = #{task.due}, NAME = #{task.name}, DESCRIPTION = #{task.description}, NOTE = #{task.note}, "
-          + "<if test='writePriority'>PRIORITY = #{task.priority}, </if>"
-          + "<if test='writeClassificationCategory'>CLASSIFICATION_CATEGORY = #{task.classificationSummary.category}, </if>"
-          + "MANUAL_PRIORITY = #{task.manualPriority}, STATE = #{task.state}, CLASSIFICATION_KEY = #{task.classificationSummary.key}, CLASSIFICATION_ID = #{task.classificationSummary.id}, "
-          + "WORKBASKET_ID = #{task.workbasketSummary.id}, WORKBASKET_KEY = #{task.workbasketSummary.key}, DOMAIN = #{task.workbasketSummary.domain}, "
-          + "BUSINESS_PROCESS_ID = #{task.businessProcessId}, PARENT_BUSINESS_PROCESS_ID = #{task.parentBusinessProcessId}, OWNER = #{task.owner}, POR_COMPANY = #{task.primaryObjRef.company}, POR_SYSTEM = #{task.primaryObjRef.system}, "
-          + "POR_INSTANCE = #{task.primaryObjRef.systemInstance}, POR_TYPE = #{task.primaryObjRef.type}, POR_VALUE = #{task.primaryObjRef.value}, IS_READ = #{task.isRead}, IS_TRANSFERRED = #{task.isTransferred}, IS_REOPENED = #{task.isReopened}, "
-          + "CALLBACK_INFO = #{task.callbackInfo,jdbcType=CLOB,javaType=java.util.Map,typeHandler=io.kadai.common.internal.persistence.MapTypeHandler}, "
-          + "CUSTOM_ATTRIBUTES = #{task.customAttributes,jdbcType=CLOB,javaType=java.util.Map,typeHandler=io.kadai.common.internal.persistence.MapTypeHandler}, CUSTOM_1 = #{task.custom1}, CUSTOM_2 = #{task.custom2}, "
-          + "CUSTOM_3 = #{task.custom3}, CUSTOM_4 = #{task.custom4}, CUSTOM_5 = #{task.custom5}, CUSTOM_6 = #{task.custom6}, CUSTOM_7 = #{task.custom7}, CUSTOM_8 = #{task.custom8}, "
-          + "CUSTOM_9 = #{task.custom9}, CUSTOM_10 = #{task.custom10}, CUSTOM_11 = #{task.custom11}, CUSTOM_12 = #{task.custom12}, CUSTOM_13 = #{task.custom13}, CUSTOM_14 = #{task.custom14}, CUSTOM_15 = #{task.custom15}, CUSTOM_16 = #{task.custom16}, "
-          + "CUSTOM_INT_1 = #{task.customInt1}, CUSTOM_INT_2 = #{task.customInt2}, CUSTOM_INT_3 = #{task.customInt3}, CUSTOM_INT_4 = #{task.customInt4}, CUSTOM_INT_5 = #{task.customInt5}, CUSTOM_INT_6 = #{task.customInt6}, CUSTOM_INT_7 = #{task.customInt7}, CUSTOM_INT_8 = #{task.customInt8} "
-          + "WHERE "
-          + EXPECTED_MODIFIED_CONDITION
-          + "</script>")
-  int updateIfUnmodified(
+  @Update("<script>" + UPDATE_TASK + EXPECTED_STATE + EXPECTED_OWNER + "</script>")
+  int updateState(
       @Param("task") TaskImpl task,
-      @Param("expected") ExpectedTaskModification expected,
-      @Param("writePriority") boolean writePriority,
-      @Param("writeClassificationCategory") boolean writeClassificationCategory);
+      @Param("expectedStates") TaskState[] expectedStates,
+      @Param("expectedOwner") String expectedOwner);
 
-  /**
-   * Updates the columns which are changed by claiming a Task or cancelling a claim, if the Task has
-   * not been modified since it was read.
-   *
-   * @param task the Task to update
-   * @param expected the expected modification state of the Task
-   * @return the number of updated rows, which is 0 if the Task was modified concurrently
-   */
   @Update(
-      "<script>UPDATE TASK SET CLAIMED = #{task.claimed}, MODIFIED = #{task.modified}, STATE = #{task.state}, OWNER = #{task.owner}, IS_READ = #{task.isRead} "
-          + "WHERE "
-          + EXPECTED_MODIFIED_CONDITION
+      "<script>UPDATE TASK SET CLAIMED = #{task.claimed}, MODIFIED = #{task.modified}, STATE = #{task.state}, OWNER = #{task.owner}, IS_READ = #{task.isRead} WHERE ID = #{task.id}"
+          + EXPECTED_STATE
+          + EXPECTED_OWNER
           + "</script>")
-  int updateClaimIfUnmodified(
-      @Param("task") TaskSummary task, @Param("expected") ExpectedTaskModification expected);
+  int updateClaim(
+      @Param("task") TaskImpl task,
+      @Param("expectedStates") TaskState[] expectedStates,
+      @Param("expectedOwner") String expectedOwner);
 
-  /**
-   * Updates the columns which are changed by completing a Task, if the Task has not been modified
-   * since it was read. If the Task has been claimed by the completion, the columns changed by the
-   * claim are updated as well.
-   *
-   * @param task the Task to update
-   * @param claimed whether the Task has been claimed by the completion
-   * @param expected the expected modification state of the Task
-   * @return the number of updated rows, which is 0 if the Task was modified concurrently
-   */
   @Update(
-      "<script>UPDATE TASK SET COMPLETED = #{task.completed}, MODIFIED = #{task.modified}, STATE = #{task.state}, OWNER = #{task.owner} "
-          + "<if test='claimed'>, CLAIMED = #{task.claimed}, IS_READ = #{task.isRead} </if>"
-          + "WHERE "
-          + EXPECTED_MODIFIED_CONDITION
+      "<script>UPDATE TASK SET MODIFIED = #{task.modified}, STATE = #{task.state}, OWNER = #{task.owner} WHERE ID = #{task.id}"
+          + EXPECTED_STATE
+          + EXPECTED_OWNER
           + "</script>")
-  int updateCompletionIfUnmodified(
-      @Param("task") TaskSummary task,
-      @Param("claimed") boolean claimed,
-      @Param("expected") ExpectedTaskModification expected);
+  int requestReview(
+      @Param("task") TaskImpl task,
+      @Param("expectedStates") TaskState[] expectedStates,
+      @Param("expectedOwner") String expectedOwner);
 
-  /**
-   * Updates the columns which are changed by terminating a Task in bulk, if the Task has not been
-   * modified since it was read.
-   *
-   * @param task the Task to update
-   * @param expected the expected modification state of the Task
-   * @return the number of updated rows, which is 0 if the Task was modified concurrently
-   */
   @Update(
-      "<script>UPDATE TASK SET COMPLETED = #{task.completed}, MODIFIED = #{task.modified}, STATE = #{task.state} "
-          + "WHERE "
-          + EXPECTED_MODIFIED_CONDITION
+      "<script>UPDATE TASK SET MODIFIED = #{task.modified}, STATE = #{task.state}, OWNER = #{task.owner} WHERE ID = #{task.id}"
+          + EXPECTED_STATE
+          + EXPECTED_OWNER
           + "</script>")
-  int updateTerminationIfUnmodified(
-      @Param("task") TaskSummary task, @Param("expected") ExpectedTaskModification expected);
-
-  /**
-   * Updates the columns which are changed by transferring a Task, if the Task has not been
-   * modified since it was read.
-   *
-   * @param task the Task to update
-   * @param expected the expected modification state of the Task
-   * @return the number of updated rows, which is 0 if the Task was modified concurrently
-   */
-  @Update(
-      "<script>UPDATE TASK SET MODIFIED = #{task.modified}, STATE = #{task.state}, WORKBASKET_KEY = #{task.workbasketSummary.key}, WORKBASKET_ID = #{task.workbasketSummary.id}, "
-          + "DOMAIN = #{task.domain}, OWNER = #{task.owner}, IS_READ = #{task.isRead}, IS_TRANSFERRED = #{task.isTransferred} "
-          + "WHERE "
-          + EXPECTED_MODIFIED_CONDITION
-          + "</script>")
-  int updateTransferIfUnmodified(
-      @Param("task") TaskSummary task, @Param("expected") ExpectedTaskModification expected);
-
-  /**
-   * Updates state and owner of a Task, e.g. when requesting a review or changes, if the Task has not
-   * been modified since it was read.
-   *
-   * @param task the Task to update
-   * @param expected the expected modification state of the Task
-   * @return the number of updated rows, which is 0 if the Task was modified concurrently
-   */
-  @Update(
-      "<script>UPDATE TASK SET MODIFIED = #{task.modified}, STATE = #{task.state}, OWNER = #{task.owner} "
-          + "WHERE "
-          + EXPECTED_MODIFIED_CONDITION
-          + "</script>")
-  int updateStateAndOwnerIfUnmodified(
-      @Param("task") TaskSummary task, @Param("expected") ExpectedTaskModification expected);
-
-  /**
-   * Updates the owner of a Task, if the Task has not been modified since it was read.
-   *
-   * @param owner the new owner
-   * @param modified the new modified timestamp
-   * @param expected the expected modification state of the Task
-   * @return the number of updated rows, which is 0 if the Task was modified concurrently
-   */
-  @Update(
-      "<script>UPDATE TASK SET OWNER = #{owner}, MODIFIED = #{modified} "
-          + "WHERE "
-          + EXPECTED_MODIFIED_CONDITION
-          + "</script>")
-  int updateOwnerIfUnmodified(
-      @Param("owner") String owner,
-      @Param("modified") Instant modified,
-      @Param("expected") ExpectedTaskModification expected);
-
-  /**
-   * Sets the read flag of a Task. Only {@code IS_READ} and {@code MODIFIED} are written, therefore
-   * no concurrent modification can be overwritten.
-   *
-   * @param id the id of the Task
-   * @param isRead the new value of the read flag
-   * @param now the current time, truncated to milliseconds
-   * @return the number of updated rows
-   */
-  @Update("<script>UPDATE TASK SET IS_READ = #{isRead}, " + SET_NEXT_MODIFIED + " WHERE ID = #{id}</script>")
-  int setRead(@Param("id") String id, @Param("isRead") boolean isRead, @Param("now") Instant now);
+  int requestChanges(
+      @Param("task") TaskImpl task,
+      @Param("expectedStates") TaskState[] expectedStates,
+      @Param("expectedOwner") String expectedOwner);
 
   @Delete("DELETE FROM TASK WHERE ID = #{id}")
   void delete(String id);
@@ -329,6 +210,69 @@ public interface TaskMapper {
       "<script>UPDATE TASK SET CALLBACK_STATE = #{state} WHERE EXTERNAL_ID IN(<foreach item='item' collection='externalIds' separator=',' >#{item}</foreach>)</script>")
   void setCallbackStateMultiple(
       @Param("externalIds") List<String> externalIds, @Param("state") CallbackState state);
+
+  @Update(
+      "<script>UPDATE TASK SET OWNER = #{owner}, MODIFIED = #{modified} "
+          + "WHERE ID IN <foreach item='taskId' index='index' separator=',' open='(' close=')' collection='taskIds'>#{taskId}</foreach> "
+          + "</script>")
+  void setOwnerOfTasks(
+      @Param("owner") String owner,
+      @Param("taskIds") List<String> taskIds,
+      @Param("modified") Instant modified);
+
+  @Update(
+      "<script>"
+          + " UPDATE TASK SET MODIFIED = #{referencetask.modified}, STATE = #{referencetask.state}, WORKBASKET_KEY = #{referencetask.workbasketSummary.key}, WORKBASKET_ID= #{referencetask.workbasketSummary.id}, "
+          + " DOMAIN = #{referencetask.domain}, OWNER = #{referencetask.owner}, IS_READ = #{referencetask.isRead}, IS_TRANSFERRED = #{referencetask.isTransferred}"
+          + " WHERE ID IN <foreach item='taskId' index='index' separator=',' open='(' close=')' collection='taskIds'>#{taskId}</foreach>"
+          + EXPECTED_STATE
+          + "</script>")
+  int updateTransfered(
+      @Param("taskIds") Set<String> taskIds,
+      @Param("referencetask") TaskImpl referencetask,
+      @Param("expectedStates") TaskState[] expectedStates);
+
+  /**
+   * Locks the given Tasks until the end of the transaction. Whatever is read about them afterwards
+   * can't be changed by someone else before it is written.
+   *
+   * @param taskIds the ids of the Tasks to lock
+   * @return the ids and current states of the locked Tasks
+   */
+  @Select(
+      "<script>SELECT ID, STATE FROM TASK "
+          + "WHERE ID IN(<foreach item='item' collection='taskIds' separator=',' >#{item}</foreach>) "
+          + "FOR UPDATE "
+          + "<if test=\"_databaseId == 'db2'\">WITH RS USE AND KEEP UPDATE LOCKS </if>"
+          + "</script>")
+  @Options(flushCache = FlushCachePolicy.TRUE)
+  @Result(property = "taskId", column = "ID")
+  @Result(property = "taskState", column = "STATE")
+  List<MinimalTaskSummary> lockTasks(@Param("taskIds") Collection<String> taskIds);
+
+  @Update(
+      "<script>"
+          + " UPDATE TASK SET COMPLETED = #{referenceTask.completed}, MODIFIED = #{referenceTask.modified}, STATE = #{referenceTask.state}, OWNER = #{referenceTask.owner}"
+          + " WHERE ID IN <foreach item='taskId' index='index' separator=',' open='(' close=')' collection='taskIds'>#{taskId}</foreach>"
+          + "</script>")
+  void updateCompleted(
+      @Param("taskIds") List<String> taskIds, @Param("referenceTask") TaskSummary referenceTask);
+
+  @Update(
+      "<script>"
+          + " UPDATE TASK SET COMPLETED = #{referenceTask.completed}, MODIFIED = #{referenceTask.modified}, STATE = #{referenceTask.state}"
+          + " WHERE ID IN <foreach item='taskId' index='index' separator=',' open='(' close=')' collection='taskIds'>#{taskId}</foreach>"
+          + "</script>")
+  void updateTerminated(
+      @Param("taskIds") List<String> taskIds, @Param("referenceTask") TaskSummary referenceTask);
+
+  @Update(
+      "<script>"
+          + " UPDATE TASK SET CLAIMED = #{referenceTask.claimed}, MODIFIED = #{referenceTask.modified}, STATE = #{referenceTask.state}, OWNER = #{referenceTask.owner}, IS_READ = #{referenceTask.isRead}"
+          + " WHERE ID IN <foreach item='taskId' index='index' separator=',' open='(' close=')' collection='taskIds'>#{taskId}</foreach>"
+          + "</script>")
+  void updateClaimed(
+      @Param("taskIds") List<String> taskIds, @Param("referenceTask") TaskSummary referenceTask);
 
   @Select(
       "<script>SELECT ID, EXTERNAL_ID, STATE, WORKBASKET_ID, OWNER, MODIFIED, CLASSIFICATION_ID, "
@@ -378,42 +322,36 @@ public interface TaskMapper {
           + "<if test='fields.custom14'>CUSTOM_14 = #{task.custom14}, </if> "
           + "<if test='fields.custom15'>CUSTOM_15 = #{task.custom15}, </if> "
           + "<if test='fields.custom16'>CUSTOM_16 = #{task.custom16}, </if> "
-          + SET_NEXT_MODIFIED
-          + " WHERE ID IN(<foreach item='item' collection='taskIds' separator=',' >#{item}</foreach>) "
+          + "MODIFIED = #{task.modified} "
+          + "WHERE ID IN(<foreach item='item' collection='taskIds' separator=',' >#{item}</foreach>) "
           + "</script>")
   void updateTasks(
       @Param("taskIds") List<String> taskIds,
       @Param("task") TaskImpl task,
-      @Param("fields") TaskCustomPropertySelector fields,
-      @Param("now") Instant now);
+      @Param("fields") TaskCustomPropertySelector fields);
 
   @Update(
       "<script>"
           + "<if test='taskSummaries != null'> "
-          + "UPDATE TASK SET "
-          + SET_NEXT_MODIFIED
-          + ", PLANNED = #{referenceTask.planned}, DUE = #{referenceTask.due} "
+          + "UPDATE TASK SET MODIFIED = #{referenceTask.modified}, "
+          + "PLANNED = #{referenceTask.planned}, DUE = #{referenceTask.due} "
           + "WHERE ID IN(<foreach item='taskSummary' collection='taskSummaries' separator=',' >#{taskSummary.taskId}</foreach>) "
           + "</if> "
           + "</script>")
   void updateTaskDueDates(
       @Param("taskSummaries") List<MinimalTaskSummary> taskSummaries,
-      @Param("referenceTask") TaskImpl referenceTask,
-      @Param("now") Instant now);
+      @Param("referenceTask") TaskImpl referenceTask);
 
   @Update(
       "<script>"
           + "<if test='taskIds != null'> "
-          + "UPDATE TASK SET "
-          + SET_NEXT_MODIFIED
-          + ", PRIORITY = #{referenceTask.priority} "
+          + "UPDATE TASK SET MODIFIED = #{referenceTask.modified}, "
+          + "PRIORITY = #{referenceTask.priority} "
           + "WHERE ID IN(<foreach item='item' collection='taskIds' separator=',' >#{item}</foreach>) "
           + "</if> "
           + "</script>")
   void updatePriorityOfTasks(
-      @Param("taskIds") List<String> taskIds,
-      @Param("referenceTask") TaskImpl referenceTask,
-      @Param("now") Instant now);
+      @Param("taskIds") List<String> taskIds, @Param("referenceTask") TaskImpl referenceTask);
 
   @Select(
       "<script>SELECT ID, PLANNED, STATE FROM TASK "
@@ -458,16 +396,12 @@ public interface TaskMapper {
       @Param("accessIds") List<String> accessIds);
 
   @Update(
-      "<script>UPDATE TASK SET "
-          + SET_NEXT_MODIFIED
-          + ", NUMBER_OF_COMMENTS = NUMBER_OF_COMMENTS+1 WHERE ID = #{id}</script>")
-  void incrementNumberOfComments(@Param("id") String id, @Param("now") Instant now);
+      "UPDATE TASK SET MODIFIED = #{modified}, NUMBER_OF_COMMENTS = NUMBER_OF_COMMENTS+1 WHERE ID = #{id}")
+  void incrementNumberOfComments(@Param("id") String id, @Param("modified") Instant modified);
 
   @Update(
-      "<script>UPDATE TASK SET "
-          + SET_NEXT_MODIFIED
-          + ", NUMBER_OF_COMMENTS = NUMBER_OF_COMMENTS-1 WHERE ID = #{id}</script>")
-  void decrementNumberOfComments(@Param("id") String id, @Param("now") Instant now);
+      "UPDATE TASK SET MODIFIED = #{modified}, NUMBER_OF_COMMENTS = NUMBER_OF_COMMENTS-1 WHERE ID = #{id}")
+  void decrementNumberOfComments(@Param("id") String id, @Param("modified") Instant modified);
 
   @Select(
       "<script>SELECT ID FROM TASK "

@@ -21,8 +21,10 @@ package acceptance.task.concurrency;
 import io.kadai.common.api.KadaiEngine;
 import io.kadai.common.internal.KadaiEngineImpl;
 import java.lang.reflect.Field;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import org.apache.ibatis.executor.Executor;
 import org.apache.ibatis.mapping.MappedStatement;
 import org.apache.ibatis.mapping.SqlCommandType;
@@ -30,39 +32,46 @@ import org.apache.ibatis.plugin.Interceptor;
 import org.apache.ibatis.plugin.Intercepts;
 import org.apache.ibatis.plugin.Invocation;
 import org.apache.ibatis.plugin.Signature;
+import org.apache.ibatis.session.ResultHandler;
+import org.apache.ibatis.session.RowBounds;
 import org.apache.ibatis.session.SqlSessionManager;
 
 /**
- * Simulates a concurrent process which modifies a Task while another operation is in flight.
+ * Simulates someone else who changes a Task while another operation is in flight.
  *
- * <p>Once armed, the given interference is executed in a separate thread (and therefore in a
- * separate database transaction) right before the armed thread executes an UPDATE statement of the
- * TaskMapper. At that point the operation under test has already read and validated the Task but
- * has not written it yet. The interference is committed before the operation under test continues,
- * which deterministically reproduces the race between two parallel processes.
+ * <p>The given interference is executed once, by another user in a separate thread and therefore in
+ * a separate transaction, right before the calling thread executes a certain statement of the
+ * TaskMapper. This deterministically reproduces the race between two parallel operations.
  */
-@Intercepts(
-    @Signature(
-        type = Executor.class,
-        method = "update",
-        args = {MappedStatement.class, Object.class}))
-public class ConcurrentTaskUpdateInterferer implements Interceptor {
+@Intercepts({
+  @Signature(
+      type = Executor.class,
+      method = "update",
+      args = {MappedStatement.class, Object.class}),
+  @Signature(
+      type = Executor.class,
+      method = "query",
+      args = {MappedStatement.class, Object.class, RowBounds.class, ResultHandler.class})
+})
+class ConcurrentTaskUpdateInterferer implements Interceptor {
+
+  static final String CONCURRENT_USER = "user-1-2";
 
   private static final String TASK_MAPPER_PREFIX = "io.kadai.task.internal.TaskMapper.";
-  private static final long INTERFERENCE_TIMEOUT_MILLIS = 30_000;
-  private static final String CONCURRENT_USER = "user-1-2";
+  private static final String LOCK_STATEMENT = TASK_MAPPER_PREFIX + "lockTasks";
+  private static final long BLOCKED_AFTER_MILLIS = 300;
 
   private final KadaiEngine kadaiEngine;
-  private final AtomicInteger interferenceCount = new AtomicInteger();
-  private final AtomicInteger remainingInterferences = new AtomicInteger();
-  private final AtomicReference<Thread> armedThread = new AtomicReference<>();
-  private final AtomicReference<Interference> interference = new AtomicReference<>();
+  private volatile Interference interference;
+  private volatile Thread interferedThread;
+  private volatile boolean tasksAreLocked;
+  private volatile CompletableFuture<Void> result;
 
   private ConcurrentTaskUpdateInterferer(KadaiEngine kadaiEngine) {
     this.kadaiEngine = kadaiEngine;
   }
 
-  public static ConcurrentTaskUpdateInterferer registerOn(KadaiEngine kadaiEngine)
+  static ConcurrentTaskUpdateInterferer registerOn(KadaiEngine kadaiEngine)
       throws ReflectiveOperationException {
     ConcurrentTaskUpdateInterferer interferer = new ConcurrentTaskUpdateInterferer(kadaiEngine);
     Field sessionManagerField = KadaiEngineImpl.class.getDeclaredField("sessionManager");
@@ -73,99 +82,93 @@ public class ConcurrentTaskUpdateInterferer implements Interceptor {
   }
 
   /**
-   * Executes the given interference (as user-1-2 with admin rights, in a separate thread) before
-   * the next TaskMapper UPDATE statement of the calling thread.
+   * Executes and commits the interference before the calling thread writes (or locks) Tasks for the
+   * first time. An operation which reads the Tasks before that has an outdated view of them then.
    *
-   * @param interference the concurrent modification
+   * @param interference the concurrent change
    */
-  public void interfereOnce(Interference interference) {
-    arm(interference, 1);
+  void interfereBeforeWrite(Interference interference) {
+    arm(interference, false);
   }
 
   /**
-   * Executes the given interference (as user-1-2 with admin rights, in a separate thread) before
-   * every TaskMapper UPDATE statement of the calling thread.
+   * Starts the interference before the calling thread writes Tasks for the first time, i.e. after
+   * it has locked them. Thus, the interference is expected to wait for the operation under test.
    *
-   * @param interference the concurrent modification
+   * @param interference the concurrent change
    */
-  public void interfereAlways(Interference interference) {
-    arm(interference, Integer.MAX_VALUE);
+  void interfereWhileTasksAreLocked(Interference interference) {
+    arm(interference, true);
   }
 
-  public void disarm() {
-    armedThread.set(null);
-    interference.set(null);
-    remainingInterferences.set(0);
-    interferenceCount.set(0);
+  void disarm() {
+    interferedThread = null;
+    result = null;
   }
 
-  public int getInterferenceCount() {
-    return interferenceCount.get();
+  void awaitInterference() throws Throwable {
+    if (result == null) {
+      throw new AssertionError("The Task was not changed concurrently");
+    }
+    try {
+      result.get(30, TimeUnit.SECONDS);
+    } catch (ExecutionException e) {
+      throw e.getCause();
+    }
   }
 
   @Override
   public Object intercept(Invocation invocation) throws Throwable {
-    MappedStatement mappedStatement = (MappedStatement) invocation.getArgs()[0];
-    if (shouldInterfere(mappedStatement)) {
-      runInSeparateThread(interference.get());
+    if (Thread.currentThread() == interferedThread
+        && isInterferedStatement((MappedStatement) invocation.getArgs()[0])) {
+      interferedThread = null;
+      result = CompletableFuture.runAsync(this::interfere, task -> new Thread(task).start());
+      if (tasksAreLocked) {
+        waitUntilInterferenceIsBlocked();
+      } else {
+        awaitInterference();
+      }
     }
     return invocation.proceed();
   }
 
-  private void arm(Interference interference, int times) {
-    this.interference.set(interference);
-    this.remainingInterferences.set(times);
-    this.interferenceCount.set(0);
-    this.armedThread.set(Thread.currentThread());
+  private void arm(Interference interference, boolean tasksAreLocked) {
+    this.interference = interference;
+    this.tasksAreLocked = tasksAreLocked;
+    this.result = null;
+    this.interferedThread = Thread.currentThread();
   }
 
-  private boolean shouldInterfere(MappedStatement mappedStatement) {
-    return Thread.currentThread() == armedThread.get()
-        && mappedStatement.getSqlCommandType() == SqlCommandType.UPDATE
-        && mappedStatement.getId().startsWith(TASK_MAPPER_PREFIX)
-        && remainingInterferences.getAndUpdate(remaining -> Math.max(0, remaining - 1)) > 0;
+  private boolean isInterferedStatement(MappedStatement statement) {
+    return statement.getId().startsWith(TASK_MAPPER_PREFIX)
+            && statement.getSqlCommandType() == SqlCommandType.UPDATE
+        || !tasksAreLocked && statement.getId().equals(LOCK_STATEMENT);
   }
 
-  private void runInSeparateThread(Interference interference) throws InterruptedException {
-    AtomicReference<Throwable> failure = new AtomicReference<>();
-    Thread thread =
-        new Thread(
-            () -> {
-              try {
-                kadaiEngine.runAsAdmin(() -> run(interference), CONCURRENT_USER);
-              } catch (RuntimeException | AssertionError e) {
-                failure.set(e);
-              }
-            },
-            "concurrent-task-modification");
-    thread.start();
-    thread.join(INTERFERENCE_TIMEOUT_MILLIS);
-    if (thread.isAlive()) {
-      thread.interrupt();
-      throw new IllegalStateException(
-          "The concurrent Task modification did not finish in time. Is it blocked by a lock?");
-    }
-    if (failure.get() != null) {
-      throw new IllegalStateException("The concurrent Task modification failed", failure.get());
-    }
-    interferenceCount.incrementAndGet();
-  }
-
-  private static Void run(Interference interference) {
+  private void waitUntilInterferenceIsBlocked() throws InterruptedException {
     try {
-      interference.run();
-      return null;
-    } catch (InterruptedException e) {
-      Thread.currentThread().interrupt();
-      throw new IllegalStateException(e);
-    } catch (Exception e) {
-      throw new IllegalStateException(e);
+      result.get(BLOCKED_AFTER_MILLIS, TimeUnit.MILLISECONDS);
+    } catch (TimeoutException | ExecutionException e) {
+      // blocked by the lock or failed, which is reported by awaitInterference()
     }
   }
 
-  /** A modification which is executed concurrently to the operation under test. */
+  private void interfere() {
+    kadaiEngine.runAsAdmin(
+        () -> {
+          try {
+            interference.run();
+            return null;
+          } catch (Exception e) {
+            throw new IllegalStateException(e);
+          }
+        },
+        CONCURRENT_USER);
+  }
+
+  /** A change which is made concurrently to the operation under test. */
   @FunctionalInterface
-  public interface Interference {
+  interface Interference {
     void run() throws Exception;
   }
 }

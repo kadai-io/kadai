@@ -231,8 +231,7 @@ public class TaskController implements TaskApi {
       throws TaskNotFoundException,
           InvalidOwnerException,
           NotAuthorizedOnWorkbasketException,
-          InvalidTaskStateException,
-          ConcurrencyException {
+          InvalidTaskStateException {
     Task updatedTask = taskService.claim(taskId);
     return ResponseEntity.ok(taskRepresentationModelAssembler.toModel(updatedTask));
   }
@@ -244,8 +243,7 @@ public class TaskController implements TaskApi {
       throws TaskNotFoundException,
           InvalidTaskStateException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
     Task updatedTask = taskService.forceClaim(taskId);
     return ResponseEntity.ok(taskRepresentationModelAssembler.toModel(updatedTask));
   }
@@ -280,8 +278,7 @@ public class TaskController implements TaskApi {
       throws TaskNotFoundException,
           InvalidTaskStateException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
     Task updatedTask = taskService.cancelClaim(taskId, keepOwner);
 
     return ResponseEntity.ok(taskRepresentationModelAssembler.toModel(updatedTask));
@@ -292,10 +289,7 @@ public class TaskController implements TaskApi {
   public ResponseEntity<TaskRepresentationModel> forceCancelClaimTask(
       @PathVariable("taskId") String taskId,
       @RequestParam(value = "keepOwner", defaultValue = "false") boolean keepOwner)
-      throws TaskNotFoundException,
-          InvalidTaskStateException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+      throws TaskNotFoundException, InvalidTaskStateException, NotAuthorizedOnWorkbasketException {
     Task updatedTask = taskService.forceCancelClaim(taskId, keepOwner);
     return ResponseEntity.ok(taskRepresentationModelAssembler.toModel(updatedTask));
   }
@@ -308,8 +302,7 @@ public class TaskController implements TaskApi {
       throws InvalidTaskStateException,
           TaskNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
 
     String workbasketId = null;
     String ownerId = null;
@@ -336,8 +329,7 @@ public class TaskController implements TaskApi {
       throws InvalidTaskStateException,
           TaskNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
     String workbasketId = null;
     String ownerId = null;
 
@@ -362,8 +354,7 @@ public class TaskController implements TaskApi {
       throws InvalidTaskStateException,
           TaskNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
 
     String workbasketId = null;
     String ownerId = null;
@@ -389,8 +380,7 @@ public class TaskController implements TaskApi {
       throws InvalidTaskStateException,
           TaskNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
     String workbasketId = null;
     String ownerId = null;
 
@@ -418,8 +408,7 @@ public class TaskController implements TaskApi {
           TaskNotFoundException,
           WorkbasketNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
     Task task =
         taskService.requestReviewWithWorkbasketKeyAndDomain(
             taskId, workbasketKey, domain, getOwnerId(body));
@@ -437,8 +426,7 @@ public class TaskController implements TaskApi {
           TaskNotFoundException,
           WorkbasketNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
     Task task =
         taskService.forceRequestReviewWithWorkbasketKeyAndDomain(
             taskId, workbasketKey, domain, getOwnerId(body));
@@ -456,8 +444,7 @@ public class TaskController implements TaskApi {
           TaskNotFoundException,
           WorkbasketNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
     Task task =
         taskService.requestChangesWithWorkbasketKeyAndDomain(
             taskId, workbasketKey, domain, getOwnerId(body));
@@ -475,8 +462,7 @@ public class TaskController implements TaskApi {
           TaskNotFoundException,
           WorkbasketNotFoundException,
           InvalidOwnerException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
     Task task =
         taskService.forceRequestChangesWithWorkbasketKeyAndDomain(
             taskId, workbasketKey, domain, getOwnerId(body));
@@ -489,8 +475,7 @@ public class TaskController implements TaskApi {
       throws TaskNotFoundException,
           InvalidOwnerException,
           InvalidTaskStateException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
 
     Task updatedTask = taskService.completeTask(taskId);
 
@@ -519,8 +504,7 @@ public class TaskController implements TaskApi {
       throws TaskNotFoundException,
           InvalidOwnerException,
           InvalidTaskStateException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
 
     Task updatedTask = taskService.forceCompleteTask(taskId);
 
@@ -545,10 +529,7 @@ public class TaskController implements TaskApi {
   @PostMapping(path = RestEndpoints.URL_TASKS_ID_CANCEL)
   @Transactional(rollbackFor = Exception.class)
   public ResponseEntity<TaskRepresentationModel> cancelTask(@PathVariable("taskId") String taskId)
-      throws TaskNotFoundException,
-          NotAuthorizedOnWorkbasketException,
-          InvalidTaskStateException,
-          ConcurrencyException {
+      throws TaskNotFoundException, NotAuthorizedOnWorkbasketException, InvalidTaskStateException {
 
     Task cancelledTask = taskService.cancelTask(taskId);
 
@@ -562,8 +543,7 @@ public class TaskController implements TaskApi {
       throws TaskNotFoundException,
           InvalidTaskStateException,
           NotAuthorizedException,
-          NotAuthorizedOnWorkbasketException,
-          ConcurrencyException {
+          NotAuthorizedOnWorkbasketException {
 
     Task terminatedTask = taskService.terminateTask(taskId);
 
@@ -596,8 +576,7 @@ public class TaskController implements TaskApi {
           WorkbasketNotFoundException,
           NotAuthorizedOnWorkbasketException,
           InvalidTaskStateException,
-          TransferCheckException,
-          ConcurrencyException {
+          TransferCheckException {
     Task updatedTask;
     if (transferTaskRepresentationModel == null) {
       updatedTask = taskService.transfer(taskId, workbasketId);
@@ -625,8 +604,7 @@ public class TaskController implements TaskApi {
           WorkbasketNotFoundException,
           NotAuthorizedOnWorkbasketException,
           InvalidTaskStateException,
-          TransferCheckException,
-          ConcurrencyException {
+          TransferCheckException {
     Task updatedTask;
     if (transferTaskRepresentationModel == null) {
       updatedTask = taskService.transfer(taskId, workbasketKey, domain);
@@ -703,8 +681,7 @@ public class TaskController implements TaskApi {
       throws TaskNotFoundException,
           NotAuthorizedOnWorkbasketException,
           InvalidTaskStateException,
-          ReopenTaskWithCallbackException,
-          ConcurrencyException {
+          ReopenTaskWithCallbackException {
     final Task task = taskService.reopen(taskId);
     return ResponseEntity.ok(taskRepresentationModelAssembler.toModel(task));
   }

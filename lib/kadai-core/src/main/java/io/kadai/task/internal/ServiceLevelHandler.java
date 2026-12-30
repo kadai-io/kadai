@@ -36,7 +36,6 @@ import io.kadai.task.internal.models.MinimalTaskSummary;
 import io.kadai.task.internal.models.TaskImpl;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -221,11 +220,11 @@ class ServiceLevelHandler {
     Map<Integer, List<String>> priorityToTaskIdsMap =
         getPriorityToTasksIdsMap(existingTasks, attachments, allInvolvedClassifications);
     TaskImpl referenceTask = new TaskImpl();
-    Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
+    referenceTask.setModified(Instant.now());
     priorityToTaskIdsMap.forEach((prio, taskIdList) -> {
       referenceTask.setPriority(prio);
       if (!taskIdList.isEmpty()) {
-        taskMapper.updatePriorityOfTasks(taskIdList, referenceTask, now);
+        taskMapper.updatePriorityOfTasks(taskIdList, referenceTask);
       }
     });
   }
@@ -461,16 +460,14 @@ class ServiceLevelHandler {
     final BulkLog bulkLog = new BulkLog();
     TaskImpl referenceTask = new TaskImpl();
     referenceTask.setPlanned(durationHolder.getPlanned());
+    referenceTask.setModified(Instant.now());
     referenceTask.setDue(calculateDue(referenceTask.getPlanned(), durationHolder.getDuration()));
     List<String> taskIdsToUpdate = taskDurationList.stream().map(TaskDuration::getTaskId).toList();
     Pair<List<MinimalTaskSummary>, BulkLog> existingAndAuthorizedTasks =
         taskServiceImpl.getMinimalTaskSummaries(taskIdsToUpdate);
     bulkLog.addAllErrors(existingAndAuthorizedTasks.getRight());
 
-    taskMapper.updateTaskDueDates(
-        existingAndAuthorizedTasks.getLeft(),
-        referenceTask,
-        Instant.now().truncatedTo(ChronoUnit.MILLIS));
+    taskMapper.updateTaskDueDates(existingAndAuthorizedTasks.getLeft(), referenceTask);
     return bulkLog;
   }
 
@@ -479,14 +476,14 @@ class ServiceLevelHandler {
     final BulkLog bulkLog = new BulkLog();
     TaskImpl referenceTask = new TaskImpl();
     referenceTask.setPlanned(planned);
-    Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
+    referenceTask.setModified(Instant.now());
 
     taskIdsByDueDuration.forEach((duration, taskIds) -> {
       referenceTask.setDue(calculateDue(planned, duration));
       Pair<List<MinimalTaskSummary>, BulkLog> existingAndAuthorizedTasks =
           taskServiceImpl.getMinimalTaskSummaries(taskIds);
       bulkLog.addAllErrors(existingAndAuthorizedTasks.getRight());
-      taskMapper.updateTaskDueDates(existingAndAuthorizedTasks.getLeft(), referenceTask, now);
+      taskMapper.updateTaskDueDates(existingAndAuthorizedTasks.getLeft(), referenceTask);
     });
 
     return bulkLog;
