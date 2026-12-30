@@ -867,7 +867,8 @@ public class TaskServiceImpl implements TaskService {
       }
 
       reopenActionsOnTask(task, userId, userLongName, Instant.now());
-      taskMapper.update(task);
+      checkStateIsUpdated(
+          taskMapper.updateState(task, nonFinalEndStates, null), taskId, nonFinalEndStates);
       if (LOGGER.isDebugEnabled()) {
         LOGGER.debug("Task '{}' reopened by user '{}'.", task.getId(), userId);
       }
@@ -1100,7 +1101,7 @@ public class TaskServiceImpl implements TaskService {
 
       Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
       Stream<TaskSummaryImpl> filteredSummaries =
-          filterNotExistingTaskIds(taskIds, bulkLog)
+          lockAndFilterNotExistingTaskIds(taskIds, bulkLog)
               .filter(
                   addErrorToBulkLog(
                       summary -> {
@@ -1177,14 +1178,16 @@ public class TaskServiceImpl implements TaskService {
       }
       cancelledTask = (TaskImpl) getTask(taskId);
       TaskState state = cancelledTask.getState();
+      final TaskState[] nonEndStates = EnumUtil.allValuesExceptFor(END_STATES);
       if (state.isEndState()) {
-        throw new InvalidTaskStateException(taskId, state, EnumUtil.allValuesExceptFor(END_STATES));
+        throw new InvalidTaskStateException(taskId, state, nonEndStates);
       }
 
       terminateCancelCommonActions(cancelledTask, CANCELLED);
       cancelledTask =
           (TaskImpl) taskEndstatePreprocessorManager.processTaskBeforeEndstate(cancelledTask);
-      taskMapper.update(cancelledTask);
+      checkStateIsUpdated(
+          taskMapper.updateState(cancelledTask, nonEndStates, null), taskId, nonEndStates);
       if (LOGGER.isDebugEnabled()) {
         LOGGER.debug(
             "Task '{}' cancelled by user '{}'.",
@@ -1357,14 +1360,16 @@ public class TaskServiceImpl implements TaskService {
       }
       terminatedTask = (TaskImpl) getTask(taskId);
       TaskState state = terminatedTask.getState();
+      final TaskState[] nonEndStates = EnumUtil.allValuesExceptFor(END_STATES);
       if (state.isEndState()) {
-        throw new InvalidTaskStateException(taskId, state, EnumUtil.allValuesExceptFor(END_STATES));
+        throw new InvalidTaskStateException(taskId, state, nonEndStates);
       }
 
       terminateCancelCommonActions(terminatedTask, TERMINATED);
       terminatedTask =
           (TaskImpl) taskEndstatePreprocessorManager.processTaskBeforeEndstate(terminatedTask);
-      taskMapper.update(terminatedTask);
+      checkStateIsUpdated(
+          taskMapper.updateState(terminatedTask, nonEndStates, null), taskId, nonEndStates);
       if (LOGGER.isDebugEnabled()) {
         LOGGER.debug(
             "Task '{}' cancelled by user '{}'.",
@@ -1687,6 +1692,41 @@ public class TaskServiceImpl implements TaskService {
     };
   }
 
+  /**
+   * Returns the states from which a Task gets into the same state as from the given one if it is
+   * claimed, unclaimed or transferred.
+   *
+   * @param state the state of the Task
+   * @return the given state and its (un)claimed counterpart
+   */
+  static TaskState[] getStatesWithSameTargetState(TaskState state) {
+    return state.in(READY_FOR_REVIEW, IN_REVIEW)
+        ? new TaskState[] {READY_FOR_REVIEW, IN_REVIEW}
+        : new TaskState[] {READY, CLAIMED};
+  }
+
+  void checkStateIsUpdated(int updatedTasks, String taskId, TaskState... expectedStates)
+      throws TaskNotFoundException, NotAuthorizedOnWorkbasketException, InvalidTaskStateException {
+    // the UPDATE does not match if someone else changed the state after the Task had been read
+    if (updatedTasks == 0) {
+      throw new InvalidTaskStateException(taskId, getTask(taskId).getState(), expectedStates);
+    }
+  }
+
+  private void checkStateOfOwnedTaskIsUpdated(
+      int updatedTasks, String taskId, TaskState... expectedStates)
+      throws TaskNotFoundException,
+          NotAuthorizedOnWorkbasketException,
+          InvalidOwnerException,
+          InvalidTaskStateException {
+    // the state is still as expected, so someone else must have claimed the Task in the meantime
+    if (updatedTasks == 0 && getTask(taskId).getState().in(expectedStates)) {
+      throw new InvalidOwnerException(
+          kadaiEngine.getEngine().getCurrentUserContext().getUserId(), taskId);
+    }
+    checkStateIsUpdated(updatedTasks, taskId, expectedStates);
+  }
+
   private static void terminateCancelCommonActions(TaskImpl task, TaskState targetState) {
     Instant now = Instant.now();
     task.setModified(now);
@@ -1914,7 +1954,7 @@ public class TaskServiceImpl implements TaskService {
 
       Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
       Stream<TaskSummaryImpl> filteredSummaries =
-          filterNotExistingTaskIds(taskIds, bulkLog)
+          lockAndFilterNotExistingTaskIds(taskIds, bulkLog)
               .filter(task -> task.getState() != TaskState.COMPLETED)
               .filter(
                   addErrorToBulkLog(TaskServiceImpl::checkIfTaskIsTerminatedOrCancelled, bulkLog));
@@ -1955,9 +1995,12 @@ public class TaskServiceImpl implements TaskService {
     }
   }
 
-  private Stream<TaskSummaryImpl> filterNotExistingTaskIds(
+  private Stream<TaskSummaryImpl> lockAndFilterNotExistingTaskIds(
       List<String> taskIds, BulkOperationResults<String, KadaiException> bulkLog) {
 
+    if (!taskIds.isEmpty()) {
+      taskMapper.lockTasks(taskIds);
+    }
     Map<String, TaskSummaryImpl> taskSummaryMap =
         getTasksToChange(taskIds).stream()
             .collect(Collectors.toMap(TaskSummary::getId, TaskSummaryImpl.class::cast));
@@ -2042,8 +2085,12 @@ public class TaskServiceImpl implements TaskService {
         }
       }
 
+      final TaskState[] expectedStates = getStatesWithSameTargetState(task.getState());
       claimActionsOnTask(task, userId, userLongName, now);
-      taskMapper.update(task);
+      checkStateOfOwnedTaskIsUpdated(
+          taskMapper.updateClaim(task, expectedStates, forceClaim ? null : userId),
+          taskId,
+          expectedStates);
       if (LOGGER.isDebugEnabled()) {
         LOGGER.debug("Task '{}' claimed by user '{}'.", task.getId(), userId);
       }
@@ -2094,7 +2141,10 @@ public class TaskServiceImpl implements TaskService {
       task.setOwner(ownerId);
       task.setModified(Instant.now());
 
-      taskMapper.requestReview(task);
+      checkStateOfOwnedTaskIsUpdated(
+          taskMapper.requestReview(task, allowedStates, force ? null : userId),
+          taskId,
+          allowedStates);
       if (LOGGER.isDebugEnabled()) {
         LOGGER.debug("Requested review for Task '{}' by user '{}'.", task.getId(), userId);
       }
@@ -2127,12 +2177,10 @@ public class TaskServiceImpl implements TaskService {
 
       final TaskImpl oldTask = duplicateTaskExactly(task);
 
-      if (force && task.getState().isEndState()) {
-        throw new InvalidTaskStateException(
-            task.getId(), task.getState(), EnumUtil.allValuesExceptFor(END_STATES));
-      }
-      if (!force && task.getState() != IN_REVIEW) {
-        throw new InvalidTaskStateException(task.getId(), task.getState(), IN_REVIEW);
+      final TaskState[] allowedStates =
+          force ? EnumUtil.allValuesExceptFor(END_STATES) : new TaskState[] {IN_REVIEW};
+      if (!task.getState().in(allowedStates)) {
+        throw new InvalidTaskStateException(task.getId(), task.getState(), allowedStates);
       }
       if (!force && !task.getOwner().equals(userId)) {
         throw new InvalidOwnerException(userId, task.getId());
@@ -2142,7 +2190,10 @@ public class TaskServiceImpl implements TaskService {
       task.setOwner(ownerId);
       task.setModified(Instant.now());
 
-      taskMapper.requestChanges(task);
+      checkStateOfOwnedTaskIsUpdated(
+          taskMapper.requestChanges(task, allowedStates, force ? null : userId),
+          taskId,
+          allowedStates);
       if (LOGGER.isDebugEnabled()) {
         LOGGER.debug("Requested changes for Task '{}' by user '{}'.", task.getId(), userId);
       }
@@ -2229,7 +2280,11 @@ public class TaskServiceImpl implements TaskService {
       }
       Instant now = Instant.now();
       cancelClaimActionsOnTask(task, now, keepOwner);
-      taskMapper.update(task);
+      final TaskState[] expectedStates = getStatesWithSameTargetState(state);
+      checkStateOfOwnedTaskIsUpdated(
+          taskMapper.updateClaim(task, expectedStates, forceUnclaim ? null : userId),
+          taskId,
+          expectedStates);
       if (LOGGER.isDebugEnabled()) {
         LOGGER.debug("Task '{}' unclaimed by user '{}'.", task.getId(), userId);
       }
@@ -2271,10 +2326,14 @@ public class TaskServiceImpl implements TaskService {
         task = (TaskImpl) this.forceClaim(taskId);
       }
 
+      final TaskState[] expectedStates =
+          isForced ? EnumUtil.allValuesExceptFor(END_STATES) : CLAIMED_STATES;
+      final String expectedOwner = isForced ? null : task.getOwner();
       Instant now = Instant.now();
       completeActionsOnTask(task, userId, now);
       task = (TaskImpl) taskEndstatePreprocessorManager.processTaskBeforeEndstate(task);
-      taskMapper.update(task);
+      checkStateOfOwnedTaskIsUpdated(
+          taskMapper.updateState(task, expectedStates, expectedOwner), taskId, expectedStates);
       if (LOGGER.isDebugEnabled()) {
         LOGGER.debug("Task '{}' completed by user '{}'.", task.getId(), userId);
       }

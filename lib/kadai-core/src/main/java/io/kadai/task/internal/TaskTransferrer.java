@@ -38,6 +38,7 @@ import io.kadai.task.api.exceptions.TaskNotFoundException;
 import io.kadai.task.api.exceptions.TransferCheckException;
 import io.kadai.task.api.models.Task;
 import io.kadai.task.api.models.TaskSummary;
+import io.kadai.task.internal.models.MinimalTaskSummary;
 import io.kadai.task.internal.models.TaskImpl;
 import io.kadai.task.internal.models.TaskSummaryImpl;
 import io.kadai.workbasket.api.WorkbasketPermission;
@@ -214,8 +215,13 @@ final class TaskTransferrer {
         beforeTransferTaskManager.checkTransferAllowed(task, destinationWorkbasketFull);
       }
 
+      final TaskState[] expectedStates =
+          TaskServiceImpl.getStatesWithSameTargetState(task.getState());
       applyTransferValuesForTask(task, destinationWorkbasket, owner, setTransferFlag);
-      taskMapper.update(task);
+      taskService.checkStateIsUpdated(
+          taskMapper.updateTransfered(Set.of(taskId), task, expectedStates),
+          taskId,
+          expectedStates);
 
       eventPublisher.publishing(() -> {
         String details = ObjectAttributeChangeDetector.determineChangesInAttributes(oldTask, task);
@@ -268,6 +274,7 @@ final class TaskTransferrer {
         }
       }
 
+      taskSummaries = lockTransferableTasks(taskSummaries, bulkLog);
       updateTransferableTasks(taskSummaries, destinationWorkbasket, owner, setTransferFlag);
 
       return bulkLog;
@@ -389,6 +396,37 @@ final class TaskTransferrer {
     return sourceWorkbaskets.stream().map(WorkbasketSummary::getId).collect(Collectors.toSet());
   }
 
+  private List<TaskSummary> lockTransferableTasks(
+      List<TaskSummary> taskSummaries, BulkOperationResults<String, KadaiException> bulkLog) {
+    if (taskSummaries.isEmpty()) {
+      return taskSummaries;
+    }
+    // the Tasks may have been changed since they were read, but not anymore once they are locked
+    Map<String, TaskState> currentStates =
+        taskMapper.lockTasks(taskSummaries.stream().map(TaskSummary::getId).toList()).stream()
+            .collect(
+                Collectors.toMap(
+                    MinimalTaskSummary::getTaskId, MinimalTaskSummary::getTaskState));
+
+    List<TaskSummary> transferableTasks = new ArrayList<>(taskSummaries.size());
+    for (TaskSummary taskSummary : taskSummaries) {
+      String taskId = taskSummary.getId();
+      TaskState currentState = currentStates.get(taskId);
+      if (currentState == null) {
+        bulkLog.addError(taskId, new TaskNotFoundException(taskId));
+      } else if (currentState.isEndState()) {
+        bulkLog.addError(
+            taskId,
+            new InvalidTaskStateException(
+                taskId, currentState, EnumUtil.allValuesExceptFor(TaskState.END_STATES)));
+      } else {
+        ((TaskSummaryImpl) taskSummary).setState(currentState);
+        transferableTasks.add(taskSummary);
+      }
+    }
+    return transferableTasks;
+  }
+
   private void updateTransferableTasks(
       List<TaskSummary> taskSummaries,
       WorkbasketSummary destinationWorkbasket,
@@ -406,30 +444,30 @@ final class TaskTransferrer {
             taskSummariesWithSameGoalState.stream()
                 .map(TaskSummary::getId)
                 .collect(Collectors.toSet()),
-            updateObject);
-
-        eventPublisher.publishingAll(() ->
-            taskSummaries.stream()
-                .map(oldSummary -> {
-                  TaskSummaryImpl newSummary = (TaskSummaryImpl) oldSummary.copy();
-                  newSummary.setId(oldSummary.getId());
-                  newSummary.setExternalId(oldSummary.getExternalId());
-                  applyTransferValuesForTask(
-                      newSummary, destinationWorkbasket, owner, setTransferFlag);
-
-                  String details =
-                      ObjectAttributeChangeDetector.determineChangesInAttributes(
-                          oldSummary, newSummary);
-                  return new TaskTransferredEvent(
-                      IdGenerator.generateWithPrefix(IdGenerator.ID_PREFIX_TASK_HISTORY_EVENT),
-                      newSummary,
-                      oldSummary.getWorkbasketSummary().getId(),
-                      newSummary.getWorkbasketSummary().getId(),
-                      details);
-                })
-                .collect(toList()));
+            updateObject,
+            TaskServiceImpl.getStatesWithSameTargetState(goalState));
       }
     }
+
+    eventPublisher.publishingAll(() ->
+        taskSummaries.stream()
+            .map(oldSummary -> {
+              TaskSummaryImpl newSummary = (TaskSummaryImpl) oldSummary.copy();
+              newSummary.setId(oldSummary.getId());
+              newSummary.setExternalId(oldSummary.getExternalId());
+              applyTransferValuesForTask(newSummary, destinationWorkbasket, owner, setTransferFlag);
+
+              String details =
+                  ObjectAttributeChangeDetector.determineChangesInAttributes(
+                      oldSummary, newSummary);
+              return new TaskTransferredEvent(
+                  IdGenerator.generateWithPrefix(IdGenerator.ID_PREFIX_TASK_HISTORY_EVENT),
+                  newSummary,
+                  oldSummary.getWorkbasketSummary().getId(),
+                  newSummary.getWorkbasketSummary().getId(),
+                  details);
+            })
+            .collect(toList()));
   }
 
   private void applyTransferValuesForTask(
