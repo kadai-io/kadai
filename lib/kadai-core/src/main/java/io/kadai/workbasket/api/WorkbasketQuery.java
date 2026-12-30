@@ -121,13 +121,13 @@ public interface WorkbasketQuery extends BaseQuery<WorkbasketSummary, Workbasket
 
   /**
    * Add the time intervals within which the workbasket was modified to your query. For each time
-   * interval, the database query will search for workbaskets whose created timestamp is after or at
-   * the interval's begin and before or at the interval's end. If more than one interval is
+   * interval, the database query will search for workbaskets whose modified timestamp is after or
+   * at the interval's begin and before or at the interval's end. If more than one interval is
    * specified, the query will connect them with the OR keyword. If either begin or end of an
    * interval are null, these values will not be specified in the query.
    *
    * @param modifiedWithin - the {@linkplain TimeInterval TimeIntervals} within which the workbasket
-   *     was created
+   *     was modified
    * @return the query
    */
   WorkbasketQuery modifiedWithin(TimeInterval... modifiedWithin);
@@ -178,7 +178,7 @@ public interface WorkbasketQuery extends BaseQuery<WorkbasketSummary, Workbasket
 
   /**
    * Add condition to query if the caller (one of the accessIds of the caller) has the given
-   * permissions on the workbasket.
+   * permissions on the workbasket. Calling it without permissions adds no condition.
    *
    * @param permissions the permissions for the query condition.
    * @return the updated query.

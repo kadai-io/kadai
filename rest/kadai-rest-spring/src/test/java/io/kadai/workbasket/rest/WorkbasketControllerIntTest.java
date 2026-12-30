@@ -545,6 +545,37 @@ class WorkbasketControllerIntTest {
   }
 
   @Test
+  void should_CheckOnlyReadPermission_When_RequiredPermissionIsEmpty() {
+    String url = restHelper.toUrl(RestEndpoints.URL_WORKBASKET);
+    HttpHeaders headers = RestHelper.generateHeadersForUser("user-1-1");
+
+    ResponseEntity<WorkbasketSummaryPagedRepresentationModel> unfiltered =
+        restClient
+            .get()
+            .uri(url)
+            .headers(httpHeaders -> httpHeaders.addAll(headers))
+            .retrieve()
+            .toEntity(WorkbasketSummaryPagedRepresentationModel.class);
+    ResponseEntity<WorkbasketSummaryPagedRepresentationModel> response =
+        restClient
+            .get()
+            .uri(url + "?required-permission=")
+            .headers(httpHeaders -> httpHeaders.addAll(headers))
+            .retrieve()
+            .toEntity(WorkbasketSummaryPagedRepresentationModel.class);
+
+    assertThat(unfiltered.getBody()).isNotNull();
+    assertThat(response.getBody()).isNotNull();
+    assertThat(response.getBody().getContent())
+        .isNotEmpty()
+        .extracting(WorkbasketSummaryRepresentationModel::getWorkbasketId)
+        .containsExactlyInAnyOrderElementsOf(
+            unfiltered.getBody().getContent().stream()
+                .map(WorkbasketSummaryRepresentationModel::getWorkbasketId)
+                .toList());
+  }
+
+  @Test
   void testMarkWorkbasketForDeletionAsBusinessAdminWithoutExplicitReadPermission() {
     String url =
         restHelper.toUrl(

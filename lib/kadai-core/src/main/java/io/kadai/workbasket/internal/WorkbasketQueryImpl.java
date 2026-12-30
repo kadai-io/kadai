@@ -223,7 +223,9 @@ public class WorkbasketQueryImpl implements WorkbasketQuery {
 
   @Override
   public WorkbasketQuery callerHasPermissions(WorkbasketPermission... permissions) {
-    this.permissions = permissions;
+    if (permissions != null && permissions.length != 0) {
+      this.permissions = permissions;
+    }
     return this;
   }
 
