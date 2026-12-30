@@ -125,7 +125,7 @@ class QueryWorkbasketConsistencyAccTest {
   @WithAccessId(user = "user-1-1")
   @Test
   void should_CheckOnlyReadPermission_When_CallerHasPermissionsGetsNoPermission() {
-    assertResult(query -> query.callerHasPermissions(), alphaId, betaId);
+    assertResult(WorkbasketQuery::callerHasPermissions, alphaId, betaId);
   }
 
   @WithAccessId(user = "businessadmin")
