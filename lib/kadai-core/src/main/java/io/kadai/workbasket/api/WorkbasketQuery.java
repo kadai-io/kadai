@@ -39,8 +39,8 @@ public interface WorkbasketQuery extends BaseQuery<WorkbasketSummary, Workbasket
   WorkbasketQuery idIn(String... ids);
 
   /**
-   * Add your keys to your query. The keys are compared case-insensitively to the keys of
-   * workbaskets with the IN operator.
+   * Add your keys to your query. The keys are compared case-sensitively to the keys of workbaskets
+   * with the IN operator.
    *
    * @param keys the keys as Strings
    * @return the query
@@ -59,8 +59,8 @@ public interface WorkbasketQuery extends BaseQuery<WorkbasketSummary, Workbasket
   WorkbasketQuery keyLike(String... keys);
 
   /**
-   * Add your names to your query. The names are compared case-insensitively to the names of
-   * workbaskets
+   * Add your names to your query. The names are compared case-sensitively to the names of
+   * workbaskets with the IN operator.
    *
    * @param names the names as Strings
    * @return the query
@@ -121,13 +121,13 @@ public interface WorkbasketQuery extends BaseQuery<WorkbasketSummary, Workbasket
 
   /**
    * Add the time intervals within which the workbasket was modified to your query. For each time
-   * interval, the database query will search for workbaskets whose created timestamp is after or at
-   * the interval's begin and before or at the interval's end. If more than one interval is
+   * interval, the database query will search for workbaskets whose modified timestamp is after or
+   * at the interval's begin and before or at the interval's end. If more than one interval is
    * specified, the query will connect them with the OR keyword. If either begin or end of an
    * interval are null, these values will not be specified in the query.
    *
    * @param modifiedWithin - the {@linkplain TimeInterval TimeIntervals} within which the workbasket
-   *     was created
+   *     was modified
    * @return the query
    */
   WorkbasketQuery modifiedWithin(TimeInterval... modifiedWithin);
@@ -178,7 +178,7 @@ public interface WorkbasketQuery extends BaseQuery<WorkbasketSummary, Workbasket
 
   /**
    * Add condition to query if the caller (one of the accessIds of the caller) has the given
-   * permissions on the workbasket.
+   * permissions on the workbasket. Calling it without permissions adds no condition.
    *
    * @param permissions the permissions for the query condition.
    * @return the updated query.
