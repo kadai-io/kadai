@@ -23,6 +23,7 @@ import static io.kadai.common.api.BaseQuery.SortDirection.DESCENDING;
 import static io.kadai.task.api.TaskCommentQueryColumnName.TEXT_FIELD;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.kadai.KadaiConfiguration;
 import io.kadai.classification.api.ClassificationService;
 import io.kadai.classification.api.models.Classification;
 import io.kadai.task.api.TaskCommentQuery;
@@ -31,6 +32,7 @@ import io.kadai.task.api.TaskService;
 import io.kadai.task.api.models.Task;
 import io.kadai.task.api.models.TaskComment;
 import io.kadai.testapi.DefaultTestEntities;
+import io.kadai.testapi.KadaiConfigurationModifier;
 import io.kadai.testapi.KadaiInject;
 import io.kadai.testapi.KadaiIntegrationTest;
 import io.kadai.testapi.builder.TaskBuilder;
@@ -52,7 +54,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 @KadaiIntegrationTest
-class QueryTaskCommentListValuesAccTest {
+class QueryTaskCommentListValuesAccTest implements KadaiConfigurationModifier {
 
   private static final List<String> TEXTS = List.of("m", "z", "a", "q", "b");
   private static final String[] SORTED_TEXTS = {"a", "b", "m", "q", "z"};
@@ -64,6 +66,11 @@ class QueryTaskCommentListValuesAccTest {
   @KadaiInject UserService userService;
 
   Task task;
+
+  @Override
+  public KadaiConfiguration.Builder modify(KadaiConfiguration.Builder builder) {
+    return builder.addAdditionalUserInfo(false);
+  }
 
   @WithAccessId(user = "businessadmin")
   @BeforeAll
@@ -178,6 +185,16 @@ class QueryTaskCommentListValuesAccTest {
     query.listValues(TEXT_FIELD, DESCENDING);
 
     assertThat(query.list()).extracting(TaskComment::getTextField).containsExactly(SORTED_TEXTS);
+  }
+
+  @WithAccessId(user = "user-1-1")
+  @Test
+  void should_NotAddCreatorFullName_When_FullNamesWereListedBefore() {
+    TaskCommentQuery query = query();
+
+    query.listValues(TaskCommentQueryColumnName.CREATOR_FULL_NAME, null);
+
+    assertThat(query.list()).extracting(TaskComment::getCreatorFullName).containsOnlyNulls();
   }
 
   private TaskCommentQuery query() {

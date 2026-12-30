@@ -200,9 +200,6 @@ public class TaskCommentQueryImpl implements TaskCommentQuery {
     setupAccessIds();
     queryColumnName = columnName;
     valueSortDirection = sortDirection == null ? SortDirection.ASCENDING : sortDirection;
-    if (columnName == TaskCommentQueryColumnName.CREATOR_FULL_NAME) {
-      joinWithUserInfo = true;
-    }
 
     return kadaiEngine.executeInDatabaseConnection(
         () -> kadaiEngine.getSqlSession().selectList(LINK_TO_VALUE_MAPPER, this));
@@ -300,6 +297,10 @@ public class TaskCommentQueryImpl implements TaskCommentQuery {
 
   public boolean isIncludeLongName() {
     return joinWithUserInfo;
+  }
+
+  public boolean isJoinWithUserInfoForColumnValues() {
+    return queryColumnName == TaskCommentQueryColumnName.CREATOR_FULL_NAME;
   }
 
   public void setIncludeLongName(boolean joinWithUserInfo) {

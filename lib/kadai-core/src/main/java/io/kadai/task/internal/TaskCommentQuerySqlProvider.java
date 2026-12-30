@@ -80,7 +80,7 @@ public class TaskCommentQuerySqlProvider {
         + "SELECT DISTINCT ${queryColumnName} "
         + "FROM TASK_COMMENT tc "
         + "LEFT JOIN Task t ON tc.TASK_ID = t.ID "
-        + "<if test=\"joinWithUserInfo\">"
+        + "<if test=\"joinWithUserInfoForColumnValues\">"
         + "LEFT JOIN USER_INFO u ON tc.CREATOR = u.USER_ID "
         + "</if>"
         + OPENING_WHERE_TAG
