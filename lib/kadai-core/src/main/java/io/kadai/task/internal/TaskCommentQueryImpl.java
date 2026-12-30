@@ -56,6 +56,7 @@ public class TaskCommentQueryImpl implements TaskCommentQuery {
   private final List<String> orderBy;
   private final List<String> orderColumns;
   private TaskCommentQueryColumnName queryColumnName;
+  private SortDirection valueSortDirection;
   private String[] idIn;
   private String[] idNotIn;
   private String[] idLike;
@@ -198,7 +199,7 @@ public class TaskCommentQueryImpl implements TaskCommentQuery {
     checkTaskPermission();
     setupAccessIds();
     queryColumnName = columnName;
-    // TO-DO: order?
+    valueSortDirection = sortDirection == null ? SortDirection.ASCENDING : sortDirection;
     if (columnName == TaskCommentQueryColumnName.CREATOR_FULL_NAME) {
       joinWithUserInfo = true;
     }
@@ -227,6 +228,10 @@ public class TaskCommentQueryImpl implements TaskCommentQuery {
 
   public TaskCommentQueryColumnName getQueryColumnName() {
     return queryColumnName;
+  }
+
+  public SortDirection getValueSortDirection() {
+    return valueSortDirection;
   }
 
   public String[] getIdIn() {
@@ -374,6 +379,8 @@ public class TaskCommentQueryImpl implements TaskCommentQuery {
         + taskService
         + ", queryColumnName="
         + queryColumnName
+        + ", valueSortDirection="
+        + valueSortDirection
         + ", idIn="
         + Arrays.toString(idIn)
         + ", idNotIn="

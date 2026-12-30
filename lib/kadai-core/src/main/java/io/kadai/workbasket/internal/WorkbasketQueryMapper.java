@@ -389,7 +389,7 @@ public interface WorkbasketQueryMapper {
           + "</if>)"
           + "</if>"
           + "</where>"
-          + "<if test='!orderBy.isEmpty()'>ORDER BY <foreach item='orderItem' collection='orderBy' separator=',' >${orderItem}</foreach></if> "
+          + "ORDER BY ${columnName} ${valueSortDirection} "
           + DB2_WITH_UR_FOR_COLUMN_QUERY
           + "</script>")
   List<String> queryWorkbasketColumnValues(WorkbasketQueryImpl workbasketQuery);

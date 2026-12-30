@@ -87,6 +87,7 @@ public class TaskCommentQuerySqlProvider {
         + checkForAuthorization()
         + commonTaskCommentWhereStatement()
         + CLOSING_WHERE_TAG
+        + "ORDER BY ${queryColumnName} ${valueSortDirection} "
         + DB2_WITH_UR_FOR_COLUMN_QUERY
         + CLOSING_SCRIPT_TAG;
   }
