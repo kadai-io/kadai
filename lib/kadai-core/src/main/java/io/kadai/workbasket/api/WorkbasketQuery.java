@@ -39,8 +39,8 @@ public interface WorkbasketQuery extends BaseQuery<WorkbasketSummary, Workbasket
   WorkbasketQuery idIn(String... ids);
 
   /**
-   * Add your keys to your query. The keys are compared case-insensitively to the keys of
-   * workbaskets with the IN operator.
+   * Add your keys to your query. The keys are compared case-sensitively to the keys of workbaskets
+   * with the IN operator.
    *
    * @param keys the keys as Strings
    * @return the query
@@ -59,8 +59,8 @@ public interface WorkbasketQuery extends BaseQuery<WorkbasketSummary, Workbasket
   WorkbasketQuery keyLike(String... keys);
 
   /**
-   * Add your names to your query. The names are compared case-insensitively to the names of
-   * workbaskets
+   * Add your names to your query. The names are compared case-sensitively to the names of
+   * workbaskets with the IN operator.
    *
    * @param names the names as Strings
    * @return the query

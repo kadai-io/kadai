@@ -43,6 +43,8 @@ import java.util.UUID;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.Link;
@@ -506,6 +508,40 @@ class WorkbasketControllerIntTest {
     assertThat(response.getBody().getLink(IanaLinkRelations.PREV)).isNotNull();
     assertThat(response.getBody().getRequiredLink(IanaLinkRelations.SELF).getHref())
         .endsWith(parameters);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"key", "name"})
+  void should_ReturnMatchingWorkbasket_When_PagingWithExactFilter(String filter) {
+    String url = restHelper.toUrl(RestEndpoints.URL_WORKBASKET);
+    HttpHeaders headers = RestHelper.generateHeadersForUser("businessadmin");
+    WorkbasketRepresentationModel workbasket =
+        newWorkbasketRepresentation("Paging-" + UUID.randomUUID());
+    createdWorkbasketId =
+        restClient
+            .post()
+            .uri(url)
+            .headers(httpHeaders -> httpHeaders.addAll(headers))
+            .body(workbasket)
+            .retrieve()
+            .toEntity(WorkbasketRepresentationModel.class)
+            .getBody()
+            .getWorkbasketId();
+    String value = "key".equals(filter) ? workbasket.getKey() : workbasket.getName();
+
+    ResponseEntity<WorkbasketSummaryPagedRepresentationModel> response =
+        restClient
+            .get()
+            .uri(url + "?" + filter + "={value}&page=1&page-size=5", value)
+            .headers(httpHeaders -> httpHeaders.addAll(headers))
+            .retrieve()
+            .toEntity(WorkbasketSummaryPagedRepresentationModel.class);
+
+    assertThat(response.getBody()).isNotNull();
+    assertThat(response.getBody().getContent())
+        .extracting(WorkbasketSummaryRepresentationModel::getWorkbasketId)
+        .containsExactly(createdWorkbasketId);
+    assertThat(response.getBody().getPageMetadata().getTotalElements()).isEqualTo(1);
   }
 
   @Test
