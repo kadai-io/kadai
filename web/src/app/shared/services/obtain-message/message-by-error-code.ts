@@ -121,6 +121,8 @@ export const messageByErrorCode = {
     TASK_TRANSFER: 'Task with name {taskName} was transferred',
     TASK_REOPEN: 'Task with name {taskName} was reopened',
 
+    ROUTING_RULES_IMPORT: 'Successfully imported {amountOfImportedRows} routing rules from the provided excel sheet',
+
     SETTINGS_SAVE: 'Settings were updated'
   },
 

@@ -24,6 +24,7 @@ import { KadaiType } from 'app/shared/models/kadai-type';
 import { ImportExportService } from 'app/administration/services/import-export.service';
 import { NotificationService } from 'app/shared/services/notifications/notification.service';
 import { Observable, Subject } from 'rxjs';
+// eslint-disable-next-line no-restricted-imports -- observe() is only called with fixed texts
 import { HotToastService } from '@ngneat/hot-toast';
 import { takeUntil } from 'rxjs/operators';
 import { MatButton } from '@angular/material/button';

@@ -130,6 +130,19 @@ passed.
   3. a bump of `KadaiEngine.MINIMAL_KADAI_SCHEMA_VERSION` when older schemas stop working,
   4. a release note.
 
+### Free text
+
+Names, descriptions, notes, comments, custom attributes and similar values are entered by other users or
+passed on by connected systems. They are **untrusted plain text**:
+
+- **Input:** store and return them unchanged. Do not escape, strip or reject markup: that alters legitimate
+  values, and only the code that outputs a value knows what has to be escaped.
+- **Output:** escape them where they are written, for the format they are written to:
+  - UI: `{{ }}` or a text binding such as `matTooltip`, and `NotificationService` for toasts and dialogs. Never
+    `[innerHTML]` or `HotToastService`, which render HTML (enforced by ESLint).
+  - Logs: `LogSanitizer.stripLineBreakingChars`.
+  - Generated XML, HTML, CSV, …: the escaping of that format, or an API that does it.
+
 ### Tests
 
 - JUnit 5 and AssertJ only. No JUnit 4, no Hamcrest, no `org.junit.jupiter.api.Assertions`.
