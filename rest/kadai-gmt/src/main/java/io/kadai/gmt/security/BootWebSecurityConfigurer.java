@@ -120,11 +120,6 @@ public class BootWebSecurityConfigurer {
                   .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler())
                   .ignoringRequestMatchers(BootWebSecurityConfigurer::isBasicAuthRequest))
           .addFilterAfter(new CsrfCookieFilter(), SpringSecurityToJaasFilter.class);
-      if (devMode) {
-        http.csrf(csrf ->
-            csrf.ignoringRequestMatchers(
-                PathPatternRequestMatcher.withDefaults().matcher("/h2-console/**")));
-      }
     } else {
       http.csrf(AbstractHttpConfigurer::disable);
     }
