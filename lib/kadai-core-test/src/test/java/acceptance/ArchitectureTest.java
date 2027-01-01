@@ -19,6 +19,7 @@
 package acceptance;
 
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideOutsideOfPackage;
 import static com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates.annotatedWith;
 import static com.tngtech.archunit.lang.conditions.ArchPredicates.are;
@@ -31,8 +32,6 @@ import static com.tngtech.archunit.library.GeneralCodingRules.BE_ANNOTATED_WITH_
 import static com.tngtech.archunit.library.GeneralCodingRules.THROW_GENERIC_EXCEPTIONS;
 import static com.tngtech.archunit.library.GeneralCodingRules.USE_JAVA_UTIL_LOGGING;
 import static com.tngtech.archunit.library.GeneralCodingRules.USE_JODATIME;
-import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
-import static com.tngtech.archunit.library.freeze.FreezingArchRule.freeze;
 import static io.kadai.common.internal.util.CheckedFunction.rethrowing;
 import static java.util.function.Predicate.not;
 import static java.util.stream.Collectors.toCollection;
@@ -48,8 +47,6 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
-import com.tngtech.archunit.library.dependencies.SliceAssignment;
-import com.tngtech.archunit.library.dependencies.SliceIdentifier;
 import io.kadai.KadaiConfiguration;
 import io.kadai.common.api.KadaiEngine;
 import io.kadai.common.api.WorkingTimeCalculator;
@@ -63,12 +60,17 @@ import io.kadai.common.internal.jobs.JobScheduler;
 import io.kadai.common.internal.logging.LoggingAspect;
 import io.kadai.common.internal.workingtime.HolidaySchedule;
 import io.kadai.testapi.KadaiIntegrationTest;
+import java.io.IOException;
+import java.io.InputStream;
 import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.SortedMap;
+import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import org.apache.ibatis.annotations.Delete;
@@ -79,6 +81,7 @@ import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.SelectProvider;
 import org.apache.ibatis.annotations.Update;
 import org.apache.ibatis.annotations.UpdateProvider;
+import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Nested;
@@ -322,35 +325,22 @@ class ArchitectureTest {
   }
 
   @Test
-  // @Disabled("this has way too many false positives during development without refactoring")
-  // Is that actually still the case? We'll see!
-  void packagesShouldBeFreeOfCyclicDependencies() {
-    // Frozen, so it can be improved over time:
-    // https://www.archunit.org/userguide/html/000_Index.html#_freezing_arch_rules
-    freeze(slices().matching("io.kadai.(**)").should().beFreeOfCycles()).check(importedClasses);
+  void packagesShouldHaveNoNewCyclicDependencies() throws Exception {
+    DependencyGraph packages =
+        DependencyGraph.of(
+            importedClasses.that(resideInAPackage("io.kadai..")), JavaClass::getPackageName);
+
+    assertThatCyclicDependenciesAreKnown(packages, "cyclic-package-dependencies.txt");
   }
 
   @Test
-  // @Disabled("this has way too many false positives during development without refactoring")
-  // Is that actually still the case? We'll see!
-  void classesShouldBeFreeOfCyclicDependencies() {
-    SliceAssignment everySingleClass =
-        new SliceAssignment() {
-          // this will specify which classes belong together in the same slice
-          @Override
-          public SliceIdentifier getIdentifierOf(JavaClass javaClass) {
-            return SliceIdentifier.of(javaClass.getFullName());
-          }
+  void classesShouldHaveNoNewCyclicDependencies() throws Exception {
+    // A nested class and its enclosing class live in the same file and may depend on each other.
+    // Besides, the names of anonymous classes change when they are moved inside the file.
+    DependencyGraph topLevelClasses =
+        DependencyGraph.of(importedClasses, javaClass -> getTopLevelClass(javaClass).getFullName());
 
-          // this will be part of the rule description if the test fails
-          @Override
-          public String getDescription() {
-            return "every single class";
-          }
-        };
-
-    freeze(slices().assignedFrom(everySingleClass).should().beFreeOfCycles())
-        .check(importedClasses);
+    assertThatCyclicDependenciesAreKnown(topLevelClasses, "cyclic-class-dependencies.txt");
   }
 
   @Test
@@ -548,6 +538,56 @@ class ArchitectureTest {
   // endregion
 
   // region Helper Methods
+
+  /**
+   * Asserts that the dependencies which are part of a cycle are exactly the ones listed in a file.
+   *
+   * <p>The file contains the cyclic dependencies which already existed when this check was
+   * introduced. It should only get shorter, except when a listed package or class is renamed or
+   * moved. Dependencies which are no longer part of a cycle have to be removed from it, otherwise
+   * they could be reintroduced unnoticed.
+   *
+   * @param graph the dependencies to check
+   * @param knownDependenciesFile the file in the resource folder "architecture" with one dependency
+   *     per line
+   * @throws IOException if the file can't be read
+   */
+  private static void assertThatCyclicDependenciesAreKnown(
+      DependencyGraph graph, String knownDependenciesFile) throws IOException {
+    Set<String> knownDependencies =
+        new TreeSet<>(readLines("/architecture/" + knownDependenciesFile));
+    SortedMap<String, String> unknownDependencies = graph.findCyclicDependencies();
+    Set<String> obsoleteDependencies = new TreeSet<>(knownDependencies);
+    obsoleteDependencies.removeAll(unknownDependencies.keySet());
+    unknownDependencies.keySet().removeAll(knownDependencies);
+
+    String path = "lib/kadai-core-test/src/test/resources/architecture/" + knownDependenciesFile;
+    SoftAssertions softly = new SoftAssertions();
+    softly
+        .assertThat(unknownDependencies.entrySet())
+        .as(
+            "Dependencies which are part of a new cycle. At least one of them is new, the others"
+                + " may have existed before. Change the code to avoid the cycle. Only if a listed"
+                + " package or class was renamed or moved, adapt %s",
+            path)
+        .isEmpty();
+    softly
+        .assertThat(obsoleteDependencies)
+        .as("Dependencies which are no longer part of a cycle. Remove them from %s", path)
+        .isEmpty();
+    softly.assertAll();
+  }
+
+  private static List<String> readLines(String resource) throws IOException {
+    try (InputStream inputStream = ArchitectureTest.class.getResourceAsStream(resource)) {
+      assertThat(inputStream).as("Resource %s", resource).isNotNull();
+      return new String(inputStream.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
+    }
+  }
+
+  private static JavaClass getTopLevelClass(JavaClass javaClass) {
+    return javaClass.getEnclosingClass().map(ArchitectureTest::getTopLevelClass).orElse(javaClass);
+  }
 
   private static ArchCondition<JavaClass> implementToString() {
     return new ArchCondition<>("implement toString()") {
