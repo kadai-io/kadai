@@ -37,7 +37,6 @@ import org.springframework.ldap.core.support.BaseLdapPathContextSource;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.annotation.web.configurers.RequestCacheConfigurer;
 import org.springframework.security.config.ldap.LdapPasswordComparisonAuthenticationManagerFactory;
@@ -68,7 +67,6 @@ public class BootWebSecurityConfigurer {
   private final String ldapPermissionSearchFilter;
 
   private final boolean devMode;
-  private final boolean enableCsrf;
 
   public BootWebSecurityConfigurer(
       @Value("${kadai.ldap.serverUrl:ldap://localhost:10389}") String ldapServerUrl,
@@ -79,9 +77,7 @@ public class BootWebSecurityConfigurer {
       @Value("${kadai.ldap.permissionSearchBase:cn=permissions}") String ldapPermissionSearchBase,
       @Value("${kadai.ldap.permissionSearchFilter:uniqueMember={0}}")
           String ldapPermissionSearchFilter,
-      @Value("${enableCsrf:true}") boolean enableCsrf,
       @Value("${devMode:false}") boolean devMode) {
-    this.enableCsrf = enableCsrf;
     this.ldapServerUrl = ldapServerUrl;
     this.ldapBaseDn = ldapBaseDn;
     this.ldapGroupSearchBase = ldapGroupSearchBase;
@@ -112,17 +108,15 @@ public class BootWebSecurityConfigurer {
         .addFilter(jaasApiIntegrationFilter())
         .addFilterAfter(new SpringSecurityToJaasFilter(), JaasApiIntegrationFilter.class);
 
-    if (enableCsrf) {
-      CookieCsrfTokenRepository csrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
-      csrfTokenRepository.setCookiePath("/");
-      http.csrf(csrf ->
-              csrf.csrfTokenRepository(csrfTokenRepository)
-                  .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler())
-                  .ignoringRequestMatchers(BootWebSecurityConfigurer::isBasicAuthRequest))
-          .addFilterAfter(new CsrfCookieFilter(), SpringSecurityToJaasFilter.class);
-    } else {
-      http.csrf(AbstractHttpConfigurer::disable);
-    }
+    // State-changing requests of a browser session need the token of the XSRF-TOKEN cookie in the
+    // X-XSRF-TOKEN header.
+    CookieCsrfTokenRepository csrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+    csrfTokenRepository.setCookiePath("/");
+    http.csrf(csrf ->
+            csrf.csrfTokenRepository(csrfTokenRepository)
+                .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler())
+                .ignoringRequestMatchers(BootWebSecurityConfigurer::isBasicAuthRequest))
+        .addFilterAfter(new CsrfCookieFilter(), SpringSecurityToJaasFilter.class);
 
     if (devMode) {
       http.headers(

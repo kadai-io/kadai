@@ -34,7 +34,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 
-/** Tests that devMode works together with the CSRF protection, which is on by default. */
+/** Tests that devMode works together with the CSRF protection. */
 @SpringBootTest(
     classes = {GmtApplication.class, TaskTestDataEndpointIntTest.TestSecurityConfiguration.class},
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
