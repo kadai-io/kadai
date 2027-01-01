@@ -8,7 +8,7 @@ Use Yarn 4 via Corepack (`corepack enable`), not npm. Install the dependencies w
 
 ## Development server
 
-Start the backend on `http://localhost:8080` in dev mode (the `Start Demo App DevMode` run configuration, i.e. the properties `devMode=true` and `enableCsrf=false`), then run `yarn start` (`ng serve`) for a dev server. Navigate to `http://localhost:4200/`. The app will automatically reload if you change any of the source files.
+Start the backend on `http://localhost:8080` in dev mode (the `Start Demo App DevMode` run configuration, i.e. the property `devMode=true`), then run `yarn start` (`ng serve`) for a dev server. Navigate to `http://localhost:4200/`. The app will automatically reload if you change any of the source files.
 
 The dev server forwards every request to `/kadai` to the backend and logs in as the example user `admin` while doing so (see `proxy.conf.mjs`). That is why no login is needed during development. The credentials are added by the dev server and are never part of an application bundle.
 

@@ -7,11 +7,6 @@
         <option name="name" value="devMode"/>
         <option name="value" value="true"/>
       </param>
-      <param>
-        <option name="enabled" value="true"/>
-        <option name="name" value="enableCsrf"/>
-        <option name="value" value="false"/>
-      </param>
     </additionalParameters>
     <module name="kadai-rest-spring-example-boot"/>
     <option name="SPRING_BOOT_MAIN_CLASS" value="io.kadai.example.boot.ExampleRestApplication"/>
