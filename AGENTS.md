@@ -118,6 +118,9 @@ passed.
 - Further rules enforced by `ArchitectureTest`: no field injection, no `java.util.logging`, no Joda-Time,
   no `System.out`/`System.err`, no generic `Exception`/`RuntimeException` thrown, `*SqlProvider` classes
   are utility classes, mappers do not use `CURRENT_TIMESTAMP`.
+- **No new dependency cycles** between packages or classes. `ArchitectureTest` knows the existing ones from
+  the lists in `lib/kadai-core-test/src/test/resources/architecture/`. Do not add a line to get a new cycle
+  through: lines are only removed when a cycle is gone, or adapted when something is renamed or moved.
 - **Public API is a contract.** `…api` and `io.kadai.spi` are used by downstream projects: changing or
   removing anything there needs a deprecation path and a release note.
 - **Persistence:** MyBatis annotation mappers with `*SqlProvider` classes for dynamic SQL. The SQL has
