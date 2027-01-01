@@ -22,6 +22,7 @@ import { DialogPopUpComponent } from 'app/shared/components/popup/dialog-pop-up.
 import { HotToastService } from '@ngneat/hot-toast';
 import { ObtainMessageService } from 'app/shared/services/obtain-message/obtain-message.service';
 import { messageTypes } from 'app/shared/services/obtain-message/message-types';
+import { escapeHtml } from 'app/shared/util/escape-html';
 
 @Injectable({
   providedIn: 'root'
@@ -40,7 +41,7 @@ export class NotificationService {
   }
 
   showError(errorKey: string, messageVariables: object = {}) {
-    this.toastService.error(this.obtainMessageService.getMessage(errorKey, messageVariables, messageTypes.ERROR), {
+    this.toastService.error(this.getToastMessage(errorKey, messageVariables, messageTypes.ERROR), {
       dismissible: true,
       autoClose: false,
       id: this.generateToastId(errorKey, messageVariables)
@@ -48,22 +49,15 @@ export class NotificationService {
   }
 
   showSuccess(successKey: string, messageVariables: object = {}) {
-    this.toastService.success(
-      this.obtainMessageService.getMessage(successKey, messageVariables, messageTypes.SUCCESS),
-      {
-        duration: 5000
-      }
-    );
+    this.toastService.success(this.getToastMessage(successKey, messageVariables, messageTypes.SUCCESS), {
+      duration: 5000
+    });
   }
 
   showInformation(informationKey: string, messageVariables: object = {}) {
     this.toastService.show(
       `
-    <span class="material-icons">info</span> ${this.obtainMessageService.getMessage(
-      informationKey,
-      messageVariables,
-      messageTypes.INFORMATION
-    )}
+    <span class="material-icons">info</span> ${this.getToastMessage(informationKey, messageVariables, messageTypes.INFORMATION)}
   `,
       // 'informationKey' is used as the unique id to prevent toast duplication
       { id: informationKey }
@@ -71,7 +65,7 @@ export class NotificationService {
   }
 
   showWarning(warningKey: string, messageVariables: object = {}) {
-    this.toastService.warning(this.obtainMessageService.getMessage(warningKey, messageVariables, messageTypes.WARNING));
+    this.toastService.warning(this.getToastMessage(warningKey, messageVariables, messageTypes.WARNING));
   }
 
   showDialog(key: string, messageVariables: object = {}, callback: Function) {
@@ -90,5 +84,11 @@ export class NotificationService {
       }
     });
     return ref;
+  }
+
+  // Toasts render their message with [innerHTML], while dialogs render it as text. The message is therefore escaped here
+  // and not in ObtainMessageService, otherwise dialogs would show the escape sequences.
+  private getToastMessage(key: string, messageVariables: object, type: messageTypes): string {
+    return escapeHtml(this.obtainMessageService.getMessage(key, messageVariables, type));
   }
 }
