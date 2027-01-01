@@ -67,7 +67,12 @@ bootstrapApplication(AppComponent, {
         SettingsState,
         TaskWorkflowState
       ],
-      { developmentMode: !environment.production }
+      {
+        developmentMode: !environment.production,
+        // NGXS generates property getters with `new Function` unless this is set, which the
+        // Content Security Policy in index.html (script-src without 'unsafe-eval') forbids.
+        compatibility: { strictContentSecurityPolicy: true }
+      }
     ),
     withNgxsReduxDevtoolsPlugin({
       disabled: environment.production,

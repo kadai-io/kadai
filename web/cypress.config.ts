@@ -33,6 +33,9 @@ export default defineConfig({
 
   e2e: {
     allowCypressEnv: false,
+    // Keep the Content-Security-Policy header of the application, so that cypress/support/e2e.ts
+    // can fail tests on violations. Cypress still strips the directives that would block itself.
+    experimentalCspAllowList: true,
     baseUrl: 'http://localhost:8080/kadai',
     expose: {
       appUrl: 'http://localhost:8080/kadai/#/kadai',

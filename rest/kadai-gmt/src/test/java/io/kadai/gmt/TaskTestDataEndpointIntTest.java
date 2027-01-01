@@ -22,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.kadai.classification.api.ClassificationService;
 import io.kadai.common.api.KadaiEngine;
+import io.kadai.gmt.security.BootWebSecurityConfigurer;
 import io.kadai.task.api.TaskService;
 import io.kadai.workbasket.api.WorkbasketService;
 import java.net.URI;
@@ -118,6 +119,19 @@ class TaskTestDataEndpointIntTest {
     assertThat(countsAfter.taskCount() - countsBefore.taskCount()).isEqualTo(TASK_COUNT);
     assertThat(countsAfter.workbasketCount()).isGreaterThan(countsBefore.workbasketCount());
     assertThat(countsAfter.classificationCount()).isGreaterThan(countsBefore.classificationCount());
+  }
+
+  @Test
+  void should_SendDefaultContentSecurityPolicy_When_NoPolicyIsConfigured() throws Exception {
+    HttpResponse<Void> response =
+        HttpClient.newHttpClient()
+            .send(
+                HttpRequest.newBuilder(URI.create(url("/login"))).GET().build(),
+                HttpResponse.BodyHandlers.discarding());
+
+    assertThat(response.statusCode()).isEqualTo(HttpStatus.OK.value());
+    assertThat(response.headers().firstValue("Content-Security-Policy"))
+        .contains(BootWebSecurityConfigurer.DEFAULT_CONTENT_SECURITY_POLICY);
   }
 
   private TestDataCounts retrieveTestDataCounts() {
