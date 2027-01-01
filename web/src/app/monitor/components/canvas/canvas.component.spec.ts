@@ -59,6 +59,15 @@ describe('CanvasComponent', () => {
     expect(id).toBeTruthy();
   });
 
+  it('should remove the canvas when it is destroyed', () => {
+    const canvas = debugElement.nativeElement.querySelector('canvas');
+    expect(canvas.isConnected).toBe(true);
+
+    component.ngOnDestroy();
+
+    expect(canvas.isConnected).toBe(false);
+  });
+
   it('should call generateChart()', () => {
     component.generateChart = vi.fn();
     const reportRow = workbasketReportMock.rows[1];

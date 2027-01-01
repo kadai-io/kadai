@@ -71,6 +71,26 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@angular-eslint/bundled-angular-compiler@npm:22.9.0":
+  version: 22.9.0
+  resolution: "@angular-eslint/bundled-angular-compiler@npm:22.9.0"
+  checksum: 10c0/4afe7fa1e2833469e4b4747b3e9e82188965b2f46efb87ca99d6d0956b3f5ccb60ad8a62978b31da42fea099096507ca35252d23e1a8951f4a3a2731979ee991
+  languageName: node
+  linkType: hard
+
+"@angular-eslint/template-parser@npm:22.9.0":
+  version: 22.9.0
+  resolution: "@angular-eslint/template-parser@npm:22.9.0"
+  dependencies:
+    "@angular-eslint/bundled-angular-compiler": "npm:22.9.0"
+    eslint-scope: "npm:9.1.2"
+  peerDependencies:
+    eslint: ^9.0.0 || ^10.0.0
+    typescript: "*"
+  checksum: 10c0/7f0ec8f63784fb58a47508cf073f1f51f8226ae23bbd52ff45796577b3366ad25823e23e2de30134dcee8bdec998ff7d365b322b96cd7c745d95eb41dafcf61c
+  languageName: node
+  linkType: hard
+
 "@angular/animations@npm:22.3.4":
   version: 22.3.4
   resolution: "@angular/animations@npm:22.3.4"
@@ -2454,6 +2474,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@types/esrecurse@npm:^4.3.1":
+  version: 4.3.1
+  resolution: "@types/esrecurse@npm:4.3.1"
+  checksum: 10c0/90dad74d5da3ad27606d8e8e757322f33171cfeaa15ad558b615cf71bb2a516492d18f55f4816384685a3eb2412142e732bbae9a4a7cd2cf3deb7572aa4ebe03
+  languageName: node
+  linkType: hard
+
 "@types/estree@npm:^1.0.0, @types/estree@npm:^1.0.6, @types/estree@npm:^1.0.8":
   version: 1.0.10
   resolution: "@types/estree@npm:1.0.10"
@@ -4262,6 +4289,18 @@ __metadata:
   languageName: node
   linkType: hard
 
+"eslint-scope@npm:9.1.2":
+  version: 9.1.2
+  resolution: "eslint-scope@npm:9.1.2"
+  dependencies:
+    "@types/esrecurse": "npm:^4.3.1"
+    "@types/estree": "npm:^1.0.8"
+    esrecurse: "npm:^4.3.0"
+    estraverse: "npm:^5.2.0"
+  checksum: 10c0/9fb8bca5a73e5741efb6cec84467027b6cb6f4203ff9b43a938e272c5cd30800bde46a5c20dfd1609f840225f0b62b7673be391b20acadf8658ca9fa4729b3dd
+  languageName: node
+  linkType: hard
+
 "eslint-scope@npm:^9.1.3":
   version: 9.1.3
   resolution: "eslint-scope@npm:9.1.3"
@@ -4348,6 +4387,15 @@ __metadata:
   dependencies:
     estraverse: "npm:^5.1.0"
   checksum: 10c0/77d5173db450b66f3bc685d11af4c90cffeedb340f34a39af96d43509a335ce39c894fd79233df32d38f5e4e219fa0f7076f6ec90bae8320170ba082c0db4793
+  languageName: node
+  linkType: hard
+
+"esrecurse@npm:^4.3.0":
+  version: 4.3.0
+  resolution: "esrecurse@npm:4.3.0"
+  dependencies:
+    estraverse: "npm:^5.2.0"
+  checksum: 10c0/81a37116d1408ded88ada45b9fb16dbd26fba3aadc369ce50fcaf82a0bac12772ebd7b24cd7b91fc66786bf2c1ac7b5f196bc990a473efff972f5cb338877cf5
   languageName: node
   linkType: hard
 
@@ -5519,6 +5567,7 @@ __metadata:
   resolution: "kadai@workspace:."
   dependencies:
     "@ali-hm/angular-tree-component": "npm:22.3.1"
+    "@angular-eslint/template-parser": "npm:22.9.0"
     "@angular/animations": "npm:22.3.4"
     "@angular/build": "npm:22.3.2"
     "@angular/cdk": "npm:22.3.4"

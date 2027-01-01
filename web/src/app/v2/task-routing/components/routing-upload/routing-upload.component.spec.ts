@@ -20,7 +20,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RoutingUploadComponent } from './routing-upload.component';
 import { RoutingUploadService } from '@task-routing/services/routing-upload.service';
-import { HotToastService } from '@ngneat/hot-toast';
 import { NotificationService } from 'app/shared/services/notifications/notification.service';
 import { of, throwError } from 'rxjs';
 import { By } from '@angular/platform-browser';
@@ -30,15 +29,12 @@ describe('RoutingUploadComponent', () => {
   let fixture: ComponentFixture<RoutingUploadComponent>;
 
   const routingUploadServiceMock = {
-    uploadRoutingRules: vi.fn().mockReturnValue(of({ amountOfImportedRow: 1, result: 'Upload successful' }))
-  };
-
-  const hotToastServiceMock = {
-    success: vi.fn()
+    uploadRoutingRules: vi.fn().mockReturnValue(of({ amountOfImportedRows: 3, result: 'Upload successful' }))
   };
 
   const notificationServiceMock = {
-    showError: vi.fn()
+    showError: vi.fn(),
+    showSuccess: vi.fn()
   };
 
   beforeEach(async () => {
@@ -48,7 +44,6 @@ describe('RoutingUploadComponent', () => {
       imports: [RoutingUploadComponent],
       providers: [
         { provide: RoutingUploadService, useValue: routingUploadServiceMock },
-        { provide: HotToastService, useValue: hotToastServiceMock },
         { provide: NotificationService, useValue: notificationServiceMock }
       ]
     }).compileComponents();
@@ -70,7 +65,7 @@ describe('RoutingUploadComponent', () => {
     expect(() => component.ngOnInit()).not.toThrow();
   });
 
-  it('should call uploadRoutingRules and toastService.success when upload is called with a fileList', () => {
+  it('should upload the file and show the number of imported rules when upload is called with a fileList', () => {
     const mockFile = new File(['content'], 'test.dmn', { type: 'application/xml' });
     const mockFileList = { 0: mockFile, length: 1, item: () => mockFile } as unknown as FileList;
 
@@ -80,7 +75,9 @@ describe('RoutingUploadComponent', () => {
     component.upload(mockFileList);
 
     expect(routingUploadServiceMock.uploadRoutingRules).toHaveBeenCalledWith(mockFile);
-    expect(hotToastServiceMock.success).toHaveBeenCalledWith('Upload successful');
+    expect(notificationServiceMock.showSuccess).toHaveBeenCalledWith('ROUTING_RULES_IMPORT', {
+      amountOfImportedRows: 3
+    });
   });
 
   it('should not call uploadRoutingRules when upload is called without fileList and no file is set', () => {

@@ -106,7 +106,7 @@ export class CanvasComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnDestroy() {
     const element = document.getElementById(this.id()!);
     if (element) {
-      element.outerHTML = '';
+      element.remove();
     }
     this.destroy$.next();
     this.destroy$.complete();
