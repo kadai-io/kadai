@@ -21,6 +21,7 @@ package io.kadai.gmt.security;
 import static io.kadai.common.rest.ldap.LdapConfiguration.KADAI_LDAP_CONTEXT_SOURCE;
 
 import io.kadai.common.rest.SpringSecurityToJaasFilter;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -28,13 +29,14 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.ldap.core.ContextSource;
 import org.springframework.ldap.core.support.BaseLdapPathContextSource;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.annotation.web.configurers.RequestCacheConfigurer;
 import org.springframework.security.config.ldap.LdapPasswordComparisonAuthenticationManagerFactory;
@@ -47,6 +49,7 @@ import org.springframework.security.ldap.DefaultSpringSecurityContextSource;
 import org.springframework.security.ldap.userdetails.DefaultLdapAuthoritiesPopulator;
 import org.springframework.security.ldap.userdetails.LdapAuthoritiesPopulator;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.jaasapi.JaasApiIntegrationFilter;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
@@ -64,7 +67,6 @@ public class BootWebSecurityConfigurer {
   private final String ldapPermissionSearchFilter;
 
   private final boolean devMode;
-  private final boolean enableCsrf;
 
   public BootWebSecurityConfigurer(
       @Value("${kadai.ldap.serverUrl:ldap://localhost:10389}") String ldapServerUrl,
@@ -75,9 +77,7 @@ public class BootWebSecurityConfigurer {
       @Value("${kadai.ldap.permissionSearchBase:cn=permissions}") String ldapPermissionSearchBase,
       @Value("${kadai.ldap.permissionSearchFilter:uniqueMember={0}}")
           String ldapPermissionSearchFilter,
-      @Value("${enableCsrf:false}") boolean enableCsrf,
       @Value("${devMode:false}") boolean devMode) {
-    this.enableCsrf = enableCsrf;
     this.ldapServerUrl = ldapServerUrl;
     this.ldapBaseDn = ldapBaseDn;
     this.ldapGroupSearchBase = ldapGroupSearchBase;
@@ -100,19 +100,23 @@ public class BootWebSecurityConfigurer {
                     HttpMethod.GET, "/api-docs", "/api-docs/**", "/swagger-ui", "/swagger-ui/**")
                 .permitAll())
         .cors(Customizer.withDefaults())
+        // Answer with a plain 401 instead of a "WWW-Authenticate: Basic" challenge. On a challenge,
+        // browsers ask for credentials, cache them and add them to every later request, including
+        // forged ones. The CSRF exemption of Basic auth requests below relies on this.
+        .httpBasic(httpBasic ->
+            httpBasic.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
         .addFilter(jaasApiIntegrationFilter())
         .addFilterAfter(new SpringSecurityToJaasFilter(), JaasApiIntegrationFilter.class);
 
-    if (enableCsrf) {
-      CookieCsrfTokenRepository csrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
-      csrfTokenRepository.setCookiePath("/");
-      http.csrf(csrf ->
-              csrf.csrfTokenRepository(csrfTokenRepository)
-                  .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler()))
-          .addFilterAfter(new CsrfCookieFilter(), SpringSecurityToJaasFilter.class);
-    } else {
-      http.csrf(AbstractHttpConfigurer::disable).httpBasic(Customizer.withDefaults());
-    }
+    // State-changing requests of a browser session need the token of the XSRF-TOKEN cookie in the
+    // X-XSRF-TOKEN header.
+    CookieCsrfTokenRepository csrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+    csrfTokenRepository.setCookiePath("/");
+    http.csrf(csrf ->
+            csrf.csrfTokenRepository(csrfTokenRepository)
+                .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler())
+                .ignoringRequestMatchers(BootWebSecurityConfigurer::isBasicAuthRequest))
+        .addFilterAfter(new CsrfCookieFilter(), SpringSecurityToJaasFilter.class);
 
     if (devMode) {
       http.headers(
@@ -123,7 +127,13 @@ public class BootWebSecurityConfigurer {
                   .permitAll()
                   .anyRequest()
                   .fullyAuthenticated())
-          .logout(logout -> logout.logoutSuccessUrl("http://localhost:4200/#").permitAll());
+          .logout(logout ->
+              logout
+                  // The UI logs out with a GET request, too. With CSRF protection, Spring Security
+                  // accepts only POST by default.
+                  .logoutRequestMatcher(PathPatternRequestMatcher.withDefaults().matcher("/logout"))
+                  .logoutSuccessUrl("http://localhost:4200/#")
+                  .permitAll());
     } else {
       addLoginPageConfiguration(http);
     }
@@ -175,6 +185,15 @@ public class BootWebSecurityConfigurer {
                 .logoutSuccessUrl("/login?logout")
                 .deleteCookies("JSESSIONID")
                 .permitAll());
+  }
+
+  // Requests with Basic auth credentials need no CSRF token: API clients set the header themselves.
+  // A foreign web page cannot do that, because the Authorization header needs a CORS preflight.
+  // Browsers do not add it on their own as long as neither this application nor a proxy in front of
+  // it sends a Basic auth challenge. Remove the exemption if a proxy does or if it adds the header.
+  private static boolean isBasicAuthRequest(HttpServletRequest request) {
+    String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
+    return authorization != null && authorization.regionMatches(true, 0, "Basic ", 0, 6);
   }
 
   protected JaasApiIntegrationFilter jaasApiIntegrationFilter() {
