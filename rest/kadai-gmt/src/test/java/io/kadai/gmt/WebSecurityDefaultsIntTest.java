@@ -147,7 +147,7 @@ class WebSecurityDefaultsIntTest {
         .noneMatch(name -> name.toLowerCase(Locale.ROOT).startsWith("access-control-"));
   }
 
-  /** Logs in with the login form and fetches the CSRF token of the new session. */
+  // Logs in with the login form and fetches the CSRF token of the new session.
   private HttpResponse<Void> logIn() throws IOException, InterruptedException {
     send(request("/login").GET());
     HttpResponse<Void> login =

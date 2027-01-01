@@ -34,9 +34,9 @@ public class ExampleWebSecurityConfig {
   /**
    * Creates the configuration.
    *
-   * @param allowedOrigins the origins whose pages may call the REST API with the credentials of the
-   *     user, e.g. {@code https://ui.example.com}. Empty by default: a UI that is served by this
-   *     application needs no CORS configuration.
+   * @param allowedOrigins the exact origins of other web applications whose pages may call the REST
+   *     API with the credentials of the user, e.g. {@code https://portal.example.com}. Empty by
+   *     default: a UI that is served by this application needs no CORS configuration.
    */
   public ExampleWebSecurityConfig(
       @Value("${kadai.cors.allowed-origins:}") List<String> allowedOrigins) {

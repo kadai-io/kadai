@@ -138,7 +138,13 @@ public class BootWebSecurityConfigurer {
                   .permitAll()
                   .anyRequest()
                   .fullyAuthenticated())
-          .logout(logout -> logout.logoutSuccessUrl("http://localhost:4200/#").permitAll());
+          .logout(logout ->
+              logout
+                  // The UI logs out with a GET request, too. With CSRF protection, Spring Security
+                  // accepts only POST by default.
+                  .logoutRequestMatcher(PathPatternRequestMatcher.withDefaults().matcher("/logout"))
+                  .logoutSuccessUrl("http://localhost:4200/#")
+                  .permitAll());
     } else {
       addLoginPageConfiguration(http);
     }
@@ -192,12 +198,10 @@ public class BootWebSecurityConfigurer {
                 .permitAll());
   }
 
-  /**
-   * Requests with Basic auth credentials need no CSRF token: API clients set the header themselves.
-   * A foreign web page cannot do that, because the {@code Authorization} header needs a CORS
-   * preflight, and browsers do not add it on their own as long as the application never sends a
-   * Basic auth challenge.
-   */
+  // Requests with Basic auth credentials need no CSRF token: API clients set the header themselves.
+  // A foreign web page cannot do that, because the Authorization header needs a CORS preflight.
+  // Browsers do not add it on their own as long as neither this application nor a proxy in front of
+  // it sends a Basic auth challenge. Remove the exemption if a proxy does or if it adds the header.
   private static boolean isBasicAuthRequest(HttpServletRequest request) {
     String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
     return authorization != null && authorization.regionMatches(true, 0, "Basic ", 0, 6);
